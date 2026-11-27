@@ -87,4 +87,4 @@ python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/ --json
 python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/ --strict --ignore-rules GDG-020
 ```
 
-The exit code is 1 when errors are found, or when warnings are found with `--strict`. Treat each finding as a review prompt; the references and document context determine the final wording.
+The exit code is 1 when errors are found, or when warnings are found with `--strict`. A path that does not exist or is not a Markdown file is reported as an error, and the other paths are still checked. Treat each finding as a review prompt; the references and document context determine the final wording.

@@ -100,17 +100,21 @@ bash <skill-dir>/scripts/init-run.sh <repo-root>     # prints RUN_DIR
 | `tasks/<task-id>.md` | the subagent of that task only | Its full report |
 | `checks.tsv` | `verify.sh` only | One line per check: time, task, code state, exit code, command key, log path, command |
 | `logs/` | `verify.sh` only | Full output of each check |
+| `baselines/<task-id>.txt` | main agent only | The changed paths when the task was dispatched, for the scope check in the Layer 1 gate |
 
 Rules:
 - Each file has one writer, so parallel subagents never edit the same file.
+- In a git work tree, before dispatching a task that may change files, save its baseline: `bash <skill-dir>/scripts/state.sh --paths <repo-root> > <RUN_DIR>/baselines/<task-id>.txt`.
 - Re-read `progress.md` after the conversation is compacted, instead of relying on memory.
 - Task ids are short and unique, such as `T3-implementation`.
 
 ### Code state and the check ledger
-- `scripts/state.sh <dir>` prints a fingerprint of the code: HEAD plus staged, unstaged and untracked (non-ignored) changes. Same fingerprint means same code.
+- `scripts/state.sh <dir>` prints a fingerprint of the code: HEAD plus staged, unstaged and untracked (non-ignored) changes, for the whole work tree even when `<dir>` is a subdirectory. Same fingerprint means same code.
+- `scripts/state.sh --paths <dir>` lists each path that differs from HEAD with a hash of its content. Diffing two lists shows which paths changed in between, including new and staged files.
 - Every build, test or lint run in this workflow goes through:
   `bash <skill-dir>/scripts/verify.sh <RUN_DIR> <task-id> -- <command>`
-- If the same command already passed in the same directory on the same code state, `verify.sh` prints `SKIPPED` with the earlier log path and exits 0. Failures are never skipped.
+- If the latest run of the same command in the same directory on the same code state passed, `verify.sh` prints `SKIPPED` with that run's log path and exits 0. Failures are never skipped, and a later failure, forced or not, replaces an earlier pass.
+- If files change while the command runs, `verify.sh` prints `UNSTABLE` and records the line with the state `unstable-<start>-to-<end>`. That state matches no fingerprint, so the line is never skipped and never passes the gate. Run the check again once the files stop changing. A check that rewrites non-ignored files on every run never settles; report it in BLOCKERS.
 - To re-run a passed check anyway, use `--force "<reason>"`. Use it only with a concrete reason (for example, the log shows the wrong tests ran). The reason is logged.
 - Outside a git work tree, `state.sh` prints `nogit-<time>-<pid>`, a new value on every call. Checks are still recorded, but nothing is skipped and two states never match. There, the Layer 1 gate skips the STATE comparison, accepts a check by its exit code alone, and compares CHANGES by reading the listed files, because `git diff` is not available.
 
@@ -211,9 +215,9 @@ A subagent's prose is a claim; a `verify.sh` log is evidence. No task counts as 
 ### Layer 1: Gate check (main agent, after every subagent)
 1. Read `RUN_DIR/tasks/<task-id>.md`.
 2. Run `state.sh` and compare it with the report's STATE. A mismatch means files changed after the report; note which task changed them.
-3. For each check the report claims, find its line in `checks.tsv`: exit code 0, and the same state as the current one (or the report's STATE when the task finished before later changes). Missing or failed lines fail the gate. A check run outside `verify.sh` has no line and does not count.
+3. For each check the report claims, find its latest line in `checks.tsv` for that command: exit code 0, and the same state as the current one (or the report's STATE when the task finished before later changes). Missing or failed lines fail the gate. A check run outside `verify.sh` has no line and does not count.
 4. For each of those lines, read the recorded command and its log. The command must be the check the task owned (the named test, the build), not a narrower or trivially passing one, and the log must show that it ran on the right targets. For a test command, the log also shows the expected tests ran, with a count above zero. A passing line for the wrong command fails the gate.
-5. Compare CHANGES with the real diff (`git diff --stat`, then the relevant hunks). Any file changed outside SCOPE fails the gate.
+5. List the paths the task changed: `bash <skill-dir>/scripts/state.sh --paths <repo-root> | diff <RUN_DIR>/baselines/<task-id>.txt -`. Every line that differs is a path created, edited or deleted since dispatch, whether staged, unstaged or untracked. Lines identical to the baseline are earlier changes by the user or by other tasks; in a parallel wave, a path in another task's SCOPE belongs to that task. Compare the list with CHANGES, then read the relevant hunks (`git diff HEAD -- <path>`, or the file itself when it is new). A changed path outside SCOPE, or one missing from CHANGES, fails the gate.
 6. Check for hidden blockers: checks that were not run, and stubs, mocks or hard-coded values in the diff that BLOCKERS does not mention, fail the gate. A report of `done` with BLOCKERS `none` is a claim to check, not a fact.
 7. Check for litter and bloat: new files not allowed by BUDGET, tests edited or deleted so that they assert less, and tests beyond BUDGET fail the gate.
 8. Check the report against EXPECTED_OUTPUT, then update `progress.md`, copying every BLOCKERS and ASSUMPTIONS entry into its "Blockers and assumptions" section for the final summary.

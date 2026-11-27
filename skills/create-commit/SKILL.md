@@ -10,7 +10,7 @@ allowed-tools: Bash(git *) Bash(gh pr create *)
 
 Use the first rule that applies:
 
-1. The user named files: commit only those, with `git commit --only -- <files>` so other staged changes stay out.
+1. The user named files: commit only those. When committing, first stage the named files that are untracked with `git add -- <new files>`, because `git commit --only` accepts only paths Git already knows. Then run `git commit --only -- <files>` with every named file, so other staged changes stay out.
 2. The staging area has changes: commit only what is staged.
 3. Otherwise: stage the whole worktree with `git add -A`. First read the untracked files in `git status --short`. Leave out any that looks like a secret (`.env`, private keys, credential or token files): stage the rest by path, and name the skipped files in the report.
 

@@ -32,7 +32,7 @@
 | :--- | :--- | :--- |
 | 新增测试 | `right-sized-work`：小任务允许 0–2 个测试，修 bug 补 1 个回归测试 | 用户未明确要求时，一个测试文件都不新建；可以运行项目已有的测试 |
 | 进度记录 | 允许放仓库外或 git-ignored 路径 | 只能放编排器的运行目录（在项目外）、agent 草稿目录或系统临时目录，项目目录内一律不放 |
-| 多代理编排 | 子代理不会加载本套技能 | 主代理把网格约定写进每个子代理 prompt 的 CONTEXT，把 `lean-sci-verification` 的 `references/orchestration.md` 里的 Science CONSTRAINTS 附加块贴在标准 CONSTRAINTS 块之后，BUDGET 写 `new tests: 0`；没有测试可跑时跳过 TESTING 阶段 |
+| 多代理编排 | 子代理不会加载本套技能 | 主代理把网格约定写进每个子代理 prompt 的 CONTEXT，把 `lean-sci-verification` 的 `references/orchestration.md` 里的 Science CONSTRAINTS 附加块贴在标准 CONSTRAINTS 块之后，BUDGET 写 `new tests: 0`（用户明确要求测试时，改为在 SCOPE 和 BUDGET 里列出允许新建的测试文件）；没有测试可跑时跳过 TESTING 阶段 |
 | 通用规范（范围、防御式代码、可读性） | 由 `right-sized-work` 负责 | 本套不再重复，只补科学计算特有的写法（如 `np.nan_to_num`、`warning('off')`、物理定义被悄悄改动） |
 
 ---

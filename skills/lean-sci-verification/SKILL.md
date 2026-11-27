@@ -39,7 +39,7 @@ One check per fix iteration. If it fails, fix and re-run that same check; do not
 
 ## 3. Physical Sanity Checklist (Report in <= 4 Lines)
 
-Every verification check must validate these three physical properties rather than code ceremony:
+Every numerical verification run must validate these three physical properties rather than code ceremony. A build or syntax check alone (the Fortran row above) has no output to measure: report the command and the compiler result instead.
 
 1. **Grid & Shape Alignment**: Output dimensions and coordinate stagger match target location (e.g., C-grid `u` + `v` interpolated to `rho`/tracer center before computing EKE or divergence).
 2. **Mask Conservation**:

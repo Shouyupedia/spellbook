@@ -124,19 +124,23 @@ def check_heading(line: str, line_num: int, ignored: Set[str]) -> List[Dict[str,
     return issues
 
 
+def path_error(path: Path, rule_name: str, guidance: str) -> Dict[str, Any]:
+    return {
+        "rule_id": "GDG-ERR",
+        "rule_name": rule_name,
+        "severity": "ERROR",
+        "file": str(path),
+        "line_number": 0,
+        "matched_text": "",
+        "guidance": guidance,
+    }
+
+
 def lint_file(path: Path, ignored: Set[str]) -> List[Dict[str, Any]]:
     try:
         content = path.read_text(encoding="utf-8")
     except OSError as exc:
-        return [{
-            "rule_id": "GDG-ERR",
-            "rule_name": "File read",
-            "severity": "ERROR",
-            "file": str(path),
-            "line_number": 0,
-            "matched_text": "",
-            "guidance": f"Provide a readable path. The file operation returned: {exc}",
-        }]
+        return [path_error(path, "File read", f"Provide a readable path. The file operation returned: {exc}")]
 
     issues: List[Dict[str, Any]] = []
     fence_char = ""
@@ -190,18 +194,22 @@ def main() -> None:
     ignored = {r.strip() for r in args.ignore_rules.split(",") if r.strip()}
 
     files: List[Path] = []
+    issues: List[Dict[str, Any]] = []
     for raw in args.paths:
         path = Path(raw)
-        if path.is_file() and path.suffix.lower() == ".md":
-            files.append(path)
-        elif path.is_dir():
+        if path.is_dir():
             files.extend(sorted(path.rglob("*.md")))
+        elif path.is_file() and path.suffix.lower() == ".md":
+            files.append(path)
+        elif path.is_file():
+            issues.append(path_error(path, "Path", "Pass a Markdown (.md) file or a directory."))
+        else:
+            issues.append(path_error(path, "Path", "The path does not exist. Check it for typos."))
 
-    if not files:
+    if not files and not issues:
         print("No Markdown files found." if not args.json else json.dumps({"scanned_files": 0, "total_issues": 0, "issues": []}))
         sys.exit(0)
 
-    issues: List[Dict[str, Any]] = []
     for file in files:
         issues.extend(lint_file(file, ignored))
 

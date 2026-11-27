@@ -6,7 +6,7 @@ repo="${1:-.}"
 name=$(basename "$(cd "$repo" && pwd)")
 base="${TASK_ORCHESTRATOR_HOME:-$HOME/.cache/task-orchestrator}"
 run="$base/${name}-$(date +%Y%m%d-%H%M%S)-$$"
-mkdir -p "$run/tasks" "$run/logs"
+mkdir -p "$run/tasks" "$run/logs" "$run/baselines"
 : > "$run/checks.tsv"
 cat > "$run/progress.md" <<'MD'
 # Progress

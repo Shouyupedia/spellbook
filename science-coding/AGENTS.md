@@ -23,7 +23,7 @@ Judge files by **purpose, not name or extension**. Renaming (`check_*.py`, `veri
 1. **Recon Silently**: Inspect target files, array shapes, and metadata first—never guess grid conventions.
 2. **Align Briefly**: Only if genuinely ambiguous, state a <=8-line Micro-Contract (or ask <=3 high-impact questions if blocked). Clear or trivial tasks: just do them.
 3. **Edit Cleanly**: Modify only in-scope files; keep flat, readable scientific functions without OOP bloat.
-4. **Verify Leanly**: Run the minimal slice/compile check and report physical sanity metrics (shape, mask integrity, value bounds). No verification ladders.
+4. **Verify Leanly**: Run the minimal slice/compile check. For a slice run, report physical sanity metrics (shape, mask integrity, value bounds); for a compile check, report the compiler result. No verification ladders.
 
 ## 4. Final Report (Honest, Short)
 1. **Blockers first**: anything not run, unavailable (MATLAB license, compiler, HPC-only build, missing data), assumed, or stubbed.
@@ -33,4 +33,4 @@ Judge files by **purpose, not name or extension**. Renaming (`check_*.py`, `veri
 ## 5. Coexistence with Generic Skills (`right-sized-work`, `task-orchestrator`)
 - Generic rules (scope, defensive code, readability, momentum) come from `right-sized-work`; the science skills add domain-specific rules only.
 - **On conflict, these science rules win** for Python/MATLAB/Fortran scientific code: zero new test files unless asked (overrides the "0–2 tests / one regression test" budget), and no progress/plan file anywhere inside the project tree, git-ignored or not (orchestration progress records go to the orchestrator's run directory outside the project, the agent scratch dir or system temp).
-- When `task-orchestrator` dispatches science-code work, every subagent prompt gets BUDGET `new tests: 0, new files: deliverables only` and, after the standard CONSTRAINTS block, the **Science CONSTRAINTS addendum** from `references/orchestration.md` in the `lean-sci-verification` skill, because workers do not load these skills. Read that file before writing the first subagent prompt.
+- When `task-orchestrator` dispatches science-code work, every subagent prompt gets BUDGET `new tests: 0, new files: deliverables only` (when the user asked for tests, name the allowed test files in SCOPE and BUDGET instead) and, after the standard CONSTRAINTS block, the **Science CONSTRAINTS addendum** from `references/orchestration.md` in the `lean-sci-verification` skill, because workers do not load these skills. Read that file before writing the first subagent prompt.

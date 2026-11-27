@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
 # Run a check once per code state, and record it in the run's checks.tsv.
-# If the same command already passed in the same directory on the same code state,
-# skip it and print where the earlier log is. Failures are never skipped.
+# If the latest run of the same command in the same directory on the same code
+# state passed, skip it and print where its log is. Failures are never skipped,
+# and a later failure (forced or not) replaces an earlier pass.
+# If files change while the command runs, the line is recorded with the state
+# "unstable-<start>-to-<end>", which matches no code state: it is never skipped
+# and never counts as a pass.
 #
 # Usage: verify.sh <run-dir> <task-id> [--force "reason"] -- <command...>
 #   --force   re-run even if it already passed; a reason is required and is logged.
-# Exit code: the command's exit code (0 when skipped).
+# Exit code: the command's exit code (0 when skipped), or 70 when the code state
+# cannot be fingerprinted (the command is not run).
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 run="$1"; task="$2"; shift 2
@@ -18,16 +23,24 @@ fi
 [ -d "$run" ] || { echo "verify.sh: run dir not found: $run" >&2; exit 66; }
 
 hash_cmd() { if command -v sha1sum >/dev/null 2>&1; then sha1sum; else shasum -a 1; fi; }
+wd=$(pwd)
+# Call state.sh through bash: a checkout does not always keep its executable bit.
+fingerprint() { bash "$here/state.sh" "$wd"; }
+
 cmd="$*"
 cmd_flat=$(printf '%s' "$cmd" | tr '\t\n' '  ')
-wd=$(pwd)
-key=$(printf '%s\n%s' "$wd" "$cmd" | hash_cmd | cut -c1-12)
-state=$("$here/state.sh" "$wd")
+# Hash the directory and each argument NUL-separated, so that the same text split
+# into different arguments gets a different key.
+key=$(printf '%s\0' "$wd" "$@" | hash_cmd | cut -c1-12)
+if ! state=$(fingerprint) || [ -z "$state" ]; then
+  echo "verify.sh: cannot fingerprint the code state in $wd; the check was not run" >&2
+  exit 70
+fi
 ledger="$run/checks.tsv"
 
 if [ -z "$force" ]; then
-  prev=$(awk -F'\t' -v k="$key" -v s="$state" '$3==s && $5==k && $4=="0" {line=$0} END {print line}' "$ledger")
-  if [ -n "$prev" ]; then
+  prev=$(awk -F'\t' -v k="$key" -v s="$state" '$3==s && $5==k {line=$0} END {print line}' "$ledger")
+  if [ -n "$prev" ] && [ "$(printf '%s' "$prev" | cut -f4)" = "0" ]; then
     when=$(printf '%s' "$prev" | cut -f1); who=$(printf '%s' "$prev" | cut -f2); log=$(printf '%s' "$prev" | cut -f6)
     echo "SKIPPED: already passed on this code state ($state) at $when by $who. Log: $log"
     exit 0
@@ -47,10 +60,21 @@ log="$run/logs/$(printf '%04d' "$n")-${task}.log"
 "$@" 2>&1 | tee -a "$log"
 code=${PIPESTATUS[0]}
 echo "# exit: $code" >> "$log"
-# Re-read the state: if the command changed files, record the state it ended on.
-end_state=$("$here/state.sh" "$wd")
-[ "$end_state" != "$state" ] && echo "# note: files changed during the run; recorded state is the end state" >> "$log"
+
+if ! end_state=$(fingerprint) || [ -z "$end_state" ]; then end_state="unknown"; fi
+recorded="$end_state"
+case "$state" in
+  nogit-*) ;;  # Outside git every fingerprint is new; the gate reads the files instead.
+  *) [ "$end_state" = "$state" ] || recorded="unstable-${state}-to-${end_state}" ;;
+esac
 printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
-  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$task" "$end_state" "$code" "$key" "$log" "$cmd_flat" >> "$ledger"
-echo "RECORDED: exit $code on state $end_state. Log: $log"
+  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$task" "$recorded" "$code" "$key" "$log" "$cmd_flat" >> "$ledger"
+
+if [ "$recorded" = "$end_state" ]; then
+  echo "RECORDED: exit $code on state $recorded. Log: $log"
+else
+  echo "# note: files changed during the run ($state -> $end_state); this result counts for no code state" >> "$log"
+  echo "UNSTABLE: exit $code, but files changed during the run ($state -> $end_state)." \
+    "The result counts for no code state; run the check again once the files stop changing. Log: $log"
+fi
 exit "$code"
