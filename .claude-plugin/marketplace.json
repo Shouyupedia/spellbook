@@ -1,0 +1,47 @@
+{
+  "name": "myskills",
+  "description": "Agent skills for right-sized agentic work, task orchestration, writing and design style, and scientific coding.",
+  "owner": { "name": "Myskills" },
+  "plugins": [
+    {
+      "name": "task-orchestrator",
+      "description": "Split multi-step development work by task type and delegate each type to its own subagent, with a check ledger and independent review.",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/task-orchestrator"],
+      "agents": [
+        "./skills/task-orchestrator/agents/brainstorming.md",
+        "./skills/task-orchestrator/agents/planning.md",
+        "./skills/task-orchestrator/agents/implementation.md",
+        "./skills/task-orchestrator/agents/testing.md",
+        "./skills/task-orchestrator/agents/debugging.md",
+        "./skills/task-orchestrator/agents/review.md"
+      ]
+    },
+    {
+      "name": "general-skills",
+      "description": "Right-sized work, conversation style, commit creation, design guidelines and developer-documentation style.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/right-sized-work",
+        "./skills/conversation-style",
+        "./skills/create-commit",
+        "./skills/design-guidelines",
+        "./skills/docs-style"
+      ]
+    },
+    {
+      "name": "science-coding",
+      "description": "Physical oceanography and scientific computing guardrails for Python, MATLAB and Fortran. Pair with science-coding/AGENTS.md.",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./skills/intent-crystallizer",
+        "./skills/artifact-checkpoint-guard",
+        "./skills/lean-sci-verification",
+        "./skills/ocean-code-idioms"
+      ]
+    }
+  ]
+}
