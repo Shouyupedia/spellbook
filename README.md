@@ -25,43 +25,84 @@
 
 ## 安装
 
-### Claude Code（插件）
+仓库：`github.com/Shouyupedia/skills`。仓库为私有时，下面从 GitHub 获取的命令只对有访问权限的账号有效。
 
-仓库根目录的 `.claude-plugin/marketplace.json` 把技能分成三个插件。在终端运行：
+| 工具 | 推荐方式 | 它读取的用户级技能目录 |
+| :--- | :--- | :--- |
+| Claude Code | 插件市场 | `~/.claude/skills/` |
+| Codex | 共享目录 | `~/.agents/skills/` |
+| opencode | 共享目录，或在配置里指向克隆目录 | `~/.agents/skills/`、`~/.config/opencode/skills/`、`~/.claude/skills/` |
+| pi | `pi install`，或共享目录 | `~/.agents/skills/` |
+
+每个工具只用一种方式安装。同一个技能放进两个被扫描的目录，会被发现两次。
+
+### Claude Code
+
+`.claude-plugin/marketplace.json` 把技能分成三个插件：
 
 ```bash
-claude plugin marketplace add /path/to/Myskills
+claude plugin marketplace add Shouyupedia/skills
 claude plugin install task-orchestrator@myskills
 claude plugin install general-skills@myskills
 claude plugin install science-coding@myskills
 ```
 
-`task-orchestrator` 插件同时安装 6 个子代理定义，名称带插件前缀，例如 `task-orchestrator:review`。
+- 从本地克隆安装时，把第一行的仓库名换成克隆目录的路径。
+- `task-orchestrator` 插件同时安装 6 个子代理定义，名称带插件前缀，例如 `task-orchestrator:review`。
+- 更新：`claude plugin marketplace update myskills`。
 
-### 其他 agent，或不用插件的 Claude Code（复制）
-
-把需要的技能目录整个复制到该工具的技能目录，保留 `scripts/`、`references/` 等子目录：
-
-| 工具 | 技能目录 |
-| :--- | :--- |
-| Claude Code | `~/.claude/skills/` |
-| Codex | `~/.codex/skills/` |
-| Gemini 系 | `~/.gemini/config/skills/` |
+不用插件时，把技能目录复制到 `~/.claude/skills/`，并另外复制子代理定义，因为 Claude Code 不会把技能目录里的 `agents/` 当作子代理：
 
 ```bash
-cp -r skills/right-sized-work skills/task-orchestrator ~/.codex/skills/
+git clone git@github.com:Shouyupedia/skills.git ~/myskills
+mkdir -p ~/.claude/skills ~/.claude/agents
+cp -r ~/myskills/skills/* ~/.claude/skills/
+cp ~/myskills/skills/task-orchestrator/agents/*.md ~/.claude/agents/
 ```
 
-Claude Code 不会把技能目录里的 `agents/` 当作子代理。不用插件时，另外复制一次：
+没有安装这 6 个子代理时，`task-orchestrator` 改用 `general-purpose`。opencode 也读取 `~/.claude/skills/`，所以这种复制方式不要和下面的共享目录同时用。
+
+### Codex、opencode 和 pi：共享目录
+
+这三个工具都读取 `~/.agents/skills/`，复制一次就都能用：
 
 ```bash
-mkdir -p ~/.claude/agents
-cp skills/task-orchestrator/agents/*.md ~/.claude/agents/
+git clone git@github.com:Shouyupedia/skills.git ~/myskills
+mkdir -p ~/.agents/skills
+cp -r ~/myskills/skills/* ~/.agents/skills/
 ```
 
-没有安装这 6 个子代理时，`task-orchestrator` 会改用 `general-purpose`。
+- 只装一部分时，把 `skills/*` 换成要装的技能目录。
+- 只给某个项目用时，把目标换成该项目根目录下的 `.agents/skills/`。
+- 更新：`git -C ~/myskills pull`，然后重新执行 `cp` 那一行。
 
-修改本仓库后，插件安装用 `claude plugin marketplace update myskills` 更新，复制安装需要重新复制。
+### Codex
+
+- 用上面的共享目录。Codex 也可以用自带的 `$skill-installer` 从这个仓库安装；它的文档没有给出固定语法，用一句话说明仓库和技能名即可。
+- `create-commit` 带有 `agents/openai.yaml`，在 Codex 里只响应显式的 `$create-commit`。
+
+### opencode
+
+用上面的共享目录。不想复制时，在 `opencode.json` 的 `skills` 数组里指向克隆目录，之后只需要 `git pull`：
+
+```json
+{
+  "skills": ["~/myskills/skills"]
+}
+```
+
+`task-orchestrator` 在 opencode 里把子任务委派给内置的 `general` 子代理。
+
+### pi
+
+```bash
+pi install git:github.com/Shouyupedia/skills
+```
+
+- 加 `-l` 只装到当前项目。`pi list` 查看已装的包，`pi remove <source>` 卸载。
+- 根目录的 `package.json` 声明了 `skills/` 目录。
+- 用了 `pi install` 就不要再往 `~/.agents/skills/` 复制；同名技能只保留先发现的那个。
+- pi 不带子代理。没有安装提供子代理的扩展时，`task-orchestrator` 在 pi 里直接完成工作，并在最终总结里说明没有做独立评审。
 
 ## 运行要求
 

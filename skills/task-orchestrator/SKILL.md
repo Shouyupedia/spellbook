@@ -105,6 +105,8 @@ When there are several subtasks, decide whether to run several subagents at once
   - Use the foreground when the next step needs the results. Use the background when the main agent has other useful work to do meanwhile, then collect every result before the integration check.
   - Each parallel subagent is a separate conversation, so the router classifies each one by its own TASK_TYPE.
 - Codex: use the native subagent tools and do not set a model.
+- opencode: delegate through the native subagent tool to the built-in `general` agent, and do not set a model. The definitions in `agents/` use Claude Code's format and are not loaded there.
+- pi: it ships without subagents. If no installed extension provides a subagent tool, do the work directly (section 1), still run every check through `verify.sh`, and state in the final summary that no independent REVIEW ran.
 - Each delegated task starts a fresh invocation, so the router can classify it on its own.
 
 ### Mixed-model and mixed-vendor workers

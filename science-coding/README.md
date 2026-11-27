@@ -39,7 +39,7 @@
 
 ## 安装
 
-这 4 个技能在仓库根目录的 `skills/` 下，安装方法见[根目录 README](../README.md)。另外把 [AGENTS.md](./AGENTS.md) 放到科研项目根目录或工具的全局规则位置（Claude Code 可在 `CLAUDE.md` 中写一行 `@AGENTS.md` 引用）。
+这 4 个技能在仓库根目录的 `skills/` 下，安装方法见[根目录 README](../README.md)。另外把 [AGENTS.md](./AGENTS.md) 放到科研项目根目录或工具的全局规则位置。Codex、opencode 和 pi 直接读取项目根目录的 `AGENTS.md`；Claude Code 需要在 `CLAUDE.md` 中写一行 `@AGENTS.md` 引用。
 
 **为什么必须配 `AGENTS.md`？** Skills 是按需加载的；常驻的 `AGENTS.md` 才能在模型面对简短模糊指令时，第一时间拦住它新建 `test_*`、乱存中间文件的习惯，并引导它加载对应的 Skill。
 
