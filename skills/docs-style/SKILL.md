@@ -1,6 +1,6 @@
 ---
 name: docs-style
-description: "Write, review, and lint developer documentation using the Google developer documentation style (developers.google.com/style). Covers voice, structure, procedures, and terminology for developer-facing Markdown."
+description: "Write, review, and lint developer documentation using the Google developer documentation style (developers.google.com/style). Use when writing or editing a README, how-to guide, tutorial, concept page, API or CLI reference, or troubleshooting guide, or when asked to review docs for voice, structure, procedures, or terminology. Covers developer-facing Markdown."
 ---
 
 # Docs style
@@ -50,8 +50,10 @@ Treat the guide as editorial guidance. A consistent project-specific choice can 
 
    ```bash
    DOCS_STYLE_SKILL=/absolute/path/to/docs-style
-   uv run --project "$DOCS_STYLE_SKILL/../.." python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" PATH
+   python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" PATH
    ```
+
+   Use `python3` where the `python` command is not available.
 
 4. Review each reported match in context. Apply the suggested wording when it improves accuracy and clarity.
 5. Read the document once in the order and environment that its reader will use.
@@ -80,9 +82,9 @@ Treat the guide as editorial guidance. A consistent project-specific choice can 
 
 ```bash
 DOCS_STYLE_SKILL=/absolute/path/to/docs-style
-uv run --project "$DOCS_STYLE_SKILL/../.." python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/getting-started.md
-uv run --project "$DOCS_STYLE_SKILL/../.." python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/ --json
-uv run --project "$DOCS_STYLE_SKILL/../.." python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/ --strict --ignore-rules GDG-020
+python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/getting-started.md
+python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/ --json
+python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/ --strict --ignore-rules GDG-020
 ```
 
 The exit code is 1 when errors are found, or when warnings are found with `--strict`. Treat each finding as a review prompt; the references and document context determine the final wording.

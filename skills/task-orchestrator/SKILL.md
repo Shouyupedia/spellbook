@@ -205,7 +205,7 @@ Prompt requirements:
 
 ### Standard CONSTRAINTS block
 
-Paste this into every subagent prompt, unchanged. Workers do not load skills, so this block is the only way these rules reach them:
+Paste this into every subagent prompt, unchanged. Workers do not load skills, so this block is the only way these rules reach them. It is the same rule set as the portable version at the end of `right-sized-work`, worded with this skill's prompt fields plus the VERIFY rule. When you change a rule in one, change it in the other:
 
 ```
 - Do only the OBJECTIVE. Put adjacent work in OUT_OF_SCOPE; do not do it.

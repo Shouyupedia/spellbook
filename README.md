@@ -79,7 +79,6 @@ cp -r ~/myskills/skills/* ~/.agents/skills/
 ### Codex
 
 - 用上面的共享目录。Codex 也可以用自带的 `$skill-installer` 从这个仓库安装；它的文档没有给出固定语法，用一句话说明仓库和技能名即可。
-- `create-commit` 带有 `agents/openai.yaml`，在 Codex 里只响应显式的 `$create-commit`。
 
 ### opencode
 
@@ -107,5 +106,5 @@ pi install git:github.com/Shouyupedia/skills
 ## 运行要求
 
 - `task-orchestrator` 的脚本需要 `bash` 和 `git`。Windows 上用 Git Bash。
-- `docs-style` 的检查脚本需要 Python 3，只用标准库。
+- `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。

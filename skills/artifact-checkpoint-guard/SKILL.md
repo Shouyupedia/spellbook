@@ -1,10 +1,11 @@
 ---
 name: artifact-checkpoint-guard
 description: >-
-  MANDATORY whenever creating files, saving data arrays, editing existing code,
-  running multi-step scientific pipelines, or executing multi-step tasks.
-  Eliminates junk backup files, unsolicited status markdown, intermediate data
-  dumps (.nc/.mat/.npz), and ceremonial mid-task pauses.
+  For scientific or oceanographic Python, MATLAB, or Fortran work only.
+  MANDATORY whenever creating files or saving data arrays in such a project,
+  or running multi-step scientific data pipelines or model runs. Eliminates
+  junk backup files, unsolicited status markdown, intermediate data dumps
+  (.nc/.mat/.npz), and ceremonial mid-task pauses.
 ---
 
 # Artifact & Checkpoint Guard

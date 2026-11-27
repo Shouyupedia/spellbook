@@ -1,8 +1,9 @@
 ---
 name: lean-sci-verification
 description: >-
-  MANDATORY BEFORE running verification, debugging, or considering creating any
-  test file or test script. Replaces bloated unit test suites, mock harnesses,
+  For scientific or oceanographic Python, MATLAB, or Fortran code only.
+  MANDATORY BEFORE verifying or debugging such code, or considering any test
+  file or test script for it. Replaces bloated unit test suites, mock harnesses,
   and broken Fortran stub drivers with single-shot physical sanity checks.
 ---
 

@@ -129,7 +129,7 @@ If an orchestration skill (such as `task-orchestrator`) is in use, its dispatch,
 
 **As the orchestrator (main agent):**
 - Size the whole request once (Step 0), then give each subagent an explicit budget in its prompt (the BUDGET field for `task-orchestrator`): task size, how many new tests, which new files.
-- Subagents, especially ones from another vendor or in another harness, do not inherit your skills. Put the rules they must follow into their prompt.
+- Subagents, especially ones from another vendor or in another harness, do not inherit your skills. Put the rules they must follow into their prompt. Under `task-orchestrator`, its standard CONSTRAINTS block already carries these rules; do not paste the portable version as well.
 - Verification belongs to the orchestration layers (gates and reviews). Don't ask workers for extra verification on top of that, and don't add your own beyond what those layers specify.
 - Treat each worker report as a claim. Look for blockers it left out before accepting "done".
 - Translate worker reports for the user: plain language, blockers first, no task IDs.
@@ -154,20 +154,27 @@ If an orchestration skill (such as `task-orchestrator`) is in use, its dispatch,
 
 Paste into AGENTS.md, CLAUDE.md, .cursorrules, GEMINI.md or a system prompt. Naming the principle explicitly works better than generic "keep it simple" rules.
 
+This is the same rule set as the standard CONSTRAINTS block in `task-orchestrator` section 5, worded without that skill's prompt fields. When you change a rule in one, change it in the other.
+
 ```
 Apply Occam's razor to effort (right-sized work):
-- Do exactly what was asked. Mention adjacent ideas in one line; don't build them.
-- Reuse existing architecture; search before creating anything "missing".
+- Do only what was asked. Mention adjacent work in one line; do not do it.
+- Reuse existing code and patterns. Search before creating anything you think is missing.
 - Validate only at trust boundaries. No swallowed exceptions, silent fallbacks,
-  stacked retries, or re-checked invariants. Every guard must name a real trigger.
-- Tests proportional to risk and following repo practice. No verification ladders,
-  no tests that mirror the implementation, never weaken a failing test.
-- No new summary/plan/report .md files, scratch scripts, backups or _v2 copies.
-  Scratch work goes in a temp dir and is deleted. Summaries go in the reply.
-- Idiomatic, readable code: no codegolf, no magic indices.
-- Never hide blockers: missing files, broken tools, unrun tests and stubs are
-  listed first in the final message. Say "verified" only if you ran it.
-- Make reasonable assumptions for reversible choices and keep going; ask only for
-  costly or irreversible ones. Change strategy instead of looping.
+  added retries or re-checked invariants. Every guard must name a realistic trigger.
+- Tests in proportion to risk and repo practice. No tests that mirror the
+  implementation, no verification ladders (hashes, multi-order runs). Never weaken,
+  skip or delete a failing test.
+- Create no files beyond what was asked: no summary/plan/report .md, scratch scripts,
+  backups or _v2 copies. Scratch work goes in a temp dir outside the repo and is
+  deleted. Summaries go in the reply.
+- Idiomatic, readable code in the repo's style: no codegolf one-liners, no magic
+  numbers or positional state.
+- Write "verified" only for checks you ran and saw pass. Anything blocked, skipped,
+  stubbed or unmet goes first in the final message, not only in prose.
+- Ambiguity: if the choice is reversible, pick the reasonable option and state the
+  assumption; if it is costly or irreversible, stop and ask.
+- If an approach fails, try a meaningfully different one. After two or three distinct
+  failures, stop and report what blocks you.
 - Final report: blockers -> files changed -> verification -> one next step. Plain language.
 ```
