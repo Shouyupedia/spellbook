@@ -59,55 +59,20 @@ DEBUGGING includes the minimal fix on purpose: the root cause, the fix and the r
 
 ### Parallel dispatch
 
-When there are several subtasks, decide whether to run several subagents at once. Fan out when it saves real time and the subtasks will not get in each other's way; otherwise run them in order.
+Fan out only when the subtasks do not need each other's results, each is big enough to be worth a fresh subagent, and they are read-only or their write sets can be kept apart. Otherwise run them in order.
 
-**Fan out when ALL of these hold:**
-- The subtasks have no dependency on each other's results.
-- Each one is big enough to be worth a fresh subagent (writing its context costs less than doing it inline).
-- Either they are read-only, or their write sets can be kept apart (see conflict control).
-
-**Do not fan out when ANY of these holds:**
-- One subtask needs another's output, such as a shared interface that does not exist yet.
-- They would edit the same files and the files cannot be split cleanly.
-- The total work is small enough that one subagent or inline work is faster.
-
-**Good candidates:**
-- Read-only work: several REVIEW passes split by area or by concern (security, performance), BRAINSTORMING of alternative designs, investigation of separate failures.
-- IMPLEMENTATION split by module or directory, once a plan fixes the shared interfaces between them.
-- TESTING of separate modules.
-- Different task types with no dependency, such as IMPLEMENTATION of module A while TESTING covers already-finished module B.
-- DEBUGGING of failures that clearly have separate causes.
-
-**How many:** start from the number of truly independent subtasks, and usually keep it to about 3-5 at once. More agents mean more merge work, more quota use and more rate-limit risk. If there are more subtasks, run them in waves.
-
-**Conflict control for subagents that write files:**
-1. Fix shared contracts first. Interfaces, types, schemas and API shapes that several subtasks rely on are settled in PLANNING (or done in one IMPLEMENTATION task) before fanning out.
-2. Give each subagent an explicit write set in SCOPE, with no overlap between them.
-3. Shared files (lockfiles, package manifests, central registries, route tables, global config) get exactly one owner, or are changed after the parallel wave by one subagent.
-4. When write sets cannot be fully separated, use worktree isolation, then merge.
-
-**After the wave:**
-1. Run the Layer 1 gate (section 6) on each result.
-2. Merge worktree results. A merge conflict goes to one IMPLEMENTATION subagent with both sides and the shared contract as context.
-3. Run an integration check on the merged code: the full build and test suite via `verify.sh` (TESTING when the suite is large). If the final REVIEW follows right away with no change in between, it reads this record instead of running the suite again.
-4. A failure in one branch does not cancel the others unless they depend on it. Re-dispatch only the failed part.
-5. The final REVIEW (Layer 3) covers the merged result of all waves, not each branch on its own.
+Before dispatching two or more subagents at once, read [references/parallel-dispatch.md](references/parallel-dispatch.md). It has the full conditions, how many to run, conflict control for subagents that write files, the steps after a wave (gate, merge, integration check) and the Claude Code call settings.
 
 ## 4. Platform integration
 
-- Claude Code: use the native Agent tool.
-  - Leave the `model` parameter out so the router decides.
+On every platform: never set a model, start a fresh invocation for each delegated task so the router can classify it on its own, and put `TASK_TYPE:` on the first line of the prompt. The router reads the prompt, not the agent name.
+
+- Claude Code: use the native Agent tool and leave the `model` parameter out.
   - Set `subagent_type` to the agent named after the task type: `brainstorming`, `planning`, `implementation`, `testing`, `debugging` or `review`. A plugin install adds the plugin name as a prefix, such as `task-orchestrator:review`; use the name exactly as the list of available agent types shows it. If those agents are not installed, use `general-purpose`. Never use the built-in Explore or Plan agents for these tasks: their own model rules can bypass the router.
   - Start the Agent `description` with the task type in brackets, such as `[IMPLEMENTATION] Add login timeout`, so the type shows in the transcript even with `general-purpose`.
-  - Still put `TASK_TYPE:` on the first line of the prompt. The router reads the prompt, not the agent name.
-  - To run subagents in parallel, issue several Agent calls in the same message. Calls in separate messages run one after another.
-  - For parallel subagents whose write sets may overlap, set `isolation: "worktree"`. Each then works on its own copy, and the main agent merges the results.
-  - Use the foreground when the next step needs the results. Use the background when the main agent has other useful work to do meanwhile, then collect every result before the integration check.
-  - Each parallel subagent is a separate conversation, so the router classifies each one by its own TASK_TYPE.
-- Codex: use the native subagent tools and do not set a model.
-- opencode: delegate through the native subagent tool to the built-in `general` agent, and do not set a model. The definitions in `agents/` use Claude Code's format and are not loaded there.
+- Codex: use the native subagent tools.
+- opencode: delegate through the native subagent tool to the built-in `general` agent. The definitions in `agents/` use Claude Code's format and are not loaded there.
 - pi: it ships without subagents. If no installed extension provides a subagent tool, do the work directly (section 1), still run every check through `verify.sh`, and state in the final summary that no independent REVIEW ran.
-- Each delegated task starts a fresh invocation, so the router can classify it on its own.
 
 ### Mixed-model and mixed-vendor workers
 
@@ -205,7 +170,7 @@ Prompt requirements:
 
 ### Standard CONSTRAINTS block
 
-Paste this into every subagent prompt, unchanged. Workers do not load skills, so this block is the only way these rules reach them. It is the same rule set as the portable version at the end of `right-sized-work`, worded with this skill's prompt fields plus the VERIFY rule. When you change a rule in one, change it in the other:
+Paste this into every subagent prompt, unchanged. Workers do not load skills, so this block is the only way these rules reach them. It is the same rule set as the portable version in `right-sized-work` (`references/portable.md`), worded with this skill's prompt fields plus the VERIFY rule. When you change a rule in one, change it in the other:
 
 ```
 - Do only the OBJECTIVE. Put adjacent work in OUT_OF_SCOPE; do not do it.
@@ -271,7 +236,7 @@ Rules for independence:
 - If the router allows it, send REVIEW to a different model (ideally a different vendor) from IMPLEMENTATION, so the two do not share blind spots.
 
 ### Layer 3: Final REVIEW (always, when files changed)
-Before the final summary, dispatch one REVIEW subagent over the whole change: the full diff against the original request and acceptance criteria. It checks requirement coverage, conflicts between tasks, regressions and leftover debug code, and runs the full build and suite on the final state via `verify.sh`.
+Before the final summary, dispatch one REVIEW subagent over the whole change: the full diff against the original request and acceptance criteria. It checks requirement coverage, conflicts between tasks, regressions, leftover debug code, unrequested files, defensive bloat (swallowed exceptions, silent fallbacks, added retries) and test sprawl beyond what the change needs, and runs the full build and suite on the final state via `verify.sh`. Bloat and sprawl are blocking only when they hide errors or change behavior; otherwise they are non-blocking.
 
 It may be skipped only when:
 - no file changed (for example a pure audit or brainstorming request), or
@@ -298,6 +263,7 @@ The reviewer returns `APPROVE` or `REQUEST_CHANGES` with the reviewed STATE, and
    - STATUS is blocked -> add the missing context and re-dispatch, or ask the user
    - OUT_OF_SCOPE items -> dispatch only if they are needed for the user's request; otherwise list them in the final summary
 2. Loop limit: at most 2 fix-and-review rounds for the same issue. After that, stop and report to the user with the evidence.
+   The main agent can loop too: if you have re-read the same files or re-run the same command twice with no new information and no dispatch, either dispatch the task or do it directly.
 3. Keep the task list and `progress.md` updated as each task finishes.
 
 ## 8. Final summary

@@ -20,7 +20,7 @@
 技能之间的关系：
 
 - `science-coding` 的 4 个技能是对 `right-sized-work` 的领域补充，冲突时以科学规则为准。它们需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
-- `task-orchestrator` 的子代理不会加载技能。通用规则由它自带的标准 CONSTRAINTS 块逐字带进每个子代理的 prompt；科学代码再按 `lean-sci-verification` §4 追加一块。
+- `task-orchestrator` 的子代理不会加载技能。通用规则由它自带的标准 CONSTRAINTS 块逐字带进每个子代理的 prompt；科学代码再按 `lean-sci-verification` 的 `references/orchestration.md` 追加一块。
 - 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责，最终报告的顺序由 `right-sized-work` §8 负责。
 
 ## 安装
