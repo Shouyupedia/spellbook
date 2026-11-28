@@ -169,7 +169,15 @@ python3 evaluate/trigger.py --runs 3
 
 `run.py` 和 `trigger.py` 通过会话指令提供技能目录，测不到客户端自己的技能发现。仓库根目录的 `evals/task-orchestrator-trigger/` 是一套 `claude plugin eval` 用例，由 CLI 加载技能，只检查模型有没有用 `Skill` 工具调用 `task-orchestrator`。需要 Claude Code v2.1.269 或更高版本。
 
-用例有 3 个正例和 5 个反例，评分器都是确定性的 `tool_used`，不需要评审模型。每个会话从空目录开始，所以提示自带所需的代码。会话只获准使用只读工具和 `Skill`，`Agent` 被移除，所以不会写文件、运行命令或派发子代理，也不评价任务结果。
+用例有 3 个正例和 5 个反例，评分器都是确定性的 `tool_used`，不需要评审模型。每个会话从空目录开始，所以提示自带所需的代码。除 `implicit-phases` 外，会话只获准使用只读工具和 `Skill`，不会写文件或运行命令。所有用例都移除了 `Agent`，不会派发子代理，也不评价任务结果。
+
+`implicit-phases` 另外获准使用 `Write`、`Edit` 和 `Bash`，轮数上限是 5。只读时，模型在 9 个会话里只调用了 2 次技能。没调用的会话在思考里先认定写不了文件，然后直接在回复里给出整个包的代码。改成可写是为了检验这个解释。这三个工具受 CLI 管控，必须在命令行用 `--allow-tools Write Edit Bash` 授权，否则用例里的声明不会生效：
+
+```bash
+claude plugin eval . --case implicit-phases --runs 3 --ablation none --no-publish --keep-temp --max-cost-usd 3 --allow-tools Write Edit Bash
+```
+
+运行后先看轨迹开头 `init` 事件的 `tools` 列表里有没有这三个工具。没有就说明授权没生效，这次结果不能用来比较。
 
 在仓库根目录运行：
 
@@ -179,7 +187,7 @@ claude plugin eval . --tag task-orchestrator --ablation none --no-publish
 ```
 
 - 第一条命令只跑一个正例的一个会话，用来确认技能确实被加载。输出里应有一行 `Plugin under test: <仓库目录名> (no version) at <仓库路径>`。出现 `Plugin under test: none resolved` 或 `will run WITHOUT this plugin` 时，这次运行没有加载技能，结果不能用，也不要跑第二条。
-- 第二条命令跑全部 8 条用例，每条 3 次，共 24 个会话。每个会话最多 10 轮、300 秒。
+- 第二条命令跑全部 8 条用例，每条 3 次，共 24 个会话。每个会话最多 10 轮（`implicit-phases` 是 5 轮）、300 秒。这条命令没带 `--allow-tools`，`implicit-phases` 仍然只能读，要比较可写条件就单独用上面那条命令跑它。
 - `--ablation none` 只跑加载技能的一组。不加时还会跑一组不加载技能的对照，会话数翻倍，而反例在对照组必然通过。
 - `--no-publish` 让报告只留在本地。登录了 claude.ai 订阅账号时，不加这个参数报告会发布为私有工件。
 - 首次对这个目录运行时，CLI 会询问是否信任该目录。在不能应答的环境里，例如 Claude Code 的 `!` 前缀，加 `--trust-plugin`。
@@ -191,7 +199,7 @@ claude plugin eval . --tag task-orchestrator --ablation none --no-publish
 - 仓库根目录只有市场清单 `.claude-plugin/marketplace.json`，没有 `plugin.json`，CLI 的自动检测认不出它是插件。所以每条用例的 `prompt.md` 都写了 `plugins: ["../../.."]`，把仓库根目录指定为被测插件。新增用例时要带上这一行，否则会话在没有技能的情况下照常运行，反例全部通过、正例全部失败。
 - 这样加载的是一个以仓库目录名命名的插件，包含 `skills/` 下的全部技能，技能名带这个前缀，例如 `skills:task-orchestrator`。它不等同于从市场安装的三个插件：`skills/task-orchestrator/agents/` 里的专用子代理不会加载。
 - 子会话只继承环境变量里的认证和网关配置，读不到用户级设置。
-- 会话拿不到写文件和运行命令的工具，`fix-with-own-check` 要求的“跑一下”也做不了。会话可能以轮数上限或报错结束，这时看评分器的结果，不看任务是否完成。
+- 除 `implicit-phases` 外，会话拿不到写文件和运行命令的工具，`fix-with-own-check` 要求的“跑一下”也做不了。会话可能以轮数上限或报错结束，这时看评分器的结果，不看任务是否完成。
 - 移除 `Agent` 是为了控制费用。它可能让模型觉得编排做不了而少调用技能，正例的调用率偏低时要考虑这一点。
 
 ## 常见问题
