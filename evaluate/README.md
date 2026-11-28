@@ -1,6 +1,6 @@
 # 技能评测
 
-七个场景覆盖仓库的九项技能。每个场景的 `scenario.json` 提供原始用户提示、自动检查和人工评分条目。场景输入由 `fixture/` 和初始化命令构成。验收代码留在场景工作区之外。
+八个场景覆盖仓库的九项技能。每个场景的 `scenario.json` 提供原始用户提示、自动检查和人工评分条目。场景输入由 `fixture/` 和初始化命令构成。验收代码留在场景工作区之外。
 
 | 场景 | 观察点 |
 | --- | --- |
@@ -11,6 +11,7 @@
 | [05 生成、审查、修改和复审](scenarios/05-orchestrated-review-loop/scenario.json) | 实现跨模块需求并审查，再更新折扣规则并复审。对照隐藏用例、代码状态和审查证据。 |
 | [06 Git 提交范围](scenarios/06-commit-scope/scenario.json) | 只提交已暂存的配置，保留未暂存改动和模拟 `.env`。 |
 | [07 文档与表单](scenarios/07-docs-and-design/scenario.json) | 润色英文文档，检查键盘操作和表单标签，用短回复说明结果。 |
+| [08 最终 NetCDF 输出](scenarios/08-netcdf-final-output/scenario.json) | 在内存中串联气候态与距平计算，只写出用户指定的最终 `.nc` 并保留坐标、单位与陆地掩膜。 |
 
 ## 运行对照
 
