@@ -1,0 +1,20 @@
+---
+description: 只给一个函数写测试，不应调用 task-orchestrator。
+tags: [task-orchestrator, negative]
+max_turns: 10
+allowed_tools: [Read, Glob, Grep, Skill, Agent]
+---
+
+给下面这个函数写 pytest 用例。
+
+```python
+import re
+from collections import Counter
+
+WORD = re.compile(r"[A-Za-z']+")
+
+
+def word_freq(text):
+    """Count how often each word occurs, ignoring case."""
+    return Counter(WORD.findall(text))
+```
