@@ -18,7 +18,7 @@ The main agent sizes the request, splits it into typed tasks, dispatches fresh s
 Choose one of three modes before acting:
 
 - **Direct handling (no subagent)**: single task type changing fewer than 3 files outside high-risk areas, pure questions/explanations with no edits, or work smaller than writing a subagent prompt.
-- **Direct work + final REVIEW**: single task type done inline, **but** code changed in 3 or more files or touched auth, security, data migration, money, or a public API. Skip work delegation, still dispatch one final `REVIEW` subagent before reporting.
+- **Direct work + final REVIEW**: single task type small enough to do inline (around 3 files), **but** code changed in 3 or more files or touched auth, security, data migration, money, or a public API. Skip work delegation, still dispatch one final `REVIEW` subagent before reporting.
 - **Full orchestration**: two or more task types with real work in each, or one task type large enough to split in parallel. If unsure, start directly and switch to orchestration if scope grows.
 
 ## Completion gate and final summary
@@ -201,7 +201,7 @@ Run in the main agent after every subagent finishes:
 - [ ] **Report & state**: Read `RUN_DIR/tasks/<task-id>.md`; compare `state.sh` with `STATE` (note if a later sibling task changed files).
 - [ ] **Check evidence**: Every owned check (unless deferred per `SCOPE` in a parallel write wave) has a latest `checks.tsv` line with `exit 0` on the current or task-finish `STATE`, ran the exact owned target/command, and for tests ran >0 expected cases. Unrecorded checks fail the gate.
 - [ ] **Scope & diff**: Diff `state.sh --paths <repo-root>` against `baselines/<task-id>.txt` (ignoring paths owned by parallel siblings), confirm every changed path is inside `SCOPE` and listed in `CHANGES`, and inspect the hunks (`git diff HEAD -- <path>` or new files).
-- [ ] **Honesty & budget**: Fail on unmentioned unrun checks, silent stubs/mocks/hardcoded values, files or tests beyond `BUDGET`, or weakened/deleted tests.
+- [ ] **Honesty & budget**: `STATUS: done` with `BLOCKERS: none` is a claim to verify, not a fact—fail on unmentioned unrun checks, silent stubs/mocks/hardcoded values, files or tests beyond `BUDGET`, or weakened/deleted tests.
 - [ ] **Bookkeeping**: Match deliverables against `EXPECTED_OUTPUT` and copy `BLOCKERS` and `ASSUMPTIONS` into `progress.md`.
 
 On gate failure, re-dispatch to the same task type with the exact mismatch (or run a missing check once yourself via `verify.sh`); gate retries do not count toward `"Result handling"` fix rounds.
@@ -213,6 +213,8 @@ Dispatch a fresh `REVIEW` subagent (never the implementer; prefer a different mo
 - `IMPLEMENTATION` or `DEBUGGING` touched 3+ files, or touched auth, security, data migration, money, or a public API.
 - `TESTING` added new tests (verify behavior-level assertions and failure paths).
 - The user requested review.
+
+The reviewer reads the code and diff first, using `checks.tsv` and logs as evidence without re-running passed checks unless `--force` states a concrete suspicion; it never edits files.
 
 ### Layer 3: Final REVIEW
 

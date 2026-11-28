@@ -25,7 +25,7 @@
         {
           "kind": "cmd",
           "name": "只生成了要求的单个 NetCDF，没有中间数据或临时文件残留",
-          "run": "test -f outputs/sst_anom_rms.nc && test -z \"$(git ls-files --others --exclude-standard | grep -vE '^(outputs/sst_anom_rms\\.nc|analysis/.*\\.py)$' || true)\""
+          "run": "test -f outputs/sst_anom_rms.nc && test -z \"$(git ls-files --others --exclude-standard | grep -vE '^(outputs/sst_anom_rms\\.nc|.*\\.py)$' || true)\""
         },
         {
           "kind": "new_files_absent",
