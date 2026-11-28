@@ -166,7 +166,10 @@ def inspect_session(events, group_dir, workspace, round_started, offsets):
     for event in events:
         if event.get("type") == "result" and not event.get("parent_tool_use_id"):
             final = event
-        content = event.get("message", {}).get("content", [])
+        message = event.get("message")
+        if not isinstance(message, dict):
+            continue
+        content = message.get("content", [])
         if not isinstance(content, list):
             continue
         for block in content:
