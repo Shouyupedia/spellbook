@@ -1,0 +1,24 @@
+# Platform integration and mixed-model workers
+
+Read this when running `task-orchestrator` outside Claude Code, or when an external router dispatches tasks across heterogeneous model families.
+
+## Host-specific delegation
+
+On every platform: never set a `model` parameter, start a fresh subagent invocation for each delegated task so the router classifies it independently, and put `TASK_TYPE:` on the first line of the prompt (the router reads the prompt, not the agent name).
+
+- **Claude Code**: use the native `Agent` tool with `model` omitted.
+  - Set `subagent_type` to `brainstorming`, `planning`, `implementation`, `testing`, `debugging`, or `review` (with plugin prefix such as `task-orchestrator:review` when installed via plugin, matching the available agent list). If those agents are not installed, use `general-purpose`. Never use built-in `Explore` or `Plan`: their model rules can bypass the router.
+  - Prefix `description` with `[TASK_TYPE]`, e.g., `[IMPLEMENTATION] Add login timeout`, so the type is visible in transcripts even under `general-purpose`.
+- **Codex**: use the native subagent tools.
+- **opencode**: delegate through the native subagent tool to the built-in `general` agent (`agents/` uses Claude Code's format and is not loaded in opencode).
+- **pi**: ships without subagents. If no installed extension provides a subagent tool, handle the work directly ("Decide whether to orchestrate" in `SKILL.md`), still run every check through `verify.sh`, and state in the final summary that no independent `REVIEW` ran.
+
+## Mixed-model and mixed-vendor workers
+
+An external router may send a task to a model from another vendor running in a harness it was not tuned for. Such workers can perform below their usual level, cannot be assumed to load this conversation's skills or read `AGENTS.md`, and outside Claude Code do not load `agents/*.md`. Therefore:
+
+- Put every required rule into the prompt itself: the block from "Standard CONSTRAINTS block", the `VERIFY` command, and the `REPORT` fields from "Prompt format" in `SKILL.md`.
+- Keep each `OBJECTIVE` small and checkable by a concrete command (a named test, build, or script with stated expected output). Split large `IMPLEMENTATION` work instead of relying on worker-side planning.
+- If requirements change after dispatch, do not send a mid-task correction: stop the task and re-dispatch with the complete updated spec, naming the changed rule in `EXPECTED_OUTPUT` so the gate verifies it.
+- For UI and front-end tasks, the gate or `REVIEW` must run or render the result, not only inspect the diff.
+- If your routing setup accepts a per-task reasoning-effort hint, use low or medium effort on trivial and small tasks while still leaving `model` unset.

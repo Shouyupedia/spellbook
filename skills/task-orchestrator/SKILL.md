@@ -5,121 +5,105 @@ description: "Use for multi-step software development requests spanning several 
 
 # Task Orchestrator
 
-The main agent understands the request, splits it into tasks, dispatches them, checks the results and writes the final summary.
-Each subagent does exactly one typed task.
-An external router picks the model by reading `TASK_TYPE`. Never set a model yourself.
+The main agent sizes the request, splits it into typed tasks, dispatches fresh subagents, verifies results against a shared ledger, and writes the final summary. Each subagent runs exactly one typed task. An external router selects the model from `TASK_TYPE` on line 1 of the prompt—never set a `model` parameter yourself.
 
-**Non-negotiable (keep these even after the conversation is compacted):**
-1. When orchestration starts, the task list's last item is "Final REVIEW". It stays open until a REVIEW subagent returns its verdict.
-2. When orchestrating—or when direct work triggers review under "Decide whether to orchestrate"—and any file changed, run the final REVIEW before the final summary unless a skip reason in "Layer 3: Final REVIEW" applies.
-3. The final summary is written only after "Completion gate" passes.
-4. Every check runs through `scripts/verify.sh`, once per code state. Read `progress.md` and `checks.tsv` before running anything again.
-5. Every subagent prompt carries the BUDGET and the block in "Standard CONSTRAINTS block", whatever model or harness runs it. If the `right-sized-work` skill is available, the main agent follows it as well.
+**Non-negotiable (keep even after conversation compaction):**
+1. When orchestration starts, create the task list with `"Final REVIEW"` as the last item; keep it open until a `REVIEW` subagent returns its verdict (or a valid skip reason applies).
+2. Write the final summary only after `"Completion gate"` passes.
+3. Run every build, test, and lint through `scripts/verify.sh`, once per code state—read `progress.md` and `checks.tsv` instead of re-running passed checks.
+4. Include `BUDGET` and the verbatim block from `"Standard CONSTRAINTS block"` in every subagent prompt. Follow `right-sized-work` in the main agent as well when installed.
 
-## 1. Decide whether to orchestrate
+## Decide whether to orchestrate
 
-Handle the request directly, with no subagent, when ANY of these is true:
-- It involves only one task type, and the change is small (about 3 files or fewer).
-- It is a question or an explanation with no code changes.
-- Writing the subagent's context would take more effort than doing the work.
+Choose one of three modes before acting:
 
-Orchestrate when the request spans two or more task types with real work in each, or when one task type is large enough to split into parallel parts.
+- **Direct handling (no subagent)**: single task type changing fewer than 3 files outside high-risk areas, pure questions/explanations with no edits, or work smaller than writing a subagent prompt.
+- **Direct work + final REVIEW**: single task type done inline, **but** code changed in 3 or more files or touched auth, security, data migration, money, or a public API. Skip work delegation, still dispatch one final `REVIEW` subagent before reporting.
+- **Full orchestration**: two or more task types with real work in each, or one task type large enough to split in parallel. If unsure, start directly and switch to orchestration if scope grows.
 
-If you are unsure, start directly. Switch to orchestration if the work grows.
+## Completion gate and final summary
 
-Handling a request directly skips delegation, not review: if direct work changed code in 3 or more files, or touched auth, security, data migration, money or a public API, still dispatch a final REVIEW subagent before reporting.
+### Completion gate
 
-## 2. Task types and boundaries
+Before writing the summary, verify every item (if any fails, complete that work first):
+
+- [ ] Every subagent result passed `"Layer 1: Gate check"`.
+- [ ] Every `"Layer 2: Independent REVIEW"` trigger was checked and resolved.
+- [ ] When orchestrating (or under direct work + final REVIEW) and any file changed, `"Layer 3: Final REVIEW"` returned `APPROVE` on the final state, hit the 2-round loop limit and is reported as unresolved, or recorded a valid skip reason in `progress.md`.
+- [ ] No task-list items remain open, including `"Final REVIEW"`.
+
+### Final summary
+
+Report in plain language, without internal task IDs or private shorthand, leading with problems:
+- Blockers, unresolved issues, assumptions, and anything not verified (always first)
+- What changed (files and behavior)
+- Verification evidence: gate outcomes, each review verdict, and `checks.tsv` lines for the final state
+- Deferred `OUT_OF_SCOPE` items, non-blocking review findings, and skipped phases with short reasons
+
+## Task types and boundaries
 
 | Type | Does | Does NOT | Done when |
 |---|---|---|---|
-| BRAINSTORMING | Explores requirements, compares options and trade-offs, recommends a design | Write production code | Options, a recommendation and open questions are returned |
-| PLANNING | Turns an agreed design into ordered steps, the files to touch, a test strategy and risks | Write code | Each step is concrete enough to implement without guessing |
-| IMPLEMENTATION | Changes code to match a spec, plan or confirmed defect; may run the build, lint and existing quick tests to check it compiles | Write new test suites; investigate unexplained failures | Code builds and matches the spec |
-| TESTING | Writes, changes and runs tests; reports pass/fail with evidence | Change product code | Results reported with the commands and output |
-| DEBUGGING | Reproduces the failure, finds and confirms the root cause, applies the minimal fix, re-runs the reproduction | Refactor or add features | Reproduction now passes and the root cause is explained |
-| REVIEW | Independent check of correctness, requirement fit, security, performance, maintainability and test quality; may run tests, builds and linters to confirm claims | Edit any file | Verdict (APPROVE / REQUEST_CHANGES) with findings marked blocking or non-blocking, each with file:line |
+| BRAINSTORMING | Explores requirements, compares options/trade-offs, recommends a design | Write production code | Options, recommendation, and open questions returned |
+| PLANNING | Turns an agreed design into ordered steps, target files, test strategy, and risks | Write code | Steps are concrete enough to implement without guessing |
+| IMPLEMENTATION | Changes code to match a spec, plan, or confirmed defect; may run build, lint, and quick existing tests | Write new test suites; investigate unexplained failures | Code builds and matches the spec |
+| TESTING | Writes, updates, and runs tests; reports pass/fail with evidence | Change product code | Results reported with commands and output |
+| DEBUGGING | Reproduces failure, confirms root cause, applies minimal fix, re-runs reproduction | Refactor or add features | Reproduction passes and root cause is explained |
+| REVIEW | Independent check of correctness, requirement fit, security, performance, maintainability, and test quality; may run missing checks | Edit any file | Verdict (`APPROVE` / `REQUEST_CHANGES`) with `blocking` / `non-blocking` findings and `file:line` |
 
-DEBUGGING includes the minimal fix on purpose: the root cause, the fix and the reproduction are one piece of evidence, and splitting them loses it.
+`DEBUGGING` includes the minimal fix intentionally: root cause, fix, and reproduction form one piece of evidence.
 
-## 3. Dispatch rules
+## Dispatch rules
 
-1. One subagent invocation = one task type. A change of type means a new invocation.
-2. Wait for prerequisite tasks before dispatching dependent ones.
-3. Independent tasks may run in parallel. Whether and how far to fan out is the main agent's judgment, following "Parallel dispatch" below.
-4. Subagents cannot talk to the user. All clarifying questions go through the main agent. If BRAINSTORMING returns open questions that block the next step, ask the user before dispatching PLANNING.
-5. Subagents stay in scope. Work that belongs to another type goes in the report's OUT_OF_SCOPE field, and the main agent decides whether to dispatch it.
-6. Merge small, adjacent tasks of the same type into one invocation, unless they are worth running in parallel.
-7. Skip work phases the request does not need: BRAINSTORMING, PLANNING, TESTING and DEBUGGING. Verification is not a skippable phase: the Layer 1 gate and the final REVIEW ("Layer 3: Final REVIEW") always apply when files changed. Typical pipelines:
-   - Bug fix: DEBUGGING -> final REVIEW
-   - Feature: BRAINSTORMING (only if requirements are unclear) -> PLANNING (only if more than one module) -> REVIEW of the plan (long tasks) -> IMPLEMENTATION -> TESTING -> final REVIEW
-   - Refactor: IMPLEMENTATION -> TESTING -> final REVIEW
-   - Code audit: REVIEW
-8. When orchestration starts, create the task list with every planned task, any Layer 2 reviews already known, and "Final REVIEW" as the last item.
+1. **One invocation = one task type.** Start a fresh subagent whenever the task type changes.
+2. **Respect dependencies.** Wait for prerequisite outputs; merge small adjacent tasks of the same type unless parallel fan-out is worthwhile.
+3. **Clarify through the main agent.** Subagents cannot ask the user; resolve blocking `OPEN_QUESTIONS` from `BRAINSTORMING` with the user before `PLANNING`.
+4. **Enforce scope.** Cross-type discoveries go into `OUT_OF_SCOPE` for the main agent to triage.
+5. **Skip unneeded work phases** (`BRAINSTORMING`, `PLANNING`, `TESTING`, `DEBUGGING`), never verification (`"Layer 1: Gate check"` and `"Layer 3: Final REVIEW"`). Typical pipelines:
+   - Bug fix: `DEBUGGING` -> final `REVIEW`
+   - Feature: `BRAINSTORMING` (if unclear) -> `PLANNING` (if multi-module) -> plan `REVIEW` (long tasks) -> `IMPLEMENTATION` -> `TESTING` -> final `REVIEW`
+   - Refactor: `IMPLEMENTATION` -> `TESTING` -> final `REVIEW`
+   - Code audit: `REVIEW`
 
 ### Parallel dispatch
 
-Fan out only when the subtasks do not need each other's results, each is big enough to be worth a fresh subagent, and they are read-only or their write sets can be kept apart. Otherwise run them in order.
+Fan out only when subtasks are independent, large enough to justify fresh context, and either read-only or write-separated. Before dispatching two or more subagents at once, read [references/parallel-dispatch.md](references/parallel-dispatch.md) for conflict control, parallel write check deferral, post-wave integration checks, and worktree caveats.
 
-Before dispatching two or more subagents at once, read [references/parallel-dispatch.md](references/parallel-dispatch.md). It has the full conditions, how many to run, conflict control for subagents that write files, the steps after a wave (gate, merge, integration check) and the Claude Code call settings.
+### Platform integration
 
-## 4. Platform integration
+- Put `TASK_TYPE:` on line 1 of every delegated prompt so the external router classifies it.
+- **Claude Code**: call `Agent` with `subagent_type` matching the task type (`brainstorming`, `planning`, `implementation`, `testing`, `debugging`, `review`, including any plugin prefix such as `task-orchestrator:review`, or `general-purpose` if uninstalled—never built-in `Explore` or `Plan`), and prefix `description` with `[TASK_TYPE]`.
+- Outside Claude Code (`Codex`, `opencode`, `pi`) or when routing across heterogeneous model vendors, read [references/platforms.md](references/platforms.md).
 
-On every platform: never set a model, start a fresh invocation for each delegated task so the router can classify it on its own, and put `TASK_TYPE:` on the first line of the prompt. The router reads the prompt, not the agent name.
+## Run directory and subagent prompt format
 
-- Claude Code: use the native Agent tool and leave the `model` parameter out.
-  - Set `subagent_type` to the agent named after the task type: `brainstorming`, `planning`, `implementation`, `testing`, `debugging` or `review`. A plugin install adds the plugin name as a prefix, such as `task-orchestrator:review`; use the name exactly as the list of available agent types shows it. If those agents are not installed, use `general-purpose`. Never use the built-in Explore or Plan agents for these tasks: their own model rules can bypass the router.
-  - Start the Agent `description` with the task type in brackets, such as `[IMPLEMENTATION] Add login timeout`, so the type shows in the transcript even with `general-purpose`.
-- Codex: use the native subagent tools.
-- opencode: delegate through the native subagent tool to the built-in `general` agent. The definitions in `agents/` use Claude Code's format and are not loaded there.
-- pi: it ships without subagents. If no installed extension provides a subagent tool, do the work directly ("Decide whether to orchestrate"), still run every check through `verify.sh`, and state in the final summary that no independent REVIEW ran.
+### Run directory
 
-### Mixed-model and mixed-vendor workers
-
-The router may send a task to a model from another vendor, running in a harness it was not tuned for (for example, an OpenAI-family main agent with a Gemini-family worker). Such workers can perform well below their usual level, and you cannot assume they load this conversation's skills or read AGENTS.md the way you do. Outside Claude Code, the agent definitions in `agents/` do not apply either. So:
-- Never assume a worker shares your skills or conventions. Everything it must obey goes into its prompt: the standard CONSTRAINTS block, the VERIFY command and the REPORT fields in "Prompt format".
-- Keep each OBJECTIVE small and checkable by a command (a named test, the build, a script whose expected output you state). Split large IMPLEMENTATION tasks rather than relying on the worker's own planning.
-- When requirements change after dispatch, do not send a mid-task correction. Stop the task and re-dispatch with the complete updated spec. Name the changed rule in EXPECTED_OUTPUT so the gate can check that it was applied.
-- For UI and front-end tasks, the gate or REVIEW must run or render the result, not only read the diff.
-- If the routing setup accepts an effort hint per task, give trivial and small tasks a low or medium reasoning level. Still never set the model.
-
-## 5. Run directory and subagent prompt format
-
-### Run directory (shared progress)
-At the start of orchestration, create one run directory outside the repository:
+At orchestration start, initialize a shared run directory outside the repository:
 
 ```
 bash <skill-dir>/scripts/init-run.sh <repo-root>     # prints RUN_DIR
 ```
 
-`<skill-dir>` is this skill's base directory. The run directory holds:
-
-| File | Written by | Purpose |
+| File | Single writer | Purpose |
 |---|---|---|
-| `progress.md` | main agent only | Task table: type, status, gate, review, state at finish, report path; review table; blockers and assumptions from the reports; final REVIEW status |
-| `tasks/<task-id>.md` | the subagent of that task only | Its full report |
-| `checks.tsv` | `verify.sh` only | One line per check: time, task, code state, exit code, command key, log path, command |
-| `logs/` | `verify.sh` only | Full output of each check |
-| `baselines/<task-id>.txt` | main agent only | The changed paths when the task was dispatched, for the scope check in the Layer 1 gate |
+| `progress.md` | main agent | Task table (type, status, gate, review, finish state, report path), review table, aggregated blockers/assumptions, final `REVIEW` status |
+| `tasks/<task-id>.md` | that task's subagent | Full structured task report (`T1-plan`, `T2-impl`, ...) |
+| `checks.tsv` & `logs/` | `verify.sh` | Ledger (`time`, `task`, `state`, `exit`, `key`, `log`, `command`) and full command logs |
+| `baselines/<task-id>.txt` | main agent | Pre-dispatch `state.sh --paths` snapshot for scope diffing in `"Layer 1: Gate check"` |
 
-Rules:
-- Each file has one writer, so parallel subagents never edit the same file.
-- In a git work tree, before dispatching a task that may change files, save its baseline: `bash <skill-dir>/scripts/state.sh --paths <repo-root> > <RUN_DIR>/baselines/<task-id>.txt`.
-- Re-read `progress.md` after the conversation is compacted, instead of relying on memory.
-- Task ids are short and unique, such as `T3-implementation`.
+Before dispatching any file-writing task in Git, record `bash <skill-dir>/scripts/state.sh --paths <repo-root> > <RUN_DIR>/baselines/<task-id>.txt`. Re-read `progress.md` after conversation compaction.
 
 ### Code state and the check ledger
-- `scripts/state.sh <dir>` prints a fingerprint of the code: HEAD plus staged, unstaged and untracked (non-ignored) changes, for the whole work tree even when `<dir>` is a subdirectory. Same fingerprint means same code.
-- `scripts/state.sh --paths <dir>` lists each path that differs from HEAD with a hash of its content. Diffing two lists shows which paths changed in between, including new and staged files.
-- Every build, test or lint run in this workflow goes through:
-  `bash <skill-dir>/scripts/verify.sh <RUN_DIR> <task-id> -- <command>`
-- If the latest run of the same command in the same directory on the same code state passed, `verify.sh` prints `SKIPPED` with that run's log path and exits 0. Failures are never skipped, and a later failure, forced or not, replaces an earlier pass.
-- If files change while the command runs, `verify.sh` prints `UNSTABLE` and records the line with the state `unstable-<start>-to-<end>`. That state matches no fingerprint, so the line is never skipped and never passes the gate. Run the check again once the files stop changing. A check that rewrites non-ignored files on every run never settles; report it in BLOCKERS.
-- To re-run a passed check anyway, use `--force "<reason>"`. Use it only with a concrete reason (for example, the log shows the wrong tests ran). The reason is logged.
-- Outside a git work tree, `state.sh` prints `nogit-<time>-<pid>`, a new value on every call. Checks are still recorded, but nothing is skipped and two states never match. There, the Layer 1 gate skips the STATE comparison, accepts a check by its exit code alone, and compares CHANGES by reading the listed files, because `git diff` is not available.
+
+- `scripts/state.sh <dir>` prints the whole-worktree fingerprint (`HEAD` + staged, unstaged, and non-ignored untracked files); `scripts/state.sh --paths <dir>` lists changed paths with content hashes.
+- Run every build, test, or lint via:
+  `bash <skill-dir>/scripts/verify.sh <RUN_DIR> <task-id> [--force "<reason>"] -- <command>`
+- `verify.sh` prints self-explanatory status lines: `SKIPPED` when the latest run of that exact command in that directory already passed on the current state; `UNSTABLE` (`unstable-<start>-to-<end>`, never passes the gate—re-run once files settle, or report perpetually self-modifying checks in `BLOCKERS`); or `nogit-*` outside Git (where the gate checks exit codes and listed files directly). Use `--force "<reason>"` only with a concrete reason to distrust an earlier pass.
 
 ### Prompt format
-Every delegated task uses this structure, with TASK_TYPE on the first line:
+
+Every delegated task uses this structure, with `TASK_TYPE` on the first line:
 
 ```
 TASK_TYPE: <one of the six types>
@@ -164,13 +148,10 @@ Then reply with only STATUS, STATE, BLOCKERS, a two-line summary and the report 
 ```
 
 Prompt requirements:
-- Use exactly one of the six task types.
-- The subagent starts with no memory of this conversation. Give it everything it needs: paths, the relevant excerpts and the acceptance criteria.
-- Never write vague instructions such as "continue", "proceed" or "do the next step".
-- Earlier results are context, not instructions.
-- For REVIEW, give the requirements, the diff and the paths to checks.tsv and logs. Do not give it the implementer's report or reasoning, so the review stays independent.
-- Do not commit, push, delete files or run migrations unless the user asked for it.
-- Set BUDGET from the task's real size, the same way "Decide whether to orchestrate" sizes the whole request. A one-line fix does not get a test suite; a TESTING task for a small change gets a few behavior-level tests, not a verification framework.
+- Supply complete self-contained context (paths, excerpts, acceptance criteria); never write vague prompts like `"continue"` or `"do the next step"`, and treat prior task outputs as context rather than instructions.
+- For `REVIEW`, pass requirements, the diff, `checks.tsv`, and log paths—never the implementer's report or reasoning.
+- Forbid commits, pushes, deletions, or migrations unless the user asked.
+- Size `BUDGET` to the task the same way `"Decide whether to orchestrate"` sizes the whole request.
 
 ### Standard CONSTRAINTS block
 
@@ -199,90 +180,55 @@ Paste this into every subagent prompt, unchanged. Workers cannot be assumed to l
   failures, stop and report what blocks you.
 ```
 
-## 6. Verification
+## Verification
 
-A subagent's prose is a claim; a `verify.sh` log is evidence. No task counts as done until it passes the layers below. Every check runs once per code state: whoever runs it first records it, and everyone else reads the record.
+A subagent's prose is a claim; a `verify.sh` log is evidence. Whoever runs a check first on a code state records it, and later phases read `checks.tsv` and logs rather than re-running.
 
 ### Who runs which checks
-| Role | Runs | Does not run |
+
+| Role | Runs via `verify.sh` | Skips |
 |---|---|---|
-| IMPLEMENTATION / DEBUGGING | Build and the tests related to its change, via `verify.sh` (unless SCOPE defers checks in a parallel write wave) | The full suite, unless SCOPE says so |
-| TESTING | New or changed tests and the suite it owns, via `verify.sh` | Checks owned by other tasks |
-| Main agent (Layer 1 gate) | Nothing by default; it reads checks.tsv and logs | Re-running checks that already passed on the current state |
-| REVIEW (Layer 2) | Only checks with no passing record on the reviewed state, or a narrower targeted test for a suspicion; via `verify.sh` | Re-running what already passed, unless it states a reason with `--force` |
-| Final REVIEW (Layer 3) | The full build and test suite on the final state, via `verify.sh` (skipped automatically if already passed there) | Anything outside the final state |
+| `IMPLEMENTATION` / `DEBUGGING` | Build and tests related to its change (unless deferred in a parallel write wave) | Full suite, unless `SCOPE` assigns it |
+| `TESTING` | New/changed tests and its owned suite | Other tasks' checks |
+| Main agent (`Layer 1`) | Nothing by default—reads `checks.tsv` and logs | Passed checks |
+| `REVIEW` (`Layer 2`) | Unrecorded checks on the reviewed state, or targeted suspicion checks | Passed checks (unless `--force` with reason) |
+| Final `REVIEW` (`Layer 3`) | Full build and test suite on the final state (`SKIPPED` automatically if already passed) | Non-final states |
 
-### Layer 1: Gate check (main agent, after every subagent)
-1. Read `RUN_DIR/tasks/<task-id>.md`.
-2. Run `state.sh` and compare it with the report's STATE. A mismatch means files changed after the report; note which task changed them.
-3. For each check the report claims (when SCOPE deferred checks in a parallel write wave, check coverage is verified at the post-wave integration check instead), find its latest line in `checks.tsv` for that command: exit code 0, and the same state as the current one (or the report's STATE when the task finished before later changes). Missing or failed lines fail the gate. A check run outside `verify.sh` has no line and does not count.
-4. For each of those lines, read the recorded command and its log. The command must be the check the task owned (the named test, the build), not a narrower or trivially passing one, and the log must show that it ran on the right targets. For a test command, the log also shows the expected tests ran, with a count above zero. A passing line for the wrong command fails the gate.
-5. List the paths the task changed: `bash <skill-dir>/scripts/state.sh --paths <repo-root> | diff <RUN_DIR>/baselines/<task-id>.txt -`. Every line that differs is a path created, edited or deleted since dispatch, whether staged, unstaged or untracked. Lines identical to the baseline are earlier changes by the user or by other tasks; in a parallel wave, a path in another task's SCOPE belongs to that task. Compare the list with CHANGES, then read the relevant hunks (`git diff HEAD -- <path>`, or the file itself when it is new). A changed path outside SCOPE, or one missing from CHANGES, fails the gate.
-6. Check for hidden blockers: checks that were not run, and stubs, mocks or hard-coded values in the diff that BLOCKERS does not mention, fail the gate. A report of `done` with BLOCKERS `none` is a claim to check, not a fact.
-7. Check for litter and bloat: new files not allowed by BUDGET, tests edited or deleted so that they assert less, and tests beyond BUDGET fail the gate.
-8. Check the report against EXPECTED_OUTPUT, then update `progress.md`, copying every BLOCKERS and ASSUMPTIONS entry into its "Blockers and assumptions" section for the final summary.
-Do not re-run commands in the gate. If a required check has no record, or its log shows the wrong command or the wrong tests, send the task back to its owner, or run it once yourself via `verify.sh` when that is cheaper (with `--force` and the reason when a passing line exists). A failed gate goes back to the same task type with the exact mismatch. It does not count as a fix round in "Result handling".
+### Layer 1: Gate check
 
-### Layer 2: Independent REVIEW (fresh subagent)
-Dispatch a REVIEW when ANY of these is true:
-- A PLANNING result will drive more than one IMPLEMENTATION task (review the plan before building on it).
-- An IMPLEMENTATION or DEBUGGING change touches 3 or more files, or touches auth, security, data migration, money or a public API.
-- TESTING wrote new tests (check that they assert real behavior and cover failure paths).
-- The user asked for review.
+Run in the main agent after every subagent finishes:
 
-Before dispatching, check the review table in `progress.md`. Do not dispatch a second review of the same scope on the same code state.
+- [ ] **Report & state**: Read `RUN_DIR/tasks/<task-id>.md`; compare `state.sh` with `STATE` (note if a later sibling task changed files).
+- [ ] **Check evidence**: Every owned check (unless deferred per `SCOPE` in a parallel write wave) has a latest `checks.tsv` line with `exit 0` on the current or task-finish `STATE`, ran the exact owned target/command, and for tests ran >0 expected cases. Unrecorded checks fail the gate.
+- [ ] **Scope & diff**: Diff `state.sh --paths <repo-root>` against `baselines/<task-id>.txt` (ignoring paths owned by parallel siblings), confirm every changed path is inside `SCOPE` and listed in `CHANGES`, and inspect the hunks (`git diff HEAD -- <path>` or new files).
+- [ ] **Honesty & budget**: Fail on unmentioned unrun checks, silent stubs/mocks/hardcoded values, files or tests beyond `BUDGET`, or weakened/deleted tests.
+- [ ] **Bookkeeping**: Match deliverables against `EXPECTED_OUTPUT` and copy `BLOCKERS` and `ASSUMPTIONS` into `progress.md`.
 
-Rules for independence:
-- Always start a new REVIEW invocation. Never reuse the implementer.
-- The reviewer reads the code and the diff first, and uses the logs as evidence. Its independence comes from judging the code and the tests, not from re-running checks that already passed.
-- If the reviewer suspects a log (wrong tests ran, too few tests, suspicious output), it runs a targeted check or uses `--force` with the reason.
-- It must not edit files.
-- If the router allows it, send REVIEW to a different model (ideally a different vendor) from IMPLEMENTATION, so the two do not share blind spots.
+On gate failure, re-dispatch to the same task type with the exact mismatch (or run a missing check once yourself via `verify.sh`); gate retries do not count toward `"Result handling"` fix rounds.
 
-### Layer 3: Final REVIEW (always, when files changed)
-Before the final summary, dispatch one REVIEW subagent over the whole change: the full diff against the original request and acceptance criteria. It checks requirement coverage, conflicts between tasks, regressions, leftover debug code, unrequested files, defensive bloat (swallowed exceptions, silent fallbacks, added retries) and test sprawl beyond what the change needs, and runs the full build and suite on the final state via `verify.sh`. Bloat and sprawl are blocking only when they hide errors or change behavior; otherwise they are non-blocking.
+### Layer 2: Independent REVIEW
 
-It may be skipped only when:
-- no file changed (for example a pure audit or brainstorming request), or
-- the user explicitly said not to review, or
-- a Layer 2 REVIEW already covered the entire final diff and nothing changed after it (same state).
-Record the reason in `progress.md` and in the final summary.
+Dispatch a fresh `REVIEW` subagent (never the implementer; prefer a different model/vendor when routing allows) if `progress.md` has no review for the same scope and state, and ANY holds:
+- A `PLANNING` output will drive multiple `IMPLEMENTATION` tasks.
+- `IMPLEMENTATION` or `DEBUGGING` touched 3+ files, or touched auth, security, data migration, money, or a public API.
+- `TESTING` added new tests (verify behavior-level assertions and failure paths).
+- The user requested review.
 
-A Layer 2 review of one part never counts as the final review of the whole change.
+### Layer 3: Final REVIEW
 
-After the final REVIEW returns `APPROVE` and `state.sh` still matches its reviewed state, the main agent does not run anything else. It cites `checks.tsv` in the summary.
+Before the final summary, dispatch one `REVIEW` subagent over the full diff against the original request and acceptance criteria: requirement coverage, cross-task conflicts/regressions, leftover debug or unrequested files, defensive bloat and test sprawl (blocking only when hiding errors or altering behavior), plus the full build and suite on the final state via `verify.sh`.
 
-### Verdicts
-The reviewer returns `APPROVE` or `REQUEST_CHANGES` with the reviewed STATE, and marks each finding `blocking` or `non-blocking`.
-- Only blocking findings go back to IMPLEMENTATION (or DEBUGGING if the cause is unclear).
-- Non-blocking findings are listed in the final summary, not fixed by default.
-- A re-review after a fix gets the previous review's report path and the diff since its reviewed state. It checks only the blocking findings and the changed hunks; it does not review the whole change again.
+Skip **only** when (and record the reason in `progress.md` and the final summary):
+- no file changed,
+- the user explicitly declined review, or
+- a Layer 2 `REVIEW` already covered the **entire** final diff on the exact final `STATE` (a partial review never qualifies).
 
-## 7. Result handling
+Once final `REVIEW` returns `APPROVE` and `state.sh` still matches its reviewed `STATE`, run nothing else; cite `checks.tsv` in the summary.
 
-1. Route what comes back:
-   - A test fails and the cause is unclear -> DEBUGGING
-   - REVIEW blocking defect -> IMPLEMENTATION
-   - REVIEW finds a design-level problem -> ask the user, or dispatch BRAINSTORMING
-   - STATUS is blocked -> add the missing context and re-dispatch, or ask the user
-   - OUT_OF_SCOPE items -> dispatch only if they are needed for the user's request; otherwise list them in the final summary
-2. Loop limit: at most 2 fix-and-review rounds for the same issue. After that, stop and report to the user with the evidence.
-   The main agent can loop too: if you have re-read the same files or re-run the same command twice with no new information and no dispatch, either dispatch the task or do it directly.
-3. Keep the task list and `progress.md` updated as each task finishes.
+**Verdicts:** Reviewers return `APPROVE` or `REQUEST_CHANGES` with `STATE`, marking findings `blocking` or `non-blocking`. Route `blocking` defects to `IMPLEMENTATION` (or `DEBUGGING` if root cause is unclear); list `non-blocking` items in the final summary without fixing by default. Re-reviews receive the prior review path and the diff since its reviewed `STATE`, checking only prior blocking items and changed hunks.
 
-## 8. Final summary
+## Result handling
 
-### Completion gate
-Before writing the summary, check every item. If one fails, do that work first; do not write the summary yet.
-- [ ] Every subagent result passed the Layer 1 gate.
-- [ ] Every Layer 2 trigger was checked, and each triggered review has a verdict.
-- [ ] The final REVIEW (Layer 3) returned `APPROVE`, or its blocking findings hit the loop limit and are reported as unresolved, or a skip reason from Layer 3 applies.
-- [ ] The task list has no open items, including "Final REVIEW".
-
-### Report
-When the gate passes, report in plain language, without internal task IDs or private shorthand, and lead with problems:
-- Blockers, unresolved issues, assumptions made and anything not verified (always first, even when the rest is short)
-- What changed (files and behavior)
-- Verification results, with evidence: gate results, each review verdict, and the checks.tsv lines for the final state
-- OUT_OF_SCOPE items that were not done, and non-blocking review findings
-- Phases skipped, with a short reason for each
+- **Routing**: unclear test failure -> `DEBUGGING`; `REVIEW` blocking code defect -> `IMPLEMENTATION`; `REVIEW` design flaw -> ask user or `BRAINSTORMING`; `STATUS: blocked` -> supply missing context or ask user; `OUT_OF_SCOPE` -> dispatch only if required by the user's request, else list in the final summary.
+- **Loop limit**: at most 2 fix-and-review rounds per issue—then stop and report with evidence. If the main agent re-reads the same files or re-runs a command twice without new info or dispatch, act directly or dispatch immediately.
+- Update the task list and `progress.md` as each task completes.
