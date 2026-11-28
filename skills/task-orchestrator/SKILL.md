@@ -1,11 +1,11 @@
 ---
 name: task-orchestrator
-description: "Use for multi-step software development spanning design, planning, implementation, testing, debugging, or review."
+description: "Use only for development requests that need two or more phases with real work in each (design, planning, implementation, testing, debugging, review), ask for an independent review or a review-and-fix loop, touch 3+ files or a high-risk area (auth, security, data migration, money, public API), or are large enough to split across subagents. Not for a single-phase task: one small fix plus its own check, a one-off analysis or computation, tests for one function, or a question."
 ---
 
 # Task Orchestrator
 
-The main agent sizes the request, splits it into typed tasks, dispatches fresh subagents, verifies results against a shared ledger, and writes the final summary. Each subagent runs exactly one typed task. An external router selects the model from `TASK_TYPE` on line 1 of the prompt—never set a `model` parameter yourself.
+The main agent sizes the request, splits it into typed tasks, dispatches fresh subagents, verifies results against a shared ledger, and writes the final summary. Each subagent runs exactly one typed task. Where an external router is configured, it can select the model from `TASK_TYPE` on line 1 of the prompt, so never set a `model` parameter yourself. Whether this skill applies depends only on the shape of the request, never on the router: the modes below work the same when every task lands on one model.
 
 **Non-negotiable (keep even after conversation compaction):**
 1. When orchestration starts, create the task list with `"Final REVIEW"` as the last item; keep it open until a `REVIEW` subagent returns its verdict (or a valid skip reason applies).
@@ -15,11 +15,11 @@ The main agent sizes the request, splits it into typed tasks, dispatches fresh s
 
 ## Decide whether to orchestrate
 
-Choose one of three modes before acting:
+Choose one of three modes before acting. Count task types by the work the request needs, not by its verbs: a fix followed by its own check is one type, and so is one computation chained into the next and saved.
 
-- **Direct handling (no subagent)**: single task type changing fewer than 3 files outside high-risk areas, pure questions/explanations with no edits, or work smaller than writing a subagent prompt.
-- **Direct work + final REVIEW**: single task type small enough to do inline (around 3 files), **but** code changed in 3 or more files or touched auth, security, data migration, money, or a public API. Skip work delegation, still dispatch one final `REVIEW` subagent before reporting.
-- **Full orchestration**: two or more task types with real work in each, or one task type large enough to split in parallel. If unsure, start directly and switch to orchestration if scope grows.
+- **Direct handling (no subagent)**: single task type changing fewer than 3 files outside high-risk areas, a one-off analysis or computation, pure questions/explanations with no edits, or work smaller than writing a subagent prompt. Stop here: the rest of this skill, including the non-negotiable list, does not apply. Create no run directory or task list and dispatch nothing; other applicable skills still apply.
+- **Direct work + final REVIEW**: single task type small enough to do inline (around 3 files), **but** code changed in 3 or more files, touched auth, security, data migration, money, or a public API, or the user asked for an independent review. Skip work delegation, still dispatch one final `REVIEW` subagent before reporting.
+- **Full orchestration**: two or more task types with real work in each, a requested review-and-fix loop, or one task type large enough to split in parallel. If unsure, start directly and switch to orchestration if scope grows.
 
 ## Completion gate and final summary
 
@@ -71,7 +71,7 @@ Fan out only when subtasks are independent, large enough to justify fresh contex
 
 ### Platform integration
 
-- Put `TASK_TYPE:` on line 1 of every delegated prompt so the external router classifies it.
+- Put `TASK_TYPE:` on line 1 of every delegated prompt so an external router, where present, can classify it.
 - **Claude Code**: call `Agent` with `subagent_type` matching the task type (`brainstorming`, `planning`, `implementation`, `testing`, `debugging`, `review`, including any plugin prefix such as `task-orchestrator:review`, or `general-purpose` if uninstalled—never built-in `Explore` or `Plan`), and prefix `description` with `[TASK_TYPE]`.
 - Outside Claude Code (`Codex`, `opencode`, `pi`) or when routing across heterogeneous model vendors, read [references/platforms.md](references/platforms.md).
 
