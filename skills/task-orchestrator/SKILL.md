@@ -213,7 +213,7 @@ On gate failure, re-dispatch to the same task type with the exact mismatch (or r
 
 Dispatch a fresh `REVIEW` subagent (never the implementer; prefer a different model/vendor when routing allows) if `progress.md` has no review for the same scope and state, and ANY holds:
 - A `PLANNING` output will drive multiple `IMPLEMENTATION` tasks.
-- `IMPLEMENTATION` or `DEBUGGING` touched 3+ files, or touched auth, security, data migration, money, or a public API.
+- `IMPLEMENTATION` or `DEBUGGING` touched auth, security, data migration, money, or a public API (file count alone never qualifies).
 - `TESTING` added new tests (verify behavior-level assertions and failure paths).
 - The user requested review.
 
