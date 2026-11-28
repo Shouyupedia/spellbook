@@ -129,7 +129,7 @@
 | [`docs-style`](../skills/docs-style/SKILL.md) | §Workflow 和 §Linter 共用一条 `python3 …/lint_docs.py PATH` 命令，参数交给 `--help`。保留英语语法规则的适用范围、项目术语优先，以及结合上下文判断每条 lint 提示的要求。 |
 | [`conversation-style`](../skills/conversation-style/SKILL.md) | 开头和第一节都写了“结论先行”，可合并。概念、决策和建议三条例句留一个即可。`right-sized-work` 负责工作汇报的长度与顺序，本技能负责措辞。 |
 | [`intent-crystallizer`](../skills/intent-crystallizer/SKILL.md) | 合并任务大小说明与决策表。任务明确就执行，仓库已有约定就简述后继续，仍有互斥物理定义才提问。保留 EKE 平均基准的例子，它说明了何时值得追问。数组的轴含义要查数据和调用代码，不能仅凭语言推断。 |
-| [`artifact-checkpoint-guard`](../skills/artifact-checkpoint-guard/SKILL.md) | 用文件用途概括备份名和进度文件名，保留 MATLAB 具名保存、模式原有 restart、HPC 作业授权和原子写入。`science-coding/AGENTS.md` 第 18 行禁止自发写中间结果，本技能第 49–51 行允许在重算代价高的长任务中主动加 checkpoint。两处应写明同一条例外条件。 |
+| `artifact-checkpoint-guard` | 用文件用途概括备份名和进度文件名，保留 MATLAB 具名保存、模式原有 restart、HPC 作业授权和原子写入。`science-coding/AGENTS.md` 第 18 行禁止自发写中间结果，本技能第 49–51 行允许在重算代价高的长任务中主动加 checkpoint。两处应写明同一条例外条件。 |
 | [`lean-sci-verification`](../skills/lean-sci-verification/SKILL.md) | 第 16 行的 `Unless …` 管到了第 22 行，字面上用户要求新增测试也会豁免“禁止削弱已有测试”。将例外只绑定到新增测试文件。保留陆海掩膜、物理量级、只编译时报告编译结果、缺工具时报告未运行。 |
 | [`ocean-code-idioms`](../skills/ocean-code-idioms/SKILL.md) | Fortran 三重空循环可缩成“逐元遍历 `A(i,j,k)` 时让 `i` 在最内层”。把内存布局与数据集的轴顺序分开写。保留封闭 C 网格面法向流速为零的例外、面积加权、垂向符号和模式日历。 |
 
