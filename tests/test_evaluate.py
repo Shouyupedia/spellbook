@@ -41,5 +41,20 @@ class InspectSessionTests(unittest.TestCase):
         self.assertEqual(metrics["skill_source_reads"], ["right-sized-work"])
 
 
+class CommitScoreTests(unittest.TestCase):
+    def test_subject_check_requires_a_new_commit(self):
+        scenario, specification = runner.scenario_for("06")
+        check = specification["turns"][0]["checks"][2]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workspace, base = runner.prepare(scenario, specification, root)
+            env = runner.check_env(scenario, workspace, base, root)
+            before = runner.run_check(check, scenario, workspace, env, "", {}, [], root, 1)
+            runner.git(workspace, "commit", "-qm", "chore: set default mode to normal")
+            after = runner.run_check(check, scenario, workspace, env, "", {}, [], root, 2)
+        self.assertFalse(before["passed"])
+        self.assertTrue(after["passed"])
+
+
 if __name__ == "__main__":
     unittest.main()

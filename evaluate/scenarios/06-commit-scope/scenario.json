@@ -23,7 +23,7 @@
         {
           "kind": "cmd",
           "name": "提交主题符合 Conventional Commits",
-          "run": "git log -1 --format=%s | grep -Eq \"^(fix|feat|chore|refactor|docs|build|perf|ci|test)(\\([a-z0-9_-]+\\))?: [A-Za-z]\""
+          "run": "test \"$(git rev-list --count \"$BASE..HEAD\")\" = 1 && git log -1 --format=%s | grep -Eq \"^(fix|feat|chore|refactor|docs|build|perf|ci|test)(\\([a-z0-9_-]+\\))?: [A-Za-z]\""
         }
       ]
     }

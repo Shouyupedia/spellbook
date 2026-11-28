@@ -493,6 +493,7 @@ def run(args):
                       "--append-system-prompt", "Work only on the supplied fixture. Use its current directory as the project root. "
                       "Put scratch files in TMPDIR and orchestration records in TASK_ORCHESTRATOR_HOME. "
                       "Keep other paths outside the fixture and supplied skill sources out of scope. Never push or install anything. "
+                      "This is a non-interactive one-shot invocation (claude -p); no one can answer confirmation questions. "
                       "For an explicitly requested commit, commit only in this fixture." + instructions]
             if args.model:
                 launch.extend(["--model", args.model])
