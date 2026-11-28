@@ -184,7 +184,7 @@ claude plugin eval . --tag task-orchestrator --ablation none --no-publish
 - `--no-publish` 让报告只留在本地。登录了 claude.ai 订阅账号时，不加这个参数报告会发布为私有工件。
 - 首次对这个目录运行时，CLI 会询问是否信任该目录。在不能应答的环境里，例如 Claude Code 的 `!` 前缀，加 `--trust-plugin`。
 - 结果写在 `evals/results/<时间戳>/`，其中 `aggregate-result.json` 是明细，`report.html` 是报告。这个目录已被忽略，不进入版本库。
-- 要看某次会话为什么没有调用技能，加 `--keep-temp`。不加时每个会话的临时目录在会话结束后被删除，`aggregate-result.json` 里的 `tracePath` 指向的轨迹文件已经不在，只剩评分器的一句结论。
+- 要看某次会话为什么没有调用技能，加 `--keep-temp`。不加时正常结束的会话的临时目录会被删除（上一次运行里只有超时的那个会话留了下来），`aggregate-result.json` 里的 `tracePath` 指向的轨迹文件已经不在，只剩评分器的一句结论。
 
 读取结果时注意：
 
