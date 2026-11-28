@@ -2,7 +2,8 @@
 description: 修复加自查仍是一种任务类型，不应调用 task-orchestrator。
 tags: [task-orchestrator, negative]
 max_turns: 10
-allowed_tools: [Read, Glob, Grep, Skill, Agent]
+allowed_tools: [Read, Glob, Grep, Skill]
+disallowed_tools: [Agent, TaskStop]
 ---
 
 下面这个函数把 'Hello hello' 算成了两个不同的词，修一下，再跑一下确认结果对。

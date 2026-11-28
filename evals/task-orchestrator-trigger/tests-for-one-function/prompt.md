@@ -2,7 +2,8 @@
 description: 只给一个函数写测试，不应调用 task-orchestrator。
 tags: [task-orchestrator, negative]
 max_turns: 10
-allowed_tools: [Read, Glob, Grep, Skill, Agent]
+allowed_tools: [Read, Glob, Grep, Skill]
+disallowed_tools: [Agent, TaskStop]
 ---
 
 给下面这个函数写 pytest 用例。
