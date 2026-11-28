@@ -1,7 +1,7 @@
 ---
 name: create-commit
 description: "Draft and create Git commits from explicitly named files, staged changes, or the whole worktree. Follows the repository's COMMIT_GUIDELINES.md, otherwise Conventional Commits in English. In interactive sessions, shows the exact draft for approval before committing."
-allowed-tools: Bash(git *) Bash(gh pr create *)
+allowed-tools: Bash(git status) Bash(git status *) Bash(git diff) Bash(git diff *) Bash(git log) Bash(git log *) Bash(git add *) Bash(git commit *)
 ---
 
 # Create Commit
@@ -12,7 +12,7 @@ Use the first rule that applies:
 
 1. The user named files: commit only those. When committing, first stage the named files that are untracked with `git add -- <new files>`, because `git commit --only` accepts only paths Git already knows. Then run `git commit --only -- <files>` with every named file, so other staged changes stay out.
 2. The staging area has changes: commit only what is staged.
-3. Otherwise: stage the whole worktree with `git add -A`. First read the untracked files in `git status --short`. Leave out any that looks like a secret (`.env`, private keys, credential or token files): stage the rest by path, and name the skipped files in the report.
+3. Otherwise: stage the whole worktree, after checking both untracked paths in `git status --short` and added lines in `git diff` for secrets (`.env`, private keys, credential or token files, API keys or tokens). If none appear, run `git add -A`; otherwise leave out any file with a secret, stage the rest by path, and name the skipped files in the report.
 
 If a named file doesn't exist or has no changes, or there is nothing to commit at all, stop and report what `git status` shows.
 
@@ -41,13 +41,11 @@ On this path, decide any split yourself, commit, and push only if the user asked
 
 ### Put the proposal inside the question
 
-The user reliably sees two things: your reply text and the question itself. Command output, other tool calls, and your thinking are often collapsed or hidden, so a draft that exists only there never reaches the user. Every question that asks for approval therefore carries the proposal itself:
+Command output, other tool calls, and thinking are often collapsed or hidden, so show the complete proposal in both your reply and the question call—never write pointers like "the message above" or "the draft":
 
-1. The question call contains, verbatim, every complete commit message under review, including the body when there is one. Put it in exactly one place: the question text, or a field the tool offers for multi-line previews. A per-option preview field gets the same content on every option, and the question text then stays a short question.
-2. The proposal is the messages and nothing else. Leave out file lists, diff stats, and change summaries: the file-selection rules already fixed what goes in, and extra content buries the message the user is approving. A proposed split is the one exception, because the user needs to see what each commit holds: give each commit one short scope line naming a few paths or a directory.
-3. Directly before the question call, write the same proposal in your reply, each message in its own fenced `text` block.
-4. Before sending, read the question payload on its own: the user can read each exact message from it. Write the message itself wherever you would point to it ("the message above", "the draft").
-5. Commit exactly what was approved. If anything changes afterward, show the new version the same way and ask again.
+1. Directly before the question call, print each complete commit message in its own fenced `text` block. Put the same verbatim message (including any body) inside the question call itself: either in the question text or in the tool's multi-line preview field (for per-option previews, put the identical content on every option and keep the question text short).
+2. Include only the commit messages—no file lists, diff stats, or change summaries. A proposed split is the one exception: add one short scope line per commit naming a few paths or a directory.
+3. Commit the approved text verbatim. If anything changes afterward, show the updated version in both places and ask again.
 
 Ask through the agent's structured question tool so the user can answer by picking an option. Offer approve and reject choices, plus a free-form answer when the tool doesn't add one itself. If a rejection comes without direction, ask what to change. Without a question tool, end the turn with the proposal followed by the questions as a numbered list.
 

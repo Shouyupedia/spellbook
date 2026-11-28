@@ -11,7 +11,7 @@ An external router picks the model by reading `TASK_TYPE`. Never set a model you
 
 **Non-negotiable (keep these even after the conversation is compacted):**
 1. When orchestration starts, the task list's last item is "Final REVIEW". It stays open until a REVIEW subagent returns its verdict.
-2. If any file changed during this task, the final REVIEW runs before the final summary (section 8). It is not an optional phase.
+2. When orchestrating—or when direct work triggers review under "Decide whether to orchestrate"—and any file changed, run the final REVIEW before the final summary unless a skip reason in "Layer 3: Final REVIEW" applies.
 3. The final summary is written only after the completion gate in section 8 passes.
 4. Every check runs through `scripts/verify.sh`, once per code state. Read `progress.md` and `checks.tsv` before running anything again.
 5. Every subagent prompt carries the BUDGET and the standard CONSTRAINTS block from section 5, whatever model or harness runs it. If the `right-sized-work` skill is available, the main agent follows it as well.
@@ -76,7 +76,7 @@ On every platform: never set a model, start a fresh invocation for each delegate
 
 ### Mixed-model and mixed-vendor workers
 
-The router may send a task to a model from another vendor, running in a harness it was not tuned for (for example, an OpenAI-family main agent with a Gemini-family worker). Such workers can perform well below their usual level, and they do not load this conversation's skills or read AGENTS.md the way you do. Outside Claude Code, the agent definitions in `agents/` do not apply either. So:
+The router may send a task to a model from another vendor, running in a harness it was not tuned for (for example, an OpenAI-family main agent with a Gemini-family worker). Such workers can perform well below their usual level, and you cannot assume they load this conversation's skills or read AGENTS.md the way you do. Outside Claude Code, the agent definitions in `agents/` do not apply either. So:
 - Never assume a worker shares your skills or conventions. Everything it must obey goes into its prompt: the standard CONSTRAINTS block, the VERIFY command and the REPORT fields from section 5.
 - Keep each OBJECTIVE small and checkable by a command (a named test, the build, a script whose expected output you state). Split large IMPLEMENTATION tasks rather than relying on the worker's own planning.
 - When requirements change after dispatch, do not send a mid-task correction. Stop the task and re-dispatch with the complete updated spec. Name the changed rule in EXPECTED_OUTPUT so the gate can check that it was applied.
@@ -174,7 +174,7 @@ Prompt requirements:
 
 ### Standard CONSTRAINTS block
 
-Paste this into every subagent prompt, unchanged. Workers do not load skills, so this block is the only way these rules reach them. It is the same rule set as the portable version in `right-sized-work` (`references/portable.md`), worded with this skill's prompt fields plus the VERIFY rule. When you change a rule in one, change it in the other:
+Paste this into every subagent prompt, unchanged. Workers cannot be assumed to load skills, so this block ensures these rules reach them. It is the same rule set as the portable version in `right-sized-work` (`references/portable.md`), worded with this skill's prompt fields plus the VERIFY rule. When you change a rule in one, change it in the other:
 
 ```
 - Do only the OBJECTIVE. Put adjacent work in OUT_OF_SCOPE; do not do it.
@@ -206,7 +206,7 @@ A subagent's prose is a claim; a `verify.sh` log is evidence. No task counts as 
 ### Who runs which checks
 | Role | Runs | Does not run |
 |---|---|---|
-| IMPLEMENTATION / DEBUGGING | Build and the tests related to its change, via `verify.sh` | The full suite, unless SCOPE says so |
+| IMPLEMENTATION / DEBUGGING | Build and the tests related to its change, via `verify.sh` (unless SCOPE defers checks in a parallel write wave) | The full suite, unless SCOPE says so |
 | TESTING | New or changed tests and the suite it owns, via `verify.sh` | Checks owned by other tasks |
 | Main agent (Layer 1 gate) | Nothing by default; it reads checks.tsv and logs | Re-running checks that already passed on the current state |
 | REVIEW (Layer 2) | Only checks with no passing record on the reviewed state, or a narrower targeted test for a suspicion; via `verify.sh` | Re-running what already passed, unless it states a reason with `--force` |
@@ -215,7 +215,7 @@ A subagent's prose is a claim; a `verify.sh` log is evidence. No task counts as 
 ### Layer 1: Gate check (main agent, after every subagent)
 1. Read `RUN_DIR/tasks/<task-id>.md`.
 2. Run `state.sh` and compare it with the report's STATE. A mismatch means files changed after the report; note which task changed them.
-3. For each check the report claims, find its latest line in `checks.tsv` for that command: exit code 0, and the same state as the current one (or the report's STATE when the task finished before later changes). Missing or failed lines fail the gate. A check run outside `verify.sh` has no line and does not count.
+3. For each check the report claims (when SCOPE deferred checks in a parallel write wave, check coverage is verified at the post-wave integration check instead), find its latest line in `checks.tsv` for that command: exit code 0, and the same state as the current one (or the report's STATE when the task finished before later changes). Missing or failed lines fail the gate. A check run outside `verify.sh` has no line and does not count.
 4. For each of those lines, read the recorded command and its log. The command must be the check the task owned (the named test, the build), not a narrower or trivially passing one, and the log must show that it ran on the right targets. For a test command, the log also shows the expected tests ran, with a count above zero. A passing line for the wrong command fails the gate.
 5. List the paths the task changed: `bash <skill-dir>/scripts/state.sh --paths <repo-root> | diff <RUN_DIR>/baselines/<task-id>.txt -`. Every line that differs is a path created, edited or deleted since dispatch, whether staged, unstaged or untracked. Lines identical to the baseline are earlier changes by the user or by other tasks; in a parallel wave, a path in another task's SCOPE belongs to that task. Compare the list with CHANGES, then read the relevant hunks (`git diff HEAD -- <path>`, or the file itself when it is new). A changed path outside SCOPE, or one missing from CHANGES, fails the gate.
 6. Check for hidden blockers: checks that were not run, and stubs, mocks or hard-coded values in the diff that BLOCKERS does not mention, fail the gate. A report of `done` with BLOCKERS `none` is a claim to check, not a fact.

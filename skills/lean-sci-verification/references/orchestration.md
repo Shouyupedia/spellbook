@@ -1,6 +1,6 @@
 # Science code under `task-orchestrator`
 
-Read this before writing the first subagent prompt when `task-orchestrator` dispatches work on scientific Python, MATLAB, or Fortran code. Workers do not load the science skills, so the main agent applies them through the prompt.
+Read this before writing the first subagent prompt when `task-orchestrator` dispatches work on scientific Python, MATLAB, or Fortran code. Workers cannot be assumed to load the science skills, so the main agent applies them through the prompt.
 
 ## Before dispatching
 
@@ -13,7 +13,7 @@ Read this before writing the first subagent prompt when `task-orchestrator` disp
 | :--- | :--- |
 | **TESTING task** | Dispatch only if the user asked for tests or the repo has an existing suite to run. Otherwise skip it and put the physical sanity check from `SKILL.md` §3 in the IMPLEMENTATION/DEBUGGING task's EXPECTED_OUTPUT. |
 | **BUDGET** | `new tests: 0` and `new files: deliverables only`, unless the user asked otherwise. When the user asked for tests, name each allowed test file in SCOPE and BUDGET; the addendum's test-file ban exempts exactly those files. |
-| **Layer 1 gate** | The worker's sanity check needs a passing line in `checks.tsv`. If MATLAB/compiler/HPC data is unavailable, the worker returns `STATUS: blocked` or `partial` with "未运行" + reason in BLOCKERS; do not accept a mock substitute. |
+| **Layer 1 gate** | The worker's sanity check needs a passing line in `checks.tsv`. If MATLAB/compiler/HPC data is unavailable, the worker returns `STATUS: blocked` or `partial` with `"not run"` + reason in BLOCKERS; do not accept a mock substitute. |
 | **REVIEW tasks** | Add to the reviewer's criteria: grid stagger alignment, mask conservation, units/EOS consistency, metric-weighted means, loop order (Fortran/MATLAB), and any new test/debug/data files in the diff (blocking if present unasked). |
 
 ## Science CONSTRAINTS addendum

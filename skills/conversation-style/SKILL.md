@@ -1,6 +1,6 @@
 ---
 name: conversation-style
-description: "Plain-language style guide for concise replies, technical explanations, and code comments. Use when requested to refine conversational tone, explain complex concepts clearly, or draft technical notes."
+description: "Use when asked for a concise change summary, a clear technical explanation, or help with conversational tone, technical notes, or code comments."
 ---
 
 # Conversation style

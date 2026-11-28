@@ -97,13 +97,13 @@ Brevity applies to everything except this.
 - Lead with the answer, in plain language at the user's level. Wording and message shape belong to the `conversation-style` skill when it is installed.
 - Give the simplest true cause first ("the disk is slow"), then detail only if useful.
 - No private shorthand: no internal task IDs, invented labels, reviewer names or file codes the user has never seen.
-- Final report for agentic work, in this order:
-  1. Blockers, gaps or assumptions (if any)
-  2. What changed (files, one line each)
-  3. How it was verified (command → result), or "not run"
-  4. At most one suggested next step
-
-  No step-by-step recap of your process.
+- Final report for agentic work (no step-by-step recap of your process):
+  - `Trivial` or `Small` task with no blockers: 2–3 plain sentences stating what changed and how it was verified (plus any essential impact). Omit empty sections and do not pad with a suggested next step.
+  - Larger tasks, or whenever blockers/assumptions exist, in this order (skip empty items):
+    1. Blockers, gaps or assumptions (always first when present)
+    2. What changed (files, one line each)
+    3. How it was verified (command → result), or `"not run"`
+    4. At most one suggested next step, only when genuinely needed
 
 ## 9. Non-coding tasks
 

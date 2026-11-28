@@ -35,7 +35,7 @@ Size the task first (use `right-sized-work` Step 0 if available). Trivial and cl
 | Minor convention missing, standard oceanographic default is safe | **GO WITH EXPLICIT ASSUMPTION**: State the default in the Micro-Contract and execute without stalling. |
 | >=2 mutually exclusive physical definitions (e.g., EOS-80 vs TEOS-10, which reference density, eddy = deviation from which mean) or destructive file/API choices exist | **STOP & ASK**: Ask **at most 3** concise, numbered multiple-choice questions (put recommended option first). Write zero code until answered. |
 
-Under `task-orchestrator`, the main agent does this recon and the Micro-Contract **once** and passes the result to every worker: see [`lean-sci-verification/references/orchestration.md`](../lean-sci-verification/references/orchestration.md).
+Under `task-orchestrator`, the main agent does this recon and the Micro-Contract **once** and passes the result to every worker; when `lean-sci-verification` is installed, read [`lean-sci-verification/references/orchestration.md`](../lean-sci-verification/references/orchestration.md).
 
 ## Step 3: Micro-Contract Template (<= 8 Lines)
 

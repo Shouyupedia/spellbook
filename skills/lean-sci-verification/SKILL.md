@@ -13,8 +13,7 @@ Enforce a strict **Verification Budget**. Scientific code quality is proven by d
 
 ## 1. Hard Prohibitions
 
-Unless the user explicitly requests "write unit tests / add a test suite":
-- **FORBIDDEN**: Adding any test/check/debug script to the project tree (`test_*.py`, `*_test.py`, `check_*.py`, `verify_*.m`, `test_*.f90`, `conftest.py`, `matlab.unittest` classes)—whatever it is named.
+- **FORBIDDEN** (unless the user explicitly requests unit tests or a test suite): Adding any test/check/debug script to the project tree (`test_*.py`, `*_test.py`, `check_*.py`, `verify_*.m`, `test_*.f90`, `conftest.py`, `matlab.unittest` classes)—whatever it is named.
 - **FORBIDDEN**: Testing trivial language/library behavior (whether imports work, whether getters return attributes, or mocking `xarray`/`netCDF4` objects).
 - **FORBIDDEN**: Testing physical ocean routines exclusively on unmasked Gaussian random noise (`randn`) that ignores land `NaN`s, staggered grids, and coordinate metrics.
 - **FORBIDDEN**: Writing standalone Fortran `program test_driver` stubs for modules coupled to ocean model state (`USE mod_param`, CPP `#ifdef`, MPI, NetCDF), which triggers endless link-error loops.
@@ -35,7 +34,7 @@ One check per fix iteration. If it fails, fix and re-run that same check; do not
 | **MATLAB** | Run once via `matlab -batch "..."` on a single time/depth slice, printing `size`, `min/mean/max`, and `NaN` count. | Zero `test_*.m` or `.mat` files left behind. |
 | **Fortran** | Run the project's **existing** build target (`make`, `cmake --build`, the model's build script) or, for a standalone file, a compiler syntax check (`gfortran -fsyntax-only`, `ifx -syntax-only`). Numerical checks come from the project's existing test cases only. | Remove any stray `.o` / `.mod` created outside the build dir. |
 
-**Tool unavailable** (no MATLAB license/binary, compiler missing, build needs the HPC environment, data not on this machine): do **not** substitute mocks, fake data drivers, or a reimplementation in another language. Report "未运行" + the reason as the first item in the final report.
+**Tool unavailable** (no MATLAB license/binary, compiler missing, build needs the HPC environment, data not on this machine): do **not** substitute mocks, fake data drivers, or a reimplementation in another language. Report `"not run"` (or `"未运行"` when replying in Chinese) + the reason as the first item in the final report.
 
 ## 3. Physical Sanity Checklist (Report in <= 4 Lines)
 
@@ -49,4 +48,4 @@ Every numerical verification run must validate these three physical properties r
 
 ## 4. Under `task-orchestrator` (Multi-Agent Runs)
 
-Workers do not load this skill. When `task-orchestrator` dispatches science-code work, read [references/orchestration.md](references/orchestration.md) before writing the first subagent prompt. It maps this skill onto the TESTING task, BUDGET, the Layer 1 gate and the REVIEW criteria, and it holds the **Science CONSTRAINTS addendum** that goes after the orchestrator's standard CONSTRAINTS block in every subagent prompt.
+Workers cannot be assumed to load this skill. When `task-orchestrator` dispatches science-code work, read [references/orchestration.md](references/orchestration.md) before writing the first subagent prompt. It maps this skill onto the TESTING task, BUDGET, the Layer 1 gate and the REVIEW criteria, and it holds the **Science CONSTRAINTS addendum** that goes after the orchestrator's standard CONSTRAINTS block in every subagent prompt.
