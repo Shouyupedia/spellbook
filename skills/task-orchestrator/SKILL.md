@@ -71,7 +71,7 @@ Fan out only when subtasks are independent, large enough to justify fresh contex
 
 ### Platform integration
 
-- Put `TASK_TYPE:` on line 1 of every delegated prompt so an external router, where present, can classify it.
+- Make line 1 of every delegated prompt exactly `TASK_TYPE: <TYPE>`: one of the six names in capitals, nothing before it and nothing else on the line. An external router, where present, may match that line literally.
 - **Claude Code**: call `Agent` with `subagent_type` matching the task type (`brainstorming`, `planning`, `implementation`, `testing`, `debugging`, `review`, including any plugin prefix such as `task-orchestrator:review`, or `general-purpose` if uninstalled—never built-in `Explore` or `Plan`), and prefix `description` with `[TASK_TYPE]`.
 - Outside Claude Code (`Codex`, `opencode`, `pi`) or when routing across heterogeneous model vendors, read [references/platforms.md](references/platforms.md).
 

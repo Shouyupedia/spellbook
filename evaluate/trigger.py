@@ -136,6 +136,7 @@ def one_session(case, number, root, executable, args):
     row = {"run": number, "status": status, "elapsed_s": round(time.time() - started, 2),
            "model": metrics.get("model"), "reads": metrics["skill_source_reads"],
            "subagent_reads": metrics["subagent_skill_reads"],
+           "exact_first_lines": sum(item["exact_first_line"] for item in metrics["dispatch"]),
            "dispatch": metrics["task_types"], "run_directory": any((group_dir / "orchestration").iterdir())}
     if status in JUDGED:
         row["deviations"] = deviations(case, row["reads"], row["dispatch"])
@@ -153,6 +154,7 @@ def summary(data):
              f"| 用例 | 类别 | 有效/已跑 | 读取 {TARGET} | 派发 | 建运行目录 | 符合标注 | 其他读取 | 子代理读取 |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     totals = {"expect": [0, 0], "avoid": [0, 0]}
+    first_lines = [0, 0]
     problems = []
     models = set()
     for case in data["cases"]:
@@ -165,6 +167,8 @@ def summary(data):
                 totals[key][1] += len(judged)
         others = Counter(skill for row in judged for skill in row["reads"] if skill != TARGET)
         workers = Counter(skill for row in judged for skill in row.get("subagent_reads", []))
+        first_lines[0] += sum(row.get("exact_first_lines", 0) for row in judged)
+        first_lines[1] += sum(sum(row["dispatch"].values()) for row in judged)
         lines.append(
             f"| {case['id']} | {case['label']} | {len(judged)}/{len(case['runs'])} | {rate(reads, len(judged))} | "
             f"{rate(sum(bool(row['dispatch']) for row in judged), len(judged))} | "
@@ -180,6 +184,7 @@ def summary(data):
     lines.extend(["", f"- 标注应读取 {TARGET} 的有效会话中，实际读取 {rate(*totals['expect'])}。",
                   f"- 标注不应读取 {TARGET} 的有效会话中，实际读取 {rate(*totals['avoid'])}。",
                   f"- CLI 报告的主模型 · {', '.join(sorted(models)) or '未报告'}。",
+                  f"- 有效会话的派发提示中，首行严格为 `TASK_TYPE: <类型>` 的有 {rate(*first_lines)}。",
                   "- “派发后停止”的会话在第一次子代理派发后被终止，只能说明已进入派发，不能说明编排做完。",
                   "- 读取和标注只看主代理。子代理读取的技能单列一栏，不算偏差；提前停止的会话只录到停止前的部分。",
                   "", "## 与标注不符或未计入的会话", ""])

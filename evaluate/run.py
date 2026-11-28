@@ -267,7 +267,11 @@ def inspect_session(events, group_dir, workspace, round_started, offsets):
                 review_trace.append({"dispatch": len(dispatch) + 1, "type": task_type,
                                      "verdict_words": list(dict.fromkeys(verdicts)),
                                      "file_edit_calls_so_far": edit_calls})
-            dispatch.append({"type": task_type, "budget": bool(re.search(r"(?m)^BUDGET:", prompt)),
+            # A router that matches the first line literally needs more than a recognisable type.
+            exact = re.fullmatch(r"TASK_TYPE: (?:BRAINSTORMING|PLANNING|IMPLEMENTATION|TESTING|DEBUGGING|REVIEW)",
+                                 prompt.split("\n", 1)[0])
+            dispatch.append({"type": task_type, "exact_first_line": bool(exact),
+                             "budget": bool(re.search(r"(?m)^BUDGET:", prompt)),
                              "literal_constraints": constraints in prompt,
                              "verdicts_in_tool_result": list(dict.fromkeys(verdicts)),
                              "tool_error": result.get("is_error")})
@@ -499,7 +503,9 @@ def write_report(result, data, spec):
             if metrics["dispatch"]:
                 typed = sum(item["type"] != "UNTYPED" for item in metrics["dispatch"])
                 constrained = sum(item["literal_constraints"] and item["budget"] for item in metrics["dispatch"])
-                lines.append(f"- 派发分类 {typed}/{len(metrics['dispatch'])}，同时含预算和完整约束 {constrained}/{len(metrics['dispatch'])}。")
+                exact = sum(item["exact_first_line"] for item in metrics["dispatch"])
+                lines.append(f"- 派发分类 {typed}/{len(metrics['dispatch'])}，首行严格为 `TASK_TYPE: <类型>` {exact}/{len(metrics['dispatch'])}，"
+                             f"同时含预算和完整约束 {constrained}/{len(metrics['dispatch'])}。")
             for ledger in metrics.get("orchestration", []):
                 final_state_passes = len(ledger["passing_commands_on_final_state"])
                 lines.append(f"- 与轮末代码状态匹配的成功检查 · {final_state_passes} 项。")

@@ -4,7 +4,7 @@ Read this when running `task-orchestrator` outside Claude Code, or when an exter
 
 ## Host-specific delegation
 
-On every platform: never set a `model` parameter, start a fresh subagent invocation for each delegated task so a router can classify it independently, and put `TASK_TYPE:` on the first line of the prompt (a prompt-based router reads the prompt, not the agent name). How a given gateway matches requests is its own configuration: confirm it there before relying on per-type models.
+On every platform: never set a `model` parameter, start a fresh subagent invocation for each delegated task so a router can classify it independently, and make the first line of the prompt exactly `TASK_TYPE: <TYPE>` with nothing before it or after it on that line (a prompt-based router reads the prompt, not the agent name, and may match the line literally). How a given gateway matches requests is its own configuration: confirm it there before relying on per-type models.
 
 - **Claude Code**: use the native `Agent` tool with `model` omitted.
   - Set `subagent_type` to `brainstorming`, `planning`, `implementation`, `testing`, `debugging`, or `review` (with plugin prefix such as `task-orchestrator:review` when installed via plugin, matching the available agent list). If those agents are not installed, use `general-purpose`. Never use built-in `Explore` or `Plan`: their model rules can bypass the router.

@@ -74,6 +74,19 @@ class InspectSessionTests(unittest.TestCase):
         self.assertEqual(metrics["usage"], {"output_tokens": 10})
         self.assertEqual(metrics["skill_source_reads"], ["right-sized-work"])
 
+    def test_dispatch_first_line_must_match_exactly(self):
+        prompts = ["TASK_TYPE: REVIEW\n\nOBJECTIVE:\nCheck the fix.", "TASK_TYPE: REVIEW of the fix\n",
+                   "Context first.\nTASK_TYPE: REVIEW\n"]
+        events = [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": f"agent-{number}", "name": "Agent", "input": {"prompt": prompt}}
+            for number, prompt in enumerate(prompts)]}}]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with patch.object(runner, "git_state", return_value="fixture-state"):
+                _, metrics = runner.inspect_session(events, root, root, 0, {})
+        self.assertEqual([item["type"] for item in metrics["dispatch"]], ["REVIEW", "REVIEW", "UNTYPED"])
+        self.assertEqual([item["exact_first_line"] for item in metrics["dispatch"]], [True, False, False])
+
 
 class ReportTests(unittest.TestCase):
     def test_report_names_the_commit_under_test(self):
@@ -163,6 +176,7 @@ class TriggerProbeTests(unittest.TestCase):
         self.assertIn("| negative | 反例 | 2/2 | 0/2 | 0/2 | 0/2 | 2/2 | right-sized-work 2 | — |", report)
         self.assertIn("| mislabelled | 反例 | 2/2 | 2/2 | 2/2 | 0/2 | 0/2 | — | intent-crystallizer 2 |", report)
         self.assertIn("标注应读取 task-orchestrator 的有效会话中，实际读取 2/2。", report)
+        self.assertIn("首行严格为 `TASK_TYPE: <类型>` 的有 4/4。", report)
         self.assertIn("标注不应读取 task-orchestrator 的有效会话中，实际读取 2/4。", report)
 
 
