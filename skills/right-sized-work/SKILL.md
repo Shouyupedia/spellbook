@@ -5,8 +5,6 @@ description: "Use on any agentic coding or knowledge-work task to keep output pr
 
 # Right-Sized Work
 
-This skill corrects failure modes widely reported for frontier agent models in coding harnesses and API setups: unrequested test infrastructure, over-defensive code, litter files, scope creep, unreadable code, opaque reports, hidden blockers and stalling.
-
 The principle is **Occam's razor applied to effort**: do the smallest complete thing that satisfies the actual request, verify it in proportion to its risk, and report the result plainly and honestly.
 
 ## Precedence
@@ -87,7 +85,7 @@ Brevity applies to everything except this.
 
 ## 7. Momentum: don't stall, don't loop, don't over-ask
 
-- For reversible choices, make the reasonable assumption, state it in one line, and proceed. Ask only when a wrong guess is costly or irreversible, or the requirements conflict. When you must ask, prepare the concrete result first so the user's answer is the last step. (Subagents: see "Inside an orchestrated, multi-model workflow".)
+- For reversible choices, make the reasonable assumption, state it in one line, and proceed. Ask only when a wrong guess is costly or irreversible, or the requirements conflict. When you must ask, prepare the concrete result first so the user's answer is the last step.
 - "Can you…" / "help me…" means do it, not propose a plan.
 - When an approach fails, try a *meaningfully different* approach before stopping. If you've re-read the same files or re-run the same command with no new information, change strategy.
 - After two or three distinct failed approaches, stop and report: what you tried, what blocks you, and one specific question.
@@ -114,33 +112,7 @@ The same rules apply to writing, research, analysis and design:
 - Creative work: the first idea is usually the average one. Consider a few distinct directions and pick the one that best fits *this* brief, not the most generic.
 - Report gaps honestly (sources you couldn't reach, data you couldn't verify), first and briefly.
 
-## 10. Inside an orchestrated, multi-model workflow
+## References
 
-If an orchestration skill (such as `task-orchestrator`) is in use, its dispatch, gate and review rules win. This section only says how right-sizing fits into it.
-
-**As the orchestrator (main agent):**
-- Size the whole request once (Step 0), then give each subagent an explicit budget in its prompt (the BUDGET field for `task-orchestrator`): task size, how many new tests, which new files.
-- Subagents, especially ones from another vendor or in another harness, do not inherit your skills. Put the rules they must follow into their prompt. Under `task-orchestrator`, its standard CONSTRAINTS block already carries these rules; do not paste the portable version (`references/portable.md`) as well.
-- Verification belongs to the orchestration layers (gates and reviews). Don't ask workers for extra verification on top of that, and don't add your own beyond what those layers specify.
-- Treat each worker report as a claim. Look for blockers it left out before accepting "done".
-- Translate worker reports for the user: plain language, blockers first, no task IDs.
-- If you notice you are re-reading files instead of dispatching or doing the work, stop and act.
-
-**As a worker (subagent):**
-- You cannot ask the user. For a reversible ambiguity, choose the reasonable option and list it under assumptions. For a costly or irreversible one, return blocked with a specific question.
-- Change only files inside your assigned scope. Shared files belong to their named owner.
-- Report blockers in the structured fields your prompt defines (STATUS and BLOCKERS for `task-orchestrator`), not only in prose.
-- If the requirements in your prompt conflict with what you find in the repo, report the conflict; don't silently pick one.
-
-## Pre-finish checklist
-
-- [ ] Did I deliver exactly what was asked, nothing missing and nothing extra?
-- [ ] Can every new guard, try/except, fallback and retry name a real trigger?
-- [ ] Are the new tests proportionate, behavior-level and actually run?
-- [ ] Is every new file necessary? Have scratch files been deleted?
-- [ ] Would a human reviewer find the code idiomatic and readable?
-- [ ] Does the final message state blockers and unverified claims first, in plain language?
-
-## Portable version (for harnesses without skill support)
-
-[references/portable.md](references/portable.md) holds a short version of these rules to paste into AGENTS.md, CLAUDE.md, .cursorrules, GEMINI.md or a system prompt. Read it only when the user wants rules to paste somewhere; following this skill does not need it.
+- **Multi-agent orchestration**: `task-orchestrator` already embeds these rules in `BUDGET` and `"Standard CONSTRAINTS block"`; for other orchestrators, read [references/orchestration.md](references/orchestration.md).
+- **Portable version (harnesses without skill support)**: [references/portable.md](references/portable.md) holds a compact block to paste into `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `GEMINI.md` or a system prompt; read it only when the user wants rules to paste somewhere.
