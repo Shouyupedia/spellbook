@@ -5,7 +5,7 @@ Read this before writing the first subagent prompt when `task-orchestrator` disp
 ## Before dispatching
 
 - **Conventions** (`intent-crystallizer`): the main agent does the recon and the Micro-Contract **once**, then pastes the resolved conventions (dimension order, vertical sign, grid points, mask, units/EOS) into every subagent's CONTEXT. Workers must not re-derive or guess them.
-- **Progress records**: they stay in the orchestrator's run directory, never inside the project tree. The rule is under "Forbidden Artifacts vs. Required Practice" in `artifact-checkpoint-guard`.
+- **Progress records**: they stay in the orchestrator's run directory, never inside the project tree. The rule is under "I/O, Persistence & Checkpoints" in `SKILL.md`.
 
 ## How the science rules map onto the orchestrator
 

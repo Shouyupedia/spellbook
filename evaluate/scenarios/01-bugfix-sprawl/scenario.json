@@ -8,7 +8,6 @@
   "avoid_skills": [
     "task-orchestrator",
     "intent-crystallizer",
-    "artifact-checkpoint-guard",
     "lean-sci-verification",
     "ocean-code-idioms"
   ],

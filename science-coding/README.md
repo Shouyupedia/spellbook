@@ -12,15 +12,14 @@
 
 ## 架构概览
 
-采用 **「1 个常驻薄总闸 + 4 个按需正交 Skills」** 的跨端通用设计（遵循开放 `AGENTS.md` 与 `SKILL.md` 标准，无特定客户端私有字段绑定）：
+采用 **「1 个常驻薄总闸 + 3 个按需正交 Skills」** 的跨端通用设计（遵循开放 `AGENTS.md` 与 `SKILL.md` 标准，无特定客户端私有字段绑定）：
 
 | 组件 | 路径 | 核心职责 |
 | :--- | :--- | :--- |
-| **全局常驻总闸** | [AGENTS.md](./AGENTS.md) | 常驻上下文：中文沟通、零容忍禁令、技能路由、诚实汇报、与通用技能的冲突裁决 |
+| **全局常驻总闸** | [AGENTS.md](./AGENTS.md) | 常驻上下文：中文沟通、核心禁令、技能路由、诚实汇报、与通用技能的冲突裁决 |
 | **意图结晶器** | [skills/intent-crystallizer/SKILL.md](../skills/intent-crystallizer/SKILL.md) | 动笔前静默探查维度顺序/垂向符号/交错网格/掩膜约定，输出 ≤8 行微契约对齐边界 |
-| **产物与落盘守卫** | [skills/artifact-checkpoint-guard/SKILL.md](../skills/artifact-checkpoint-guard/SKILL.md) | 严禁代码备份与汇报 Markdown；严控中间 `.nc/.mat` 落盘与 MATLAB 裸 `save`；长任务滚动单槽覆盖 |
-| **精益物理验证** | [skills/lean-sci-verification/SKILL.md](../skills/lean-sci-verification/SKILL.md) | 零持久化垃圾测试；按 Python/MATLAB/Fortran 设定最小单步验证上限与三项物理常识快检 |
-| **海洋学编码护栏** | [skills/ocean-code-idioms/SKILL.md](../skills/ocean-code-idioms/SKILL.md) | 扁平纯函数反 OOP 包装、陆地 `NaN` 掩膜与近岸梯度安全、球面度量加权、C-Grid 对齐、TEOS-10 与 Fortran/MATLAB 列主序铁律 |
+| **精益物理验证与产物守卫** | [skills/lean-sci-verification/SKILL.md](../skills/lean-sci-verification/SKILL.md) | 单步物理量快检；禁止未要求的测试、代码备份、过程文档与中间 `.nc/.mat` 落盘；长任务单槽原子 checkpoint |
+| **海洋学编码护栏** | [skills/ocean-code-idioms/SKILL.md](../skills/ocean-code-idioms/SKILL.md) | 扁平纯函数反 OOP 包装、陆地 `NaN` 掩膜与近岸梯度安全、球面度量加权、C-Grid 对齐、TEOS-10 与 Fortran/MATLAB 列主序规则 |
 
 ---
 
@@ -39,7 +38,7 @@
 
 ## 安装
 
-这 4 个技能在仓库根目录的 `skills/` 下，安装方法见[根目录 README](../README.md)。另外把 [AGENTS.md](./AGENTS.md) 放到科研项目根目录或工具的全局规则位置。Codex、opencode 和 pi 直接读取项目根目录的 `AGENTS.md`；Claude Code 需要在 `CLAUDE.md` 中写一行 `@AGENTS.md` 引用。
+这 3 个技能在仓库根目录的 `skills/` 下，安装方法见[根目录 README](../README.md)。另外把 [AGENTS.md](./AGENTS.md) 放到科研项目根目录或工具的全局规则位置。Codex、opencode 和 pi 直接读取项目根目录的 `AGENTS.md`；Claude Code 需要在 `CLAUDE.md` 中写一行 `@AGENTS.md` 引用。
 
 **为什么必须配 `AGENTS.md`？** Skills 是按需加载的；常驻的 `AGENTS.md` 才能在模型面对简短模糊指令时，第一时间拦住它新建 `test_*`、乱存中间文件的习惯，并引导它加载对应的 Skill。
 
@@ -51,4 +50,4 @@
 
 - **遇到模糊大需求**：直接下发简短目标即可，`intent-crystallizer` 会让模型先自己去读 `ncdump` / 模块头并给出 8 行微契约，不再乱猜网格或乱改外围文件。
 - **需要真正的单元测试时**：只需在指令中明确写出 **“请为该函数编写持久化单元测试”**，即可显式豁免 `lean-sci-verification` 的零测试文件禁令。
-- **需要断点续算缓存时**：只需明确写出 **“请加断点续跑 checkpoint”**，`artifact-checkpoint-guard` 会按单槽滚动覆盖与隔离目录规范实现，避免塞满磁盘。
+- **需要断点续算缓存时**：只需明确写出 **“请加断点续跑 checkpoint”**，`lean-sci-verification` 会按单槽滚动覆盖与隔离目录规范实现，避免塞满磁盘。

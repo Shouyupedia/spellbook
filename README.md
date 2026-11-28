@@ -13,13 +13,12 @@
 | [design-guidelines](skills/design-guidelines/SKILL.md) | 页面、界面和版面的设计与可用性评审 | `general-skills` |
 | [docs-style](skills/docs-style/SKILL.md) | 按 Google 开发者文档风格写作、评审和检查文档 | `general-skills` |
 | [intent-crystallizer](skills/intent-crystallizer/SKILL.md) | 科学代码：动笔前探查约定，给出微契约 | `science-coding` |
-| [artifact-checkpoint-guard](skills/artifact-checkpoint-guard/SKILL.md) | 科学代码：禁止备份副本、过程文档和中间数据落盘 | `science-coding` |
-| [lean-sci-verification](skills/lean-sci-verification/SKILL.md) | 科学代码：用单次物理量检查代替测试套件 | `science-coding` |
+| [lean-sci-verification](skills/lean-sci-verification/SKILL.md) | 科学代码：单次物理量检查，禁止备份副本、过程文档和未要求的中间数据落盘 | `science-coding` |
 | [ocean-code-idioms](skills/ocean-code-idioms/SKILL.md) | 物理海洋学代码的写法和不变量 | `science-coding` |
 
 技能之间的关系：
 
-- `science-coding` 的 4 个技能是对 `right-sized-work` 的领域补充，冲突时以科学规则为准。它们需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
+- `science-coding` 的 3 个技能是对 `right-sized-work` 的领域补充，冲突时以科学规则为准。它们需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
 - 不能假设 `task-orchestrator` 的子代理会加载技能。通用规则由它自带的标准 CONSTRAINTS 块逐字带进每个子代理的 prompt；科学代码再按 `lean-sci-verification` 的 `references/orchestration.md` 追加一块。
 - 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责，最终报告的顺序由 `right-sized-work` 的 `Communication` 小节负责。
 

@@ -1,24 +1,10 @@
 # 待办计划
 
-这里记录已经确定要做、但暂时搁置的三项修改。每项写明要做什么、什么时候做，以及动手前要先确认的事。
+这里记录已经确定要做、但暂时搁置的修改。每项写明要做什么、什么时候做，以及动手前要先确认的事。
 
-## 1. 两个科学守卫技能去重或合并
+## 1. 两个科学守卫技能去重或合并（已完成）
 
-**现状**：禁止清单在四处各写了一遍：`science-coding/AGENTS.md` §2、`artifact-checkpoint-guard` §1、`lean-sci-verification` §1，以及 `lean-sci-verification/references/orchestration.md` 里的 Science CONSTRAINTS 附加块。
-
-**什么时候做**：两个技能的描述刚收窄过。先用一段时间，观察它们是否总是一起触发。
-
-- 总是一起触发：合并成一个技能。
-- 经常只触发其中一个：保留两个，只去重。
-
-**合并时要改的地方**：
-
-1. 把 `artifact-checkpoint-guard` 和 `lean-sci-verification` 合成一个技能目录，`references/orchestration.md` 跟着搬过去。
-2. 更新 `.claude-plugin/marketplace.json` 里 `science-coding` 插件的 `skills` 列表。
-3. 更新 `science-coding/AGENTS.md` §1 的路由和 §5 的文件路径。
-4. 更新根目录 `README.md` 的技能清单、`science-coding/README.md`，以及 `intent-crystallizer` 里指向 `orchestration.md` 的链接。
-
-**只去重时的做法**：`AGENTS.md` §2 保留为常驻的短清单；两个技能各自只写本领域的细则，重复的条目改成一句引用。附加块是给子代理的逐字文本，子代理不加载技能，所以它必须保持完整，不参与去重。
+2026-11-28 已将 `artifact-checkpoint-guard` 并入 `lean-sci-verification`，同步更新了 `.claude-plugin/marketplace.json`、`science-coding/AGENTS.md`、两份 `README.md` 与评测场景配置，并保留 `references/orchestration.md` 中的 Science CONSTRAINTS 逐字附加块。
 
 ## 2. 运行目录的清理机制
 
