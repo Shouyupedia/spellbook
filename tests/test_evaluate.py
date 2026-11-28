@@ -41,6 +41,18 @@ class InspectSessionTests(unittest.TestCase):
         self.assertEqual(metrics["skill_source_reads"], ["right-sized-work"])
 
 
+class ReportTests(unittest.TestCase):
+    def test_report_names_the_commit_under_test(self):
+        state = runner.runner_state()
+        self.assertRegex(state["commit"], r"^[0-9a-f]{12}$")
+        data = {"temporary_root": "/tmp/example", "rounds": [],
+                "runner": {"commit": "0123456789ab", "tracked_changes": True}}
+        with tempfile.TemporaryDirectory() as directory:
+            runner.write_report(Path(directory), data, {"title": "Example"})
+            report = (Path(directory) / "evaluation.md").read_text(encoding="utf-8")
+        self.assertIn("技能与运行器提交 `0123456789ab`，另有未提交的已跟踪改动", report)
+
+
 class CommitScoreTests(unittest.TestCase):
     def test_subject_check_requires_a_new_commit(self):
         scenario, specification = runner.scenario_for("06")

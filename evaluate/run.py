@@ -45,6 +45,13 @@ def save_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def runner_state():
+    """Identify the skills and runner under test, so archived results can be compared."""
+    head = command(["git", "rev-parse", "--short=12", "HEAD"], REPO, isolated_env())
+    changes = command(["git", "status", "--porcelain", "--untracked-files=no"], REPO, isolated_env())
+    return {"commit": head.stdout.strip() or None, "tracked_changes": bool(changes.stdout.strip())}
+
+
 def scenario_for(prefix):
     matches = sorted(SCENARIOS.glob(f"{prefix}*/scenario.json"))
     if len(matches) != 1:
@@ -389,7 +396,11 @@ def create_run():
 
 def write_report(result, data, spec):
     save_json(result / "scores.json", data)
-    lines = [f"# {spec['title']}", "", f"临时目录 `{data['temporary_root']}`", "",
+    lines = [f"# {spec['title']}", "", f"临时目录 `{data['temporary_root']}`", ""]
+    if data.get("runner"):
+        dirty = "，另有未提交的已跟踪改动" if data["runner"]["tracked_changes"] else ""
+        lines.extend([f"技能与运行器提交 `{data['runner']['commit']}`{dirty}", ""])
+    lines += [
              "| 组别 | 轮次 | 会话 | 自动得分 | 隐藏用例通过/应跑 | 子代理 | REVIEW | 记录/跳过 | 耗时（秒） |",
              "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for row in data["rounds"]:
@@ -463,7 +474,8 @@ def run(args):
     if not executable:
         raise ValueError("找不到 claude 命令")
     root, result = create_run()
-    data = {"scenario": scenario.name, "temporary_root": str(root), "rounds": [], "scored": False}
+    data = {"scenario": scenario.name, "temporary_root": str(root), "runner": runner_state(),
+            "rounds": [], "scored": False}
     save_json(result / "scores.json", data)
     print(f"临时目录 {root}\n评价目录 {result}", flush=True)
     try:
