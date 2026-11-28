@@ -32,9 +32,16 @@ def call(identifier, name, inputs, answered=True):
             {"type": "tool_result", "tool_use_id": identifier, "content": "ok"}]}})
 emit({"type": "system", "subtype": "init", "model": "fake-model", "skills": []})
 skill = "task-orchestrator" if "ORCHESTRATE" in prompt else "right-sized-work"
-call("read-1", "Read", {"file_path": "/x/skill-source/" + skill + "/SKILL.md"})
 if "ORCHESTRATE" in prompt:
+    call("read-1", "Bash", {"command": "cd /x/skill-source && cat " + skill + "/SKILL.md"})
     call("agent-1", "Agent", {"prompt": "TASK_TYPE: PLANNING\\n"}, answered="WAIT" not in prompt)
+    emit({"type": "assistant", "parent_tool_use_id": "agent-1", "message": {"content": [
+        {"type": "tool_use", "id": "worker-1", "name": "Read",
+         "input": {"file_path": "/x/skill-source/intent-crystallizer/SKILL.md"}}]}})
+    emit({"type": "user", "parent_tool_use_id": "agent-1", "message": {"content": [
+        {"type": "tool_result", "tool_use_id": "worker-1", "content": "ok"}]}})
+else:
+    call("read-1", "Read", {"file_path": "/x/skill-source/" + skill + "/SKILL.md"})
 if "WAIT" in prompt:
     time.sleep(60)
 emit({"type": "result", "result": "Finished", "is_error": False})
@@ -145,13 +152,16 @@ class TriggerProbeTests(unittest.TestCase):
         rows = {case["id"]: case["runs"] for case in data["cases"]}
         self.assertEqual([row["status"] for row in rows["positive"]], ["派发后停止"] * 2)
         self.assertEqual(rows["positive"][0]["dispatch"], {"PLANNING": 1})
+        self.assertEqual(rows["positive"][0]["reads"], ["task-orchestrator"])
+        self.assertEqual(rows["positive"][0]["subagent_reads"], ["intent-crystallizer"])
         self.assertEqual(rows["positive"][0]["deviations"], [])
         self.assertEqual(rows["negative"][0]["reads"], ["right-sized-work"])
         self.assertEqual(rows["negative"][0]["deviations"], [])
         self.assertEqual(rows["mislabelled"][0]["deviations"],
                          ["意外读取 task-orchestrator", "不应派发，实际派发 PLANNING 1"])
-        self.assertIn("| positive | 正例 | 2/2 | 2/2 | 2/2 | 0/2 | 2/2 | — |", report)
-        self.assertIn("| mislabelled | 反例 | 2/2 | 2/2 | 2/2 | 0/2 | 0/2 | — |", report)
+        self.assertIn("| positive | 正例 | 2/2 | 2/2 | 2/2 | 0/2 | 2/2 | — | intent-crystallizer 2 |", report)
+        self.assertIn("| negative | 反例 | 2/2 | 0/2 | 0/2 | 0/2 | 2/2 | right-sized-work 2 | — |", report)
+        self.assertIn("| mislabelled | 反例 | 2/2 | 2/2 | 2/2 | 0/2 | 0/2 | — | intent-crystallizer 2 |", report)
         self.assertIn("标注应读取 task-orchestrator 的有效会话中，实际读取 2/2。", report)
         self.assertIn("标注不应读取 task-orchestrator 的有效会话中，实际读取 2/4。", report)
 

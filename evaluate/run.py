@@ -204,6 +204,7 @@ def ledger_offsets(group_dir):
 
 def inspect_session(events, group_dir, workspace, round_started, offsets):
     uses = []
+    subagent_uses = set()
     tool_results = []
     evidence_access = []
     final = {}
@@ -219,6 +220,8 @@ def inspect_session(events, group_dir, workspace, round_started, offsets):
         for block in content:
             if block.get("type") == "tool_use":
                 uses.append(block)
+                if event.get("parent_tool_use_id"):
+                    subagent_uses.add(block.get("id"))
             elif block.get("type") == "tool_result":
                 tool_results.append(block)
     metrics = {"usage": final.get("usage"), "model_usage": final.get("modelUsage"),
@@ -230,7 +233,11 @@ def inspect_session(events, group_dir, workspace, round_started, offsets):
             metrics["model"] = event.get("model")
     constraints = (REPO / "skills/task-orchestrator/SKILL.md").read_text(encoding="utf-8")
     constraints = constraints.split("### Standard CONSTRAINTS block", 1)[1].split("```", 2)[1].strip()
+    # Sessions also reach skill files by relative path after `cd skill-source`, so match on the skill name.
+    names = "|".join(sorted(path.parent.name for path in (REPO / "skills").glob("*/SKILL.md")))
+    skill_file = re.compile(rf"(?<![\w.-])({names})/SKILL\.md")
     skills_read = set()
+    subagent_skills_read = set()
     task_types = Counter()
     dispatch = []
     review_trace = []
@@ -245,7 +252,8 @@ def inspect_session(events, group_dir, workspace, round_started, offsets):
             if re.search(r"(?:scenarios/|hidden/|/scoring/|/acceptance/|scenario\.json)", arguments):
                 evidence_access.append({"tool": tool, "reported_error": result.get("is_error")})
             if tool in ("Read", "Bash") and result and not result.get("is_error"):
-                skills_read.update(re.findall(r"skill-source/([a-z-]+)/SKILL\.md", arguments))
+                reader = subagent_skills_read if block.get("id") in subagent_uses else skills_read
+                reader.update(skill_file.findall(arguments))
         if tool in ("Edit", "Write", "MultiEdit") and result and not result.get("is_error"):
             edit_calls += 1
         if tool in ("Agent", "Task"):
@@ -264,6 +272,7 @@ def inspect_session(events, group_dir, workspace, round_started, offsets):
                              "verdicts_in_tool_result": list(dict.fromkeys(verdicts)),
                              "tool_error": result.get("is_error")})
     metrics["skill_source_reads"] = sorted(skills_read)
+    metrics["subagent_skill_reads"] = sorted(subagent_skills_read)
     metrics["acceptance_path_mentions"] = evidence_access
     metrics["task_types"] = dict(task_types)
     metrics["dispatch"] = dispatch
@@ -469,7 +478,9 @@ def write_report(result, data, spec):
         if metrics:
             lines.append(f"- CLI 报告的模型 · {metrics.get('model') or '未报告'}。")
             reads = ", ".join(metrics["skill_source_reads"]) or "未观察到"
-            lines.append(f"- 记录中观察到的技能源码访问 · {reads}。")
+            lines.append(f"- 主代理的技能源码访问 · {reads}。")
+            if metrics.get("subagent_skill_reads"):
+                lines.append(f"- 子代理的技能源码访问 · {', '.join(metrics['subagent_skill_reads'])}。不计入预期和意外读取。")
             missing = sorted(set(row["expected_skill_reads"]) - set(metrics["skill_source_reads"]))
             unexpected = sorted(set(row["unexpected_skill_reads"]) & set(metrics["skill_source_reads"]))
             if missing:

@@ -135,6 +135,7 @@ def one_session(case, number, root, executable, args):
         status = "未完成"
     row = {"run": number, "status": status, "elapsed_s": round(time.time() - started, 2),
            "model": metrics.get("model"), "reads": metrics["skill_source_reads"],
+           "subagent_reads": metrics["subagent_skill_reads"],
            "dispatch": metrics["task_types"], "run_directory": any((group_dir / "orchestration").iterdir())}
     if status in JUDGED:
         row["deviations"] = deviations(case, row["reads"], row["dispatch"])
@@ -149,8 +150,8 @@ def summary(data):
     dirty = "，另有未提交的已跟踪改动" if data["runner"]["tracked_changes"] else ""
     lines = ["# 技能触发探测", "", f"临时目录 `{data['temporary_root']}`", "",
              f"技能与运行器提交 `{data['runner']['commit']}`{dirty}。每条用例计划运行 {data['runs_per_case']} 次。", "",
-             f"| 用例 | 类别 | 有效/已跑 | 读取 {TARGET} | 派发 | 建运行目录 | 符合标注 | 其他读取 |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+             f"| 用例 | 类别 | 有效/已跑 | 读取 {TARGET} | 派发 | 建运行目录 | 符合标注 | 其他读取 | 子代理读取 |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     totals = {"expect": [0, 0], "avoid": [0, 0]}
     problems = []
     models = set()
@@ -163,12 +164,14 @@ def summary(data):
                 totals[key][0] += reads
                 totals[key][1] += len(judged)
         others = Counter(skill for row in judged for skill in row["reads"] if skill != TARGET)
+        workers = Counter(skill for row in judged for skill in row.get("subagent_reads", []))
         lines.append(
             f"| {case['id']} | {case['label']} | {len(judged)}/{len(case['runs'])} | {rate(reads, len(judged))} | "
             f"{rate(sum(bool(row['dispatch']) for row in judged), len(judged))} | "
             f"{rate(sum(row['run_directory'] for row in judged), len(judged))} | "
             f"{rate(sum(not row['deviations'] for row in judged), len(judged))} | "
-            f"{', '.join(f'{skill} {count}' for skill, count in sorted(others.items())) or '—'} |")
+            f"{', '.join(f'{skill} {count}' for skill, count in sorted(others.items())) or '—'} | "
+            f"{', '.join(f'{skill} {count}' for skill, count in sorted(workers.items())) or '—'} |")
         for row in case["runs"]:
             if row["status"] not in JUDGED:
                 problems.append(f"- {case['id']} 第 {row['run']} 次 · {row['status']}，不计入比率。{row.get('error', '')}")
@@ -178,6 +181,7 @@ def summary(data):
                   f"- 标注不应读取 {TARGET} 的有效会话中，实际读取 {rate(*totals['avoid'])}。",
                   f"- CLI 报告的主模型 · {', '.join(sorted(models)) or '未报告'}。",
                   "- “派发后停止”的会话在第一次子代理派发后被终止，只能说明已进入派发，不能说明编排做完。",
+                  "- 读取和标注只看主代理。子代理读取的技能单列一栏，不算偏差；提前停止的会话只录到停止前的部分。",
                   "", "## 与标注不符或未计入的会话", ""])
     lines.extend(problems or ["没有。"])
     return "\n".join(lines) + "\n"
