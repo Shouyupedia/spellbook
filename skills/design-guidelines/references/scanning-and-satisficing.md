@@ -35,7 +35,3 @@ Assume large parts of the page will not be looked at. The material that matters 
 - Is the first reasonable choice the right one?
 - Can someone finish the task with a wrong theory of how the product works?
 - What on this page can be missed entirely without blocking the task?
-
-## Go deeper
-
-Chapter 2 is the evidence and the three facts. Chapter 3 turns them into page design; see [visual-hierarchy.md](visual-hierarchy.md). Chapter 5 cuts the words scanning will never read; see [omit-needless-words.md](omit-needless-words.md).

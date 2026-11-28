@@ -31,7 +31,3 @@ Save a break in the pattern for the item that must stand out. A surprise only wo
 - Can the repeated element vary and still look related?
 - Has the accent been used so often that it no longer points at anything?
 - Is the one break in the pattern reserved for the item that matters most?
-
-## Go deeper
-
-Chapter 4's summary covers purpose, how to build repetition, and how it becomes overwhelming. Use it for a multi-page brochure or a brand set (card, letterhead, and a follow-up screen). Chapter 8 applies the same idea to packages of printed pieces. Chapter 6 restates the principle.

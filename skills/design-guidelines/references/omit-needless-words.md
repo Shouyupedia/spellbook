@@ -35,7 +35,3 @@ Do not teach the names of widgets. People who already know what a radio button i
 - Which instructions exist only because the control is unclear? Fix the control.
 - Is each remaining sentence next to the moment it applies?
 - Are any words teaching the interface's vocabulary instead of the task?
-
-## Go deeper
-
-Chapter 5 is short. Use it, with its before-and-after survey, when a team believes the introductory paragraph is required. For the wording of form questions, Krug points to Caroline Jarrett's *Forms that Work*. For documentation voice once you have decided the words should exist, follow the `docs-style` skill.

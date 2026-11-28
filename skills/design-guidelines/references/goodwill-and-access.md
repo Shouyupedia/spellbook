@@ -65,7 +65,3 @@ Chapter 10's durable point on small screens: the same principles apply, people r
 - Does each image's alt text match its purpose: the action, a longer equivalent, or an empty alt?
 - Do links and headings start with the words a person would scan for?
 - If a constraint narrows the method, is the primary task still the easy path, with keyboard operation, labels, text contrast, and purpose-based alt text still in place?
-
-## Go deeper
-
-Chapter 11 is the goodwill reservoir and both lists. Chapter 12 is the case for access, why the slogan "it helps everyone" is the wrong lead, and the four things to do now, including the article and the two books. Chapter 10 is the mobile tradeoff discussion. Numeric contrast ratios and current techniques change; take them from the standard and from WebAIM, not from this skill.

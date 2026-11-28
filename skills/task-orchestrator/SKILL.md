@@ -1,6 +1,6 @@
 ---
 name: task-orchestrator
-description: "Use for multi-step software development requests spanning several kinds of work (design, planning, coding, testing, debugging, review): split the work and delegate each task type to its own subagent."
+description: "Use for multi-step software development spanning design, planning, implementation, testing, debugging, or review."
 ---
 
 # Task Orchestrator

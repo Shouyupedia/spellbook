@@ -1,26 +1,22 @@
 ---
 name: docs-style
-description: "Write, review, and lint developer documentation using the Google developer documentation style (developers.google.com/style). Use when writing or editing a README, how-to guide, tutorial, concept page, API or CLI reference, or troubleshooting guide, or when asked to review docs for voice, structure, procedures, or terminology. Covers developer-facing Markdown."
+description: "Use to write, review, or lint developer Markdown in Google style, including READMEs, how-tos, tutorials, API/CLI references, and troubleshooting guides."
 ---
 
 # Docs style
 
 Write clear, direct, and friendly developer documentation so that readers can act on it the first time they read it.
 
-Apply this style in whatever language the document uses. Rules tied to English grammar (contractions, capitalization, spelling) apply to English text.
-
-Frame guidance around the desired wording, behavior, and result. Lead with the preferred version. Mention earlier wording only when an exact identifier, diagnosis, or quoted source requires it.
+Apply this style in whatever language the document uses. Rules tied to English grammar (contractions, capitalization, spelling) apply to English text. Lead with the preferred wording and desired behavior; mention earlier wording only when an exact identifier, diagnosis, or quoted source requires it.
 
 ## Decision order
 
-Use the following order when two guidelines differ:
+When guidelines differ:
 
 1. Follow the user's request and the project's established terminology and style.
 2. Choose the wording that best serves the document's readers, format, and accessibility needs.
 3. Apply the [Google developer documentation style guide](https://developers.google.com/style).
 4. Keep the chosen style consistent across the document.
-
-Treat the guide as editorial guidance. A consistent project-specific choice can provide a better reader experience.
 
 ## Ten rules that cover most cases
 
@@ -28,7 +24,7 @@ Treat the guide as editorial guidance. A consistent project-specific choice can 
 2. **Write in present tense.** "The function returns a token."
 3. **Use sentence case for headings.** Capitalize the first word and proper nouns. Start task headings with a bare-infinitive verb: "Create an API key".
 4. **Put the condition or location before the action.** "In the **Port** field, enter `8080`." "To start the server, run `npm start`."
-5. **Bold UI labels and make navigation sequences accessible.** Use one bold span with accessible separators, or spell out the transitions: "In the **File** menu, select **New**, and then select **Document**."
+5. **Bold UI labels and make navigation sequences accessible.** Use one bold span with accessible separators, or spell out transitions: "In the **File** menu, select **New**, and then select **Document**."
 6. **Format technical elements consistently.** Use code font for filenames, paths, commands, flags, variables, HTTP methods, and status codes: `config.yaml`, `--verbose`, `GET`, `200 OK`. Format replaceable inline values as *`PLACEHOLDER_NAME`*.
 7. **Use the serial comma.** "HTML, CSS, and JavaScript."
 8. **Make link text name the destination.** "See the [Cloud SDK installation guide](https://example.com/sdk)."
@@ -37,33 +33,15 @@ Treat the guide as editorial guidance. A consistent project-specific choice can 
 
 ## Workflow
 
-### Write a new document
-
-1. Pick the document type. Use the matching template when its structure fits the task:
-   - Task or how-to guide: [assets/task-procedure.md](assets/task-procedure.md)
-   - Concept or overview: [assets/concept-guide.md](assets/concept-guide.md)
-   - Tutorial or quickstart: [assets/tutorial-quickstart.md](assets/tutorial-quickstart.md)
-   - API or CLI reference: [assets/api-reference.md](assets/api-reference.md)
-   - Troubleshooting guide: [assets/troubleshooting-guide.md](assets/troubleshooting-guide.md)
-2. Draft with the ten rules. Read the relevant reference before writing format-specific details.
-3. Resolve this skill directory to an absolute path, and lint the draft from any working directory:
-
-   ```bash
-   DOCS_STYLE_SKILL=/absolute/path/to/docs-style
-   python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" PATH
-   ```
-
-   Use `python3` where the `python` command is not available.
-
-4. Review each reported match in context. Apply the suggested wording when it improves accuracy and clarity.
-5. Read the document once in the order and environment that its reader will use.
-
-### Review or refactor an existing document
-
-1. Run the linter to collect candidate edits.
-2. Read for structure: turn paragraphs that describe steps into numbered lists, and give each section a task-oriented heading.
-3. Read for voice: make the actor the subject of each sentence, address the reader as "you", and move conditions ahead of actions.
-4. Read for precision: name the link target in each link, format technical elements consistently, bold UI labels, and confirm that samples run as written.
+- **Write a new document**:
+  1. Pick the matching template when its structure fits: [assets/task-procedure.md](assets/task-procedure.md) (how-to), [assets/concept-guide.md](assets/concept-guide.md) (concept), [assets/tutorial-quickstart.md](assets/tutorial-quickstart.md) (tutorial), [assets/api-reference.md](assets/api-reference.md) (API/CLI reference), or [assets/troubleshooting-guide.md](assets/troubleshooting-guide.md) (troubleshooting).
+  2. Draft with the ten rules, reading the relevant topic reference before writing format-specific details.
+  3. Run `scripts/lint_docs.py` (see "Linter" below), judge every finding in context, and read the finished doc once from the reader's perspective.
+- **Review or refactor an existing document**:
+  1. Run `scripts/lint_docs.py` to collect candidate edits.
+  2. Turn multi-step paragraphs into numbered lists under task-oriented headings.
+  3. Make the actor the subject, address the reader as "you", and move conditions ahead of actions.
+  4. Name link targets explicitly, format technical elements consistently, bold UI labels, and confirm code samples work as written.
 
 ## References
 
@@ -78,13 +56,10 @@ Treat the guide as editorial guidance. A consistent project-specific choice can 
 
 ## Linter
 
-`scripts/lint_docs.py` checks English Markdown prose for patterns that regular expressions can identify reliably: filler adverbs, hype, time-bound words, terminology, generic link text, Latin abbreviations, and heading punctuation. It skips fenced code blocks and inline code.
+`scripts/lint_docs.py` checks English Markdown prose (skipping fenced and inline code) for filler adverbs, hype, time-bound words, terminology, generic link text, Latin abbreviations, and heading punctuation:
 
 ```bash
-DOCS_STYLE_SKILL=/absolute/path/to/docs-style
-python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/getting-started.md
-python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/ --json
-python "$DOCS_STYLE_SKILL/scripts/lint_docs.py" docs/ --strict --ignore-rules GDG-020
+python3 /absolute/path/to/docs-style/scripts/lint_docs.py PATH    # pass --help for --json, --strict, --ignore-rules
 ```
 
-The exit code is 1 when errors are found, or when warnings are found with `--strict`. A path that does not exist or is not a Markdown file is reported as an error, and the other paths are still checked. Treat each finding as a review prompt; the references and document context determine the final wording.
+Exits `1` on errors (or warnings under `--strict`). Treat every finding as a review prompt—references and document context determine the final wording.

@@ -36,7 +36,3 @@ Clickable things look clickable, and non-clickable things do not. Underlines, bu
 - Can you name the regions of the page at a glance?
 - What can you remove without changing the task?
 - Would a scanner know what is clickable?
-
-## Go deeper
-
-Chapter 3 is the full billboard list, including conventions (see [conventions-and-choices.md](conventions-and-choices.md)) and the worked pages. Use it when a whole template needs a pass, not a single control. Williams, Chapter 5, is the matching lesson on making contrast strong enough to create that prominence.

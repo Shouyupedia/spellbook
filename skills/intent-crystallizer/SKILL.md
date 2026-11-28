@@ -1,11 +1,6 @@
 ---
 name: intent-crystallizer
-description: >-
-  For scientific or oceanographic Python, MATLAB, or Fortran code only.
-  MANDATORY BEFORE writing or editing such code when the user prompt is brief,
-  underspecified, ambiguous, or lacks explicit grid/variable conventions or
-  acceptance criteria. Prevents hallucinated scope and enforces silent codebase
-  recon followed by a concise Micro-Contract.
+description: "Scientific Python, MATLAB, or Fortran only. Required before editing when scope, physical definitions, grid conventions, or acceptance criteria are unclear."
 ---
 
 # Intent Crystallizer

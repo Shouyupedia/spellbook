@@ -39,7 +39,3 @@ Print color is built from cyan, magenta, yellow, and black (CMYK). Screen color 
 - Do the important elements differ in lightness, or only in hue?
 - Does body text separate from its background if hue is ignored?
 - Are you choosing colors in the model of the medium you will ship?
-
-## Go deeper
-
-Chapter 7 includes the wheel, the relationships, shades and tints, warm and cool, and a short color quiz. Use it when you are building a palette rather than applying one you already have. Chapter 12's section on color contrast covers color as a type contrast. Chapter 8 notes color as part of a brand package.

@@ -1,6 +1,6 @@
 ---
 name: create-commit
-description: "Draft and create Git commits from explicitly named files, staged changes, or the whole worktree. Follows the repository's COMMIT_GUIDELINES.md, otherwise Conventional Commits in English. In interactive sessions, shows the exact draft for approval before committing."
+description: "Use to draft or create Git commits, select their scope, confirm messages interactively, or push and open a PR as part of committing."
 allowed-tools: Bash(git status) Bash(git status *) Bash(git diff) Bash(git diff *) Bash(git log) Bash(git log *) Bash(git add *) Bash(git commit *)
 ---
 

@@ -29,7 +29,3 @@ Illustrative. Match the structure, not the wording.
 - If you squint, how many times does the eye stop? Which stops can merge?
 - Does any gap imply a relationship the content does not have?
 - Is anything placed in a corner or in the center only because that spot was empty?
-
-## Go deeper
-
-Chapter 2 includes a summary with the basic purpose, how to get proximity, and what to avoid, plus before-and-after layouts. Use that chapter when you are redesigning a dense flyer, menu, or form and need to see the spacing move on a real page. The review in Chapter 6, "Review of the Four Design Principles," restates proximity in a few pages.

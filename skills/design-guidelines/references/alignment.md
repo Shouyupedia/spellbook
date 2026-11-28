@@ -27,7 +27,3 @@ You may break an alignment after the rule is visible and the break is the point,
 - Does centered type serve the tone, or is it the default?
 - Do labels, fields, and actions share a column?
 - If an element breaks the alignment, is the break obvious and intentional?
-
-## Go deeper
-
-Chapter 3 compares flush-left, flush-right, centered, and justified text, and shows how to make a centered layout look intentional. Use it when a formal invitation, title slide, or poster needs to stay centered without looking soft. Chapter 6 restates the principle. Piece-specific alignment notes for letterhead, flyers, and résumés are in Chapter 8, "Extra Tips & Tricks."

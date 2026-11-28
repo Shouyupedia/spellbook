@@ -57,7 +57,3 @@ If the blocker is permission, budget, or an organization that treats usability a
 - What task, in the participant's words, will we watch?
 - Which problems will we fix before the next round, and which will we leave?
 - Are we early enough that the findings can change the design?
-
-## Go deeper
-
-Chapter 8 is the full account of why teams argue and why the average user is a myth. Chapter 9 has the comparison of traditional and do-it-yourself testing, recruiting, the sample session, and the debrief. Chapter 13 is for organizational adoption. The facilitator script is in Chapter 9 and in *Rocket Surgery Made Easy*.

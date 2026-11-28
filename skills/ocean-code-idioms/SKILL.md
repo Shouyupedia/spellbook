@@ -1,10 +1,6 @@
 ---
 name: ocean-code-idioms
-description: >-
-  MANDATORY when writing, reviewing, or refactoring Physical Oceanography and
-  scientific computing code in Python, MATLAB, or Fortran. Enforces flat
-  numerical functions, land-mask safety, staggered-grid alignment, metric
-  weighting, TEOS-10 conventions, and memory-layout performance.
+description: "Physical oceanography and scientific Python, MATLAB, or Fortran only. Required for writing, reviewing, or refactoring numerical code."
 ---
 
 # Physical Oceanography & Scientific Code Idioms

@@ -80,7 +80,3 @@ The entry screen is where every stakeholder wants a promotion. Protect the four 
 - Is the current location obvious if you are not already familiar with the site?
 - Can a newcomer answer the four entry questions at a glance?
 - Is the tagline specific to this product, and is it visually tied to the identifier?
-
-## Go deeper
-
-Chapter 6 is the long chapter on persistent navigation, page names, breadcrumbs, tabs, and the trunk test. Use it when you are designing a navigation system rather than checking one page. Chapter 7 covers the entry screen's competing jobs, the excuses for not stating the big picture, and how to write a tagline. Lower-level navigation and search options are in Chapter 6 and are too specific to summarize here.

@@ -35,7 +35,3 @@ Caroline Jarrett's *Forms that Work* is the book Krug points to for questions th
 - Are you counting clicks, or counting how much thought each click takes?
 - If a choice must be hard, is the help brief, next to the choice, and visible?
 - What did the layout give up to satisfy a constraint, and does the primary task still win?
-
-## Go deeper
-
-Chapter 3's convention section includes the argument for taking advantage of conventions and the clarity-over-consistency rule. Chapter 4 is the full case on mindless choices, including the information-scent idea from Peter Pirolli and Stuart Card. Chapter 10 is the chapter to open for a mobile tradeoff, affordances, and responsive layout, with the warning that specific interface fashions in that chapter have aged.

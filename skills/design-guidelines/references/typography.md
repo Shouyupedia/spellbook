@@ -60,7 +60,3 @@ Chapter 9 is the craft list. Apply it whenever the medium allows:
 - Is any long text set in capitals, script, or a decorative face?
 - Are quotes, dashes, and sentence spacing correct for the medium?
 - Does the first paragraph after a heading follow one spacing method?
-
-## Go deeper
-
-Chapter 9 has the character-level quizzes (apostrophes and dashes). Chapter 11 has the category quizzes. Chapter 12 ends with "Contrast or conflict" and a combining exercise. Use those chapters when you are choosing or pairing specific typefaces. Chapter 15, "Typefaces in this Book," is a specimen list, not a set of rules.

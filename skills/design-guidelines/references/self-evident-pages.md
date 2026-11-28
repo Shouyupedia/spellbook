@@ -29,7 +29,3 @@ People may not leave when a page is confusing. They may have no alternative, or 
 - Is every control obviously something you can activate?
 - If the screen cannot be self-evident, what single line of text makes it self-explanatory?
 - Which question marks are you asking the visitor to carry while they do their real task?
-
-## Go deeper
-
-Chapter 1 is the whole argument, including why "the competition is one click away" is not the main reason. Use it when a team wants a longer checklist of question marks. Krug's point is to learn to see the question marks, not to collect another checklist. How people actually look at the page is Chapter 2; see [scanning-and-satisficing.md](scanning-and-satisficing.md).

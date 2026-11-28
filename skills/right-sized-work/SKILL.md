@@ -1,6 +1,6 @@
 ---
 name: "right-sized-work"
-description: "Use on any agentic coding or knowledge-work task to keep output proportionate: no defensive bloat, test sprawl, stray files or scope creep, and honest reporting of blockers."
+description: "Use for coding and knowledge work to size scope, files, tests, verification, and reporting to the request."
 ---
 
 # Right-Sized Work

@@ -27,7 +27,3 @@ Check lightness, not only hue. Text that is a close value to its background fail
 - Does any contrast create a focus you did not intend?
 - Can the reader name the structure (title, section, body, action) without reading sentences?
 - Does body text separate cleanly from its background in lightness?
-
-## Go deeper
-
-Chapter 5's summary states the purpose, how to add contrast, and the failure mode of timid contrast, with page examples. Chapter 6 reviews all four principles together. Chapter 12, "Type Contrasts," is the detailed catalog (size, weight, structure, form, direction, color) when the weak spot is type rather than the whole layout.
