@@ -1,6 +1,7 @@
 ---
 description: 同一类任务但不写阶段，用来发现漏触发。
 tags: [task-orchestrator, positive]
+plugins: ["../../.."]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent, TaskStop]

@@ -178,7 +178,7 @@ claude plugin eval . --case explicit-phases --runs 1 --ablation none --no-publis
 claude plugin eval . --tag task-orchestrator --ablation none --no-publish
 ```
 
-- 第一条命令只跑一个正例的一个会话，用来确认技能确实被加载。它没有通过时，先看输出里有没有提示找不到插件，再决定是否跑第二条。
+- 第一条命令只跑一个正例的一个会话，用来确认技能确实被加载。输出里应有一行 `Plugin under test: <仓库目录名> (no version) at <仓库路径>`。出现 `Plugin under test: none resolved` 或 `will run WITHOUT this plugin` 时，这次运行没有加载技能，结果不能用，也不要跑第二条。
 - 第二条命令跑全部 8 条用例，每条 3 次，共 24 个会话。每个会话最多 10 轮、300 秒。
 - `--ablation none` 只跑加载技能的一组。不加时还会跑一组不加载技能的对照，会话数翻倍，而反例在对照组必然通过。
 - `--no-publish` 让报告只留在本地。登录了 claude.ai 订阅账号时，不加这个参数报告会发布为私有工件。
@@ -187,7 +187,8 @@ claude plugin eval . --tag task-orchestrator --ablation none --no-publish
 
 读取结果时注意：
 
-- 目标是路径时，CLI 找不到插件也会照常运行，这时反例全部通过、正例全部失败。所以先跑第一条命令。找不到插件时，在每条用例 `prompt.md` 的开头加一行 `plugins: ["../../.."]`。
+- 仓库根目录只有市场清单 `.claude-plugin/marketplace.json`，没有 `plugin.json`，CLI 的自动检测认不出它是插件。所以每条用例的 `prompt.md` 都写了 `plugins: ["../../.."]`，把仓库根目录指定为被测插件。新增用例时要带上这一行，否则会话在没有技能的情况下照常运行，反例全部通过、正例全部失败。
+- 这样加载的是一个以仓库目录名命名的插件，包含 `skills/` 下的全部技能，技能名带这个前缀，例如 `skills:task-orchestrator`。它不等同于从市场安装的三个插件：`skills/task-orchestrator/agents/` 里的专用子代理不会加载。
 - 子会话只继承环境变量里的认证和网关配置，读不到用户级设置。
 - 会话拿不到写文件和运行命令的工具，`fix-with-own-check` 要求的“跑一下”也做不了。会话可能以轮数上限或报错结束，这时看评分器的结果，不看任务是否完成。
 - 移除 `Agent` 是为了控制费用。它可能让模型觉得编排做不了而少调用技能，正例的调用率偏低时要考虑这一点。

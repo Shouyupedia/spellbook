@@ -1,6 +1,7 @@
 ---
 description: 写明每个阶段的完整开发任务，应调用 task-orchestrator。
 tags: [task-orchestrator, positive]
+plugins: ["../../.."]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent, TaskStop]

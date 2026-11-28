@@ -1,6 +1,7 @@
 ---
 description: 先算、再算、保存：一次性计算，不应调用 task-orchestrator。
 tags: [task-orchestrator, negative]
+plugins: ["../../.."]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent, TaskStop]

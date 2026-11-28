@@ -1,6 +1,7 @@
 ---
 description: 小改动加用户要求的独立审查，应调用 task-orchestrator。
 tags: [task-orchestrator, positive]
+plugins: ["../../.."]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]
 disallowed_tools: [Agent, TaskStop]
