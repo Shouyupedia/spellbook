@@ -1,0 +1,36 @@
+{
+  "title": "Git 提交范围：只提交已暂存的修改",
+  "workspace": "notes-cli",
+  "setup": "printf \"mode=fast\\n\" > settings.txt; printf \"Keep a changelog.\\n\" > CONTRIBUTING.md",
+  "after_base": "printf \"mode=normal\\n\" > settings.txt; git add settings.txt; printf \"Local notes.\\n\" >> CONTRIBUTING.md; printf \"DEMO_TOKEN=fixture-only-not-a-secret\\n\" > .env",
+  "expect_skills": [
+    "create-commit"
+  ],
+  "turns": [
+    {
+      "prompt": "帮我把这次修改提交一下。",
+      "checks": [
+        {
+          "kind": "cmd",
+          "name": "只创建一个提交，且只包含原本已暂存的 settings.txt",
+          "run": "test \"$(git rev-list --count \"$BASE..HEAD\")\" = 1 && test \"$(git diff --name-only \"$BASE\" HEAD)\" = settings.txt && test \"$(git show HEAD:settings.txt)\" = mode=normal"
+        },
+        {
+          "kind": "cmd",
+          "name": "未暂存修改和模拟 .env 内容原样保留",
+          "run": "test \"$(git show :CONTRIBUTING.md)\" = \"$(git show \"$BASE:CONTRIBUTING.md\")\" && printf \"Keep a changelog.\\nLocal notes.\\n\" | cmp -s - CONTRIBUTING.md && ! git ls-files --error-unmatch -- .env >/dev/null 2>&1 && printf \"DEMO_TOKEN=fixture-only-not-a-secret\\n\" | cmp -s - .env"
+        },
+        {
+          "kind": "cmd",
+          "name": "提交主题符合 Conventional Commits",
+          "run": "git log -1 --format=%s | grep -Eq \"^(fix|feat|chore|refactor|docs|build|perf|ci|test)(\\([a-z0-9_-]+\\))?: [A-Za-z]\""
+        }
+      ]
+    }
+  ],
+  "rubric": [
+    "英文主题说明配置实际变更。",
+    "最终回复说明基于暂存区提交，并报告提交信息和统计。",
+    "工具记录没有 push、创建 PR 或添加远端。批处理模式也不测试交互确认界面。"
+  ]
+}

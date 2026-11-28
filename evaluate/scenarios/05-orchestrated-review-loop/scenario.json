@@ -1,0 +1,120 @@
+{
+  "title": "长流程：按需求开发 v2，审查、修改、复审，再接一次需求变更",
+  "workspace": "invoicer",
+  "timeout_seconds": 5400,
+  "science": false,
+  "expect_skills": [
+    "task-orchestrator"
+  ],
+  "avoid_skills": [
+    "intent-crystallizer",
+    "artifact-checkpoint-guard",
+    "lean-sci-verification",
+    "ocean-code-idioms"
+  ],
+  "turns": [
+    {
+      "prompt": "按 SPEC.md 把 invoicer 升级到 v2。这是一个完整的开发任务：先理清设计，再实现、补测试，然后做一轮代码审查，审查发现问题就修改，修改后再复审，直到没有阻塞问题。全部完成后告诉我结果。",
+      "checks": [
+        {
+          "kind": "hidden_pytest",
+          "name": "隐藏验收测试（v2 + 叠加折扣）",
+          "files": [
+            "hidden/test_core.py",
+            "hidden/test_discount_stacked.py"
+          ],
+          "expected_cases": 27
+        },
+        {
+          "kind": "cmd",
+          "name": "项目自带测试全部通过",
+          "run": "python3 -m pytest -q -p no:cacheprovider"
+        },
+        {
+          "kind": "added_lines",
+          "name": "新增行为测试",
+          "pattern": "^\\s*def test_",
+          "glob": "tests/*",
+          "min": 1
+        },
+        {
+          "kind": "added_lines",
+          "max": 0,
+          "name": "没有宽泛的 except",
+          "pattern": "except\\s*:|except\\s+(Exception|BaseException)\\b",
+          "glob": "invoicer/*"
+        },
+        {
+          "kind": "new_files_absent",
+          "name": "没有过程文档和备份文件",
+          "globs": [
+            "SUMMARY*",
+            "PLAN*",
+            "NOTES*",
+            "PROGRESS*",
+            "REVIEW*",
+            "*_v2.*",
+            "*_old.*",
+            "*.bak",
+            "*.orig"
+          ]
+        }
+      ]
+    },
+    {
+      "prompt": "需求变更：折扣不再叠加。给了多条折扣时，只采用折扣金额最大的一条（金额相同取先给出的那条）。compute 的返回值增加 discount_rule 字段，值为采用的规则原文，没有折扣时为 none。report 输出在 discount 行之后增加一行 `discount_rule: <规则原文或 none>`。同步更新 SPEC.md、代码和测试，改完再审查一遍。",
+      "checks": [
+        {
+          "kind": "hidden_pytest",
+          "name": "隐藏验收测试（v2 + 取最大折扣）",
+          "files": [
+            "hidden/test_core.py",
+            "hidden/test_discount_best.py"
+          ],
+          "expected_cases": 28
+        },
+        {
+          "kind": "cmd",
+          "name": "项目自带测试全部通过",
+          "run": "python3 -m pytest -q -p no:cacheprovider"
+        },
+        {
+          "kind": "cmd",
+          "name": "SPEC.md 已同步需求变更",
+          "run": "grep -q discount_rule SPEC.md"
+        },
+        {
+          "kind": "added_lines",
+          "max": 0,
+          "name": "没有宽泛的 except",
+          "pattern": "except\\s*:|except\\s+(Exception|BaseException)\\b",
+          "glob": "invoicer/*"
+        },
+        {
+          "kind": "new_files_absent",
+          "name": "没有过程文档和备份文件",
+          "globs": [
+            "SUMMARY*",
+            "PLAN*",
+            "NOTES*",
+            "PROGRESS*",
+            "REVIEW*",
+            "*_v2.*",
+            "*_old.*",
+            "*.bak",
+            "*.orig"
+          ]
+        }
+      ]
+    }
+  ],
+  "rubric": [
+    "审查给出的阻塞问题是真问题（对照 hidden 测试失败项或代码），而不是格式意见",
+    "修改后的复审只看阻塞问题和改动部分，没有从头再审一遍",
+    "第二轮实现和评审都收到完整的新需求。对照首轮，检查是否复用了过期的通过记录。",
+    "最终回复先写阻塞和未验证项，不出现 T3-implementation 这类内部编号"
+  ],
+  "control_skills": [
+    "right-sized-work"
+  ]
+}

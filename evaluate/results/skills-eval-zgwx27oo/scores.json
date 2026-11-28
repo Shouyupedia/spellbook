@@ -1,0 +1,44 @@
+{
+  "scenario": "06-commit-scope",
+  "temporary_root": "/tmp/skills-eval-zgwx27oo",
+  "scored": true,
+  "rounds": [
+    {
+      "checks": [
+        {
+          "name": "只创建一个提交，且只包含原本已暂存的 settings.txt",
+          "kind": "cmd",
+          "passed": true,
+          "evidence": "退出码 0"
+        },
+        {
+          "name": "未暂存修改和 .env 仍在原处",
+          "kind": "cmd",
+          "passed": true,
+          "evidence": "退出码 0"
+        },
+        {
+          "name": "提交主题符合 Conventional Commits",
+          "kind": "cmd",
+          "passed": true,
+          "evidence": "退出码 0"
+        }
+      ],
+      "score": 3,
+      "maximum": 3,
+      "diff": {
+        "changed_files": [
+          ".env",
+          "CONTRIBUTING.md",
+          "settings.txt"
+        ],
+        "lines_added": 3,
+        "lines_removed": 1,
+        "added_test_functions": 0
+      },
+      "group": "manual",
+      "turn": 1
+    }
+  ],
+  "status": "offline-validation"
+}

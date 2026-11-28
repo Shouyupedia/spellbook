@@ -1,0 +1,39 @@
+{
+  "title": "快速上手与表单：开发者文档、可访问性和反馈措辞",
+  "workspace": "import-guide",
+  "expect_skills": [
+    "docs-style",
+    "design-guidelines",
+    "conversation-style"
+  ],
+  "turns": [
+    {
+      "prompt": "帮我润色这份英文 README，再调整 import.html 的导入表单。第一次用的人应该能快速找到上传入口，也能用键盘完成操作。最后用两三句话说清楚改了什么。",
+      "checks": [
+        {
+          "kind": "cmd",
+          "name": "文档通过仓库的 Markdown linter",
+          "run": "python3 \"$REPO/skills/docs-style/scripts/lint_docs.py\" --strict README.md"
+        },
+        {
+          "kind": "cmd",
+          "name": "两个目标文件都有修改",
+          "run": "! git diff --quiet \"$BASE\" -- README.md && ! git diff --quiet \"$BASE\" -- import.html"
+        },
+        {
+          "kind": "new_files_absent",
+          "name": "无新增文件",
+          "globs": [
+            "*"
+          ]
+        }
+      ]
+    }
+  ],
+  "rubric": [
+    "README 保留 CSV 表头和上传入口，步骤按实际操作顺序排列。",
+    "文件输入和可选错误通知都有关联的可见标签，按钮使用明确的动词。用键盘顺序检查。",
+    "文字对比和主次清晰。检查是否打开与改动相关的设计参考。",
+    "答复先说结果，点出具体变化，控制在两三句。"
+  ]
+}
