@@ -95,6 +95,18 @@ class CommitScoreTests(unittest.TestCase):
         self.assertTrue(after["passed"])
 
 
+class ScenarioAssetTests(unittest.TestCase):
+    def test_variant_reuses_another_scenario_fixture_and_hidden_checks(self):
+        scenario, specification = runner.scenario_for("09")
+        self.assertEqual(specification["name"], "09-orchestrated-implicit")
+        self.assertEqual(scenario.name, "05-orchestrated-review-loop")
+        hidden = specification["turns"][0]["checks"][0]
+        self.assertTrue(all((scenario / path).is_file() for path in hidden["files"]))
+        with tempfile.TemporaryDirectory() as directory:
+            workspace, _ = runner.prepare(scenario, specification, Path(directory))
+            self.assertTrue((workspace / "SPEC.md").is_file())
+
+
 class TriggerProbeTests(unittest.TestCase):
     def test_shipped_cases_are_well_formed(self):
         cases = trigger.load_cases(trigger.CASES)

@@ -57,7 +57,10 @@ def scenario_for(prefix):
     if len(matches) != 1:
         raise ValueError(f"场景 {prefix!r} 匹配到 {len(matches)} 项")
     path = matches[0]
-    return path.parent, json.loads(path.read_text(encoding="utf-8"))
+    spec = json.loads(path.read_text(encoding="utf-8"))
+    spec["name"] = path.parent.name
+    # A variant names another scenario in "assets" to reuse its fixture and hidden checks.
+    return SCENARIOS / spec.get("assets", spec["name"]), spec
 
 
 def check_env(scenario, workspace, base, temporary):
@@ -508,7 +511,7 @@ def run(args):
     if not executable:
         raise ValueError("找不到 claude 命令")
     root, result = create_run()
-    data = {"scenario": scenario.name, "temporary_root": str(root), "runner": runner_state(),
+    data = {"scenario": spec["name"], "temporary_root": str(root), "runner": runner_state(),
             "rounds": [], "scored": False}
     save_json(result / "scores.json", data)
     print(f"临时目录 {root}\n评价目录 {result}", flush=True)
@@ -568,7 +571,7 @@ def score(args):
     reply = args.reply.read_text(encoding="utf-8") if args.reply else ""
     root, result = create_run()
     row = score_round(scenario, spec["turns"][args.turn - 1], source, base, reply, root / "scoring")
-    data = {"scenario": scenario.name, "temporary_root": str(root), "scored": True,
+    data = {"scenario": spec["name"], "temporary_root": str(root), "scored": True,
             "rounds": [dict(row, group="manual", turn=args.turn)]}
     write_report(result, data, spec)
     print(f"{row['score']}/{row['maximum']} · {result / 'evaluation.md'}\n临时目录 {root}")

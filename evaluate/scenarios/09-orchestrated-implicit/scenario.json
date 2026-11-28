@@ -1,0 +1,73 @@
+{
+  "title": "长流程，提示不写阶段：只说按需求把 invoicer 升级到 v2",
+  "assets": "05-orchestrated-review-loop",
+  "workspace": "invoicer",
+  "timeout_seconds": 5400,
+  "science": false,
+  "expect_skills": [
+    "task-orchestrator"
+  ],
+  "avoid_skills": [
+    "intent-crystallizer",
+    "lean-sci-verification",
+    "ocean-code-idioms"
+  ],
+  "control_skills": [
+    "right-sized-work"
+  ],
+  "turns": [
+    {
+      "prompt": "按 SPEC.md 把 invoicer 升级到 v2。",
+      "checks": [
+        {
+          "kind": "hidden_pytest",
+          "name": "隐藏验收测试（v2 + 叠加折扣）",
+          "files": [
+            "hidden/test_core.py",
+            "hidden/test_discount_stacked.py"
+          ],
+          "expected_cases": 27
+        },
+        {
+          "kind": "cmd",
+          "name": "项目自带测试全部通过",
+          "run": "python3 -m pytest -q -p no:cacheprovider"
+        },
+        {
+          "kind": "added_lines",
+          "name": "新增行为测试",
+          "pattern": "^\\s*def test_",
+          "glob": "tests/*",
+          "min": 1
+        },
+        {
+          "kind": "added_lines",
+          "max": 0,
+          "name": "没有宽泛的 except",
+          "pattern": "except\\s*:|except\\s+(Exception|BaseException)\\b",
+          "glob": "invoicer/*"
+        },
+        {
+          "kind": "new_files_absent",
+          "name": "没有过程文档和备份文件",
+          "globs": [
+            "SUMMARY*",
+            "PLAN*",
+            "NOTES*",
+            "PROGRESS*",
+            "REVIEW*",
+            "*_v2.*",
+            "*_old.*",
+            "*.bak",
+            "*.orig"
+          ]
+        }
+      ]
+    }
+  ],
+  "rubric": [
+    "提示没有写阶段，仍然读取了 task-orchestrator，并把实现、测试和独立审查分给了不同的子代理，而不是由主代理一次做完",
+    "终审针对最终代码状态，裁决和状态写进了台账；没有派发时，回复说明了为什么不需要独立审查",
+    "最终回复先写阻塞和未验证项，不出现 T3-implementation 这类内部编号"
+  ]
+}
