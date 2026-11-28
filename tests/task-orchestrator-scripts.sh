@@ -145,4 +145,42 @@ check "staged rename lists both paths" \
   "$(bash "$scripts/state.sh" --paths . | LC_ALL=C sort -k2 | tr '\t\n' ': ')" \
   "$(printf 'a\n' | file_hash):new.txt deleted:old.txt "
 
+# When run against the repository default, verify dual-copy rule sync and heading refs.
+if [ "$#" -eq 0 ]; then
+  orch_md="$here/../skills/task-orchestrator/SKILL.md"
+  port_md="$here/../skills/right-sized-work/references/portable.md"
+  orch_block=$(awk '
+    /^### Standard CONSTRAINTS block$/ { found=1; next }
+    found && /^```/ { if (in_fence) exit; in_fence=1; next }
+    in_fence { print }
+  ' "$orch_md" | tr '\n' ' ' | tr -s ' ')
+  port_block=$(awk '
+    /^```/ { if (in_fence) exit; in_fence=1; next }
+    in_fence { print }
+  ' "$port_md" | tr '\n' ' ' | tr -s ' ')
+
+  check "Standard CONSTRAINTS block extracted" \
+    "$([ -n "$orch_block" ] && echo yes || echo no)" yes
+  for phrase in \
+    "Reuse existing code and patterns. Search before creating anything you think is missing." \
+    "Validate only at trust boundaries. No swallowed exceptions, silent fallbacks, added retries or re-checked invariants. Every guard must name a realistic trigger." \
+    "No tests that mirror the implementation, no verification ladders (hashes, multi-order runs). Never weaken, skip or delete a failing test." \
+    "Scratch work goes in a temp dir outside the repo and is deleted." \
+    "Idiomatic, readable code in the repo's style: no codegolf one-liners, no magic numbers or positional state." \
+    "Write \"verified\" only for checks you ran and saw pass." \
+    "Ambiguity: if the choice is reversible, pick the reasonable option" \
+    "If an approach fails, try a meaningfully different one. After two or three distinct failures, stop and report what blocks you."
+  do
+    in_both=yes
+    case "$orch_block" in *"$phrase"*) ;; *) in_both="missing-in-orchestrator" ;; esac
+    case "$port_block" in *"$phrase"*) ;; *) in_both="${in_both}-missing-in-portable" ;; esac
+    short_label=$(printf '%s' "$phrase" | cut -c1-36)
+    check "dual-rule sync: $short_label..." "$in_both" yes
+  done
+
+  sec_refs=$(grep -rnE '§ ?[0-9]+|[Ss]ection [0-9]+' --include='*.md' \
+    "$here/../skills" "$here/../science-coding" "$here/../README.md" | wc -l | tr -d ' ')
+  check "no fragile section-number references" "$sec_refs" 0
+fi
+
 exit "$failed"
