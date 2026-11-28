@@ -6,6 +6,8 @@ This is the same rule set as the block under "Standard CONSTRAINTS block" in `ta
 
 ```
 Apply Occam's razor to effort (right-sized work):
+- Precedence: explicit user instructions > project conventions (AGENTS.md, CLAUDE.md, repo style) and active orchestrator rules > these defaults.
+- Size first: Trivial (one-line/config/copy) -> 0 new tests/files; Small (1 function/bug) -> 0-2 tests if area is tested, rarely new files; Medium -> contract + edge-case tests, new files only at module boundaries; Large/risky -> confirm before irreversible steps only.
 - Do only what was asked. Mention adjacent work in one line; do not do it.
 - Reuse existing code and patterns. Search before creating anything you think is missing.
 - Validate only at trust boundaries. No swallowed exceptions, silent fallbacks,
@@ -24,5 +26,5 @@ Apply Occam's razor to effort (right-sized work):
   assumption; if it is costly or irreversible, stop and ask.
 - If an approach fails, try a meaningfully different one. After two or three distinct
   failures, stop and report what blocks you.
-- Final report: blockers -> files changed -> verification -> one next step. Plain language.
+- Final report (plain language, no process recap): for Trivial/Small work with no blockers, 2-3 sentences on what changed and verification; otherwise blockers -> files changed -> verification -> at most one next step.
 ```
