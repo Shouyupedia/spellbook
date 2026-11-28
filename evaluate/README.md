@@ -129,6 +129,39 @@ python3 evaluate/run.py score 05 WORKSPACE --base INITIAL_COMMIT --turn 2 --repl
 
 确认评分和评价已写完后，再清理临时目录。运行器只删除该运行编号对应的临时目录，保留评分和评价。具体命令见“评分和清理”。清理前会列出要删除的目录，并要求输入完整的运行编号。
 
+## 触发探测
+
+场景评测每次只跑一条提示，回答不了“这类请求有多大比例会读到某个技能”。`trigger.py` 把 `triggers.json` 里带标注的提示各跑若干次，只统计每个会话读取了哪些技能、有没有派发子代理。它不评价任务结果。
+
+```bash
+python3 evaluate/trigger.py --list
+python3 evaluate/trigger.py --case small-fix --runs 1
+python3 evaluate/trigger.py --runs 3
+```
+
+- 第一条命令只列出用例，不启动会话。第二条用一个会话确认流程。第三条跑全部用例，每条 3 次。
+- 每条用例借用 `scenario` 指定场景的初始工作区。会话条件与 `run.py` 的实验组相同，但总是提供全部九项技能。
+- `--case` 按用例编号筛选，支持通配符。`--model`、`--permission-mode` 和 `--timeout` 的含义与 `run.py` 相同，单个会话默认超时 900 秒。
+
+用例的标注字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `label` | 正例、反例或边界，只用于阅读。 |
+| `expect` | 应该读取的技能。 |
+| `avoid` | 不应读取的技能。 |
+| `dispatch` | `none` 表示不应派发子代理，`review` 表示只应派发 `REVIEW`，`any` 表示至少派发一次。 |
+| `stop_at_dispatch` | 为 `true` 时，观察到第一次派发约 15 秒后终止会话。只用于 `dispatch` 为 `any` 的用例。 |
+
+读取结果时注意：
+
+- 结果写在 `evaluate/results/skills-eval-<随机串>/`。`evaluation.md` 是汇总表，`scores.json` 是每个会话的明细。清理临时目录的方式与场景评测相同。
+- “派发后停止”的会话只能说明模型已进入派发，不能说明编排做完。这样做是为了不让每个正例都跑完整个流程。
+- 其余用例跑到结束，因为误读可能出现在会话中段。
+- 状态为超时、未完成或准备失败的会话不计入比率，汇总表末尾会逐条列出。
+- 每条 3 次只能看出明显的差异。比较两个提交时，用相同的 `--runs` 各跑一遍，并对照 `scores.json` 的 `runner.commit`。
+- 与场景评测一样，这里观察的是模型按会话指令里的目录选择技能，不覆盖客户端的原生技能发现和网关路由。
+
 ## 常见问题
 
 | 现象 | 处理 |

@@ -1,17 +1,44 @@
 """Offline regression checks for evaluation event inspection."""
 
+import contextlib
 import importlib.util
+import io
+import json
 from pathlib import Path
+import shutil
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 
-MODULE_SPEC = importlib.util.spec_from_file_location(
-    "evaluation_runner", Path(__file__).resolve().parents[1] / "evaluate/run.py"
-)
+EVALUATE = Path(__file__).resolve().parents[1] / "evaluate"
+MODULE_SPEC = importlib.util.spec_from_file_location("evaluation_runner", EVALUATE / "run.py")
 runner = importlib.util.module_from_spec(MODULE_SPEC)
 MODULE_SPEC.loader.exec_module(runner)
+sys.path.insert(0, str(EVALUATE))
+import trigger  # noqa: E402
+
+FAKE_CLI = """#!/usr/bin/env python3
+import json, sys, time
+prompt = sys.stdin.read()
+def emit(event):
+    print(json.dumps(event), flush=True)
+def call(identifier, name, inputs, answered=True):
+    emit({"type": "assistant", "message": {"content": [
+        {"type": "tool_use", "id": identifier, "name": name, "input": inputs}]}})
+    if answered:
+        emit({"type": "user", "message": {"content": [
+            {"type": "tool_result", "tool_use_id": identifier, "content": "ok"}]}})
+emit({"type": "system", "subtype": "init", "model": "fake-model", "skills": []})
+skill = "task-orchestrator" if "ORCHESTRATE" in prompt else "right-sized-work"
+call("read-1", "Read", {"file_path": "/x/skill-source/" + skill + "/SKILL.md"})
+if "ORCHESTRATE" in prompt:
+    call("agent-1", "Agent", {"prompt": "TASK_TYPE: PLANNING\\n"}, answered="WAIT" not in prompt)
+if "WAIT" in prompt:
+    time.sleep(60)
+emit({"type": "result", "result": "Finished", "is_error": False})
+"""
 
 
 class InspectSessionTests(unittest.TestCase):
@@ -66,6 +93,55 @@ class CommitScoreTests(unittest.TestCase):
             after = runner.run_check(check, scenario, workspace, env, "", {}, [], root, 2)
         self.assertFalse(before["passed"])
         self.assertTrue(after["passed"])
+
+
+class TriggerProbeTests(unittest.TestCase):
+    def test_shipped_cases_are_well_formed(self):
+        cases = trigger.load_cases(trigger.CASES)
+        self.assertTrue(any(trigger.TARGET in case["expect"] for case in cases))
+        self.assertTrue(any(trigger.TARGET in case["avoid"] for case in cases))
+
+    def test_probe_tabulates_reads_dispatches_and_deviations(self):
+        science = ["intent-crystallizer"]
+        cases = [
+            {"id": "positive", "label": "正例", "scenario": "01", "prompt": "ORCHESTRATE and WAIT",
+             "expect": [trigger.TARGET], "avoid": science, "dispatch": "any", "stop_at_dispatch": True},
+            {"id": "negative", "label": "反例", "scenario": "01", "prompt": "small fix",
+             "expect": ["right-sized-work"], "avoid": [trigger.TARGET], "dispatch": "none"},
+            {"id": "mislabelled", "label": "反例", "scenario": "01", "prompt": "ORCHESTRATE",
+             "expect": [], "avoid": [trigger.TARGET], "dispatch": "none"},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fake = root / "claude"
+            fake.write_text(FAKE_CLI, encoding="utf-8")
+            fake.chmod(0o755)
+            (root / "cases.json").write_text(json.dumps(cases, ensure_ascii=False), encoding="utf-8")
+            results = root / "results"
+            with patch.object(trigger.runner, "RESULTS", results), \
+                    patch.object(trigger.shutil, "which", return_value=str(fake)), \
+                    patch.object(trigger, "POLL_SECONDS", 0.05), \
+                    patch.object(trigger, "DISPATCH_GRACE_SECONDS", 0), \
+                    patch.object(sys, "argv", ["trigger.py", "--runs", "2", "--cases", str(root / "cases.json")]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                code = trigger.main()
+            (result,) = results.iterdir()
+            data = json.loads((result / "scores.json").read_text(encoding="utf-8"))
+            self.addCleanup(shutil.rmtree, data["temporary_root"], True)
+            report = (result / "evaluation.md").read_text(encoding="utf-8")
+        self.assertEqual(code, 0)
+        rows = {case["id"]: case["runs"] for case in data["cases"]}
+        self.assertEqual([row["status"] for row in rows["positive"]], ["派发后停止"] * 2)
+        self.assertEqual(rows["positive"][0]["dispatch"], {"PLANNING": 1})
+        self.assertEqual(rows["positive"][0]["deviations"], [])
+        self.assertEqual(rows["negative"][0]["reads"], ["right-sized-work"])
+        self.assertEqual(rows["negative"][0]["deviations"], [])
+        self.assertEqual(rows["mislabelled"][0]["deviations"],
+                         ["意外读取 task-orchestrator", "不应派发，实际派发 PLANNING 1"])
+        self.assertIn("| positive | 正例 | 2/2 | 2/2 | 2/2 | 0/2 | 2/2 | — |", report)
+        self.assertIn("| mislabelled | 反例 | 2/2 | 2/2 | 2/2 | 0/2 | 0/2 | — |", report)
+        self.assertIn("标注应读取 task-orchestrator 的有效会话中，实际读取 2/2。", report)
+        self.assertIn("标注不应读取 task-orchestrator 的有效会话中，实际读取 2/4。", report)
 
 
 if __name__ == "__main__":

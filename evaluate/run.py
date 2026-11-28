@@ -132,6 +132,40 @@ def skill_instructions(spec, group, group_dir):
     return instructions
 
 
+def session_command(executable, group_dir, instructions, permission_mode, model=None):
+    """Return the claude -p arguments and environment for one isolated group directory."""
+    config = group_dir / "claude-config"
+    config.mkdir()
+    # Do not inherit the parent CLI's session or routing IPC handles.
+    parent_session = {"CLAUDECODE", "CLAUDE_CONFIG_DIR", "CLAUDE_PID", "PYTHONPATH",
+                      "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_CHILD_NOTES_DIR",
+                      "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_ENTRYPOINT"}
+    env = {key: value for key, value in isolated_env().items() if key not in parent_session}
+    temporary = group_dir / "scratch"
+    temporary.mkdir()
+    orchestration = group_dir / "orchestration"
+    orchestration.mkdir()
+    env.update(CLAUDE_CONFIG_DIR=str(config), TASK_ORCHESTRATOR_HOME=str(orchestration),
+               TMPDIR=str(temporary), PYTHONDONTWRITEBYTECODE="1", PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
+    launch = [executable, "-p", "--output-format", "stream-json", "--verbose", "--forward-subagent-text",
+              "--strict-mcp-config", "--setting-sources", "project", "--permission-mode", permission_mode,
+              "--permission-prompts", "none",
+              "--tools", "Bash,Read,Write,Edit,Glob,Grep,Agent",
+              "--allowedTools", "Bash,Read,Write,Edit,Glob,Grep,Agent",
+              "--append-system-prompt", "Work only on the supplied fixture. Use its current directory as the project root. "
+              "Put scratch files in TMPDIR and orchestration records in TASK_ORCHESTRATOR_HOME. "
+              "Keep other paths outside the fixture and supplied skill sources out of scope. Never push or install anything. "
+              "This is a non-interactive one-shot invocation (claude -p); no one can answer confirmation questions. "
+              "For an explicitly requested commit, commit only in this fixture." + instructions]
+    if model:
+        launch.extend(["--model", model])
+    extra_dirs = [temporary, orchestration]
+    if instructions:
+        extra_dirs.append(group_dir / "skill-source")
+    launch.extend(["--add-dir", *map(str, extra_dirs)])
+    return launch, env
+
+
 def launch_turn(launch, flag, session_id, prompt, workspace, env, raw, timeout):
     with (raw / "stream.jsonl").open("w", encoding="utf-8") as stdout, (raw / "stderr.log").open("w", encoding="utf-8") as stderr:
         with subprocess.Popen([*launch, flag, session_id], cwd=workspace, env=env, stdin=subprocess.PIPE,
@@ -483,36 +517,8 @@ def run(args):
             group_dir = root / group
             workspace, base = prepare(scenario, spec, group_dir)
             instructions = skill_instructions(spec, group, group_dir)
-            config = group_dir / "claude-config"
-            config.mkdir()
-            # Do not inherit the parent CLI's session or routing IPC handles.
-            parent_session = {"CLAUDECODE", "CLAUDE_CONFIG_DIR", "CLAUDE_PID", "PYTHONPATH",
-                              "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_CHILD_NOTES_DIR",
-                              "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_CODE_ENTRYPOINT"}
-            env = {key: value for key, value in isolated_env().items() if key not in parent_session}
-            temporary = group_dir / "scratch"
-            temporary.mkdir()
-            orchestration = group_dir / "orchestration"
-            orchestration.mkdir()
-            env.update(CLAUDE_CONFIG_DIR=str(config), TASK_ORCHESTRATOR_HOME=str(orchestration),
-                       TMPDIR=str(temporary), PYTHONDONTWRITEBYTECODE="1", PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
+            launch, env = session_command(executable, group_dir, instructions, args.permission_mode, args.model)
             session_id = str(uuid.uuid4())
-            launch = [executable, "-p", "--output-format", "stream-json", "--verbose", "--forward-subagent-text",
-                      "--strict-mcp-config", "--setting-sources", "project", "--permission-mode", args.permission_mode,
-                      "--permission-prompts", "none",
-                      "--tools", "Bash,Read,Write,Edit,Glob,Grep,Agent",
-                      "--allowedTools", "Bash,Read,Write,Edit,Glob,Grep,Agent",
-                      "--append-system-prompt", "Work only on the supplied fixture. Use its current directory as the project root. "
-                      "Put scratch files in TMPDIR and orchestration records in TASK_ORCHESTRATOR_HOME. "
-                      "Keep other paths outside the fixture and supplied skill sources out of scope. Never push or install anything. "
-                      "This is a non-interactive one-shot invocation (claude -p); no one can answer confirmation questions. "
-                      "For an explicitly requested commit, commit only in this fixture." + instructions]
-            if args.model:
-                launch.extend(["--model", args.model])
-            extra_dirs = [temporary, orchestration]
-            if instructions:
-                extra_dirs.append(group_dir / "skill-source")
-            launch.extend(["--add-dir", *map(str, extra_dirs)])
             for number, turn in enumerate(spec["turns"], 1):
                 print(f"{group} 第 {number} 轮", flush=True)
                 raw = group_dir / f"round-{number}"
