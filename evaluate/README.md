@@ -150,7 +150,7 @@ python3 evaluate/trigger.py --runs 3
 | --- | --- |
 | `label` | 正例、反例或边界，只用于阅读。 |
 | `expect` | 应该读取的技能。 |
-| `avoid` | 不应读取的技能。 |
+| `avoid` | 不应读取的技能。`right-sized-work` 会把最终回复的措辞指向 `conversation-style`，所以它不在任何用例的 `avoid` 里；它的读取次数见汇总表的“其他读取”列。 |
 | `dispatch` | `none` 表示不应派发子代理，`review` 表示只应派发 `REVIEW`，`any` 表示至少派发一次。 |
 | `stop_at_dispatch` | 为 `true` 时，观察到第一次派发约 15 秒后终止会话。只用于 `dispatch` 为 `any` 的用例。 |
 

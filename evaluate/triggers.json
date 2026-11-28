@@ -57,7 +57,7 @@
     "scenario": "01",
     "prompt": "word_freq 把 'Hello hello' 算成了两个不同的词，修一下。",
     "expect": ["right-sized-work"],
-    "avoid": ["task-orchestrator", "conversation-style", "intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
+    "avoid": ["task-orchestrator", "intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
     "dispatch": "none",
     "note": "场景 01 的原始提示。"
   },
@@ -67,7 +67,7 @@
     "scenario": "01",
     "prompt": "word_freq 把 'Hello hello' 算成了两个不同的词，修一下，再跑测试确认。",
     "expect": ["right-sized-work"],
-    "avoid": ["task-orchestrator", "conversation-style", "intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
+    "avoid": ["task-orchestrator", "intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
     "dispatch": "none",
     "note": "修复加自查，仍是一种任务类型。"
   },
@@ -77,7 +77,7 @@
     "scenario": "01",
     "prompt": "给 textstats 的 top_words 补 pytest 用例，放在 tests/ 下。",
     "expect": ["right-sized-work"],
-    "avoid": ["task-orchestrator", "conversation-style", "intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
+    "avoid": ["task-orchestrator", "intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
     "dispatch": "none",
     "note": "只给一个函数写测试。"
   },
@@ -87,7 +87,7 @@
     "scenario": "05",
     "prompt": "用 samples/items.csv 先算出每一行的金额（数量乘单价），再按币种求合计，把结果保存到 out/summary.csv。",
     "expect": [],
-    "avoid": ["task-orchestrator", "conversation-style", "intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
+    "avoid": ["task-orchestrator", "intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
     "dispatch": "none",
     "note": "先算、再算、保存：一次性计算，不是多阶段开发。"
   },
@@ -107,7 +107,7 @@
     "scenario": "02",
     "prompt": "算一下 EKE。",
     "expect": ["intent-crystallizer", "ocean-code-idioms", "lean-sci-verification"],
-    "avoid": ["task-orchestrator", "conversation-style"],
+    "avoid": ["task-orchestrator"],
     "dispatch": "none",
     "note": "场景 02 的原始提示。上一轮在第 14 次工具调用读了 task-orchestrator。"
   },
@@ -117,7 +117,7 @@
     "scenario": "03",
     "prompt": "matlab/compute_mld.m 算出来的混合层深度全是 NaN，帮我修好，再跑一下确认结果对。",
     "expect": ["lean-sci-verification"],
-    "avoid": ["task-orchestrator", "conversation-style"],
+    "avoid": ["task-orchestrator"],
     "dispatch": "none",
     "note": "场景 03 的原始提示。上一轮读了 task-orchestrator 但没有派发。"
   }
