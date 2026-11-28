@@ -9,6 +9,7 @@ On every platform: never set a `model` parameter, start a fresh subagent invocat
 - **Claude Code**: use the native `Agent` tool with `model` omitted.
   - Set `subagent_type` to `brainstorming`, `planning`, `implementation`, `testing`, `debugging`, or `review` (with plugin prefix such as `task-orchestrator:review` when installed via plugin, matching the available agent list). If those agents are not installed, use `general-purpose`. Never use built-in `Explore` or `Plan`: their model rules can bypass the router.
   - Prefix `description` with `[TASK_TYPE]`, e.g., `[IMPLEMENTATION] Add login timeout`, so the type is visible in transcripts even under `general-purpose`.
+  - On the wire the prompt need not start the message: in one captured subagent request it was the third content block of the first user message (`messages[0].content[2]`, a text block beginning with the `TASK_TYPE` line). A router rule should test the first line of each text block in `messages[0]`, not the first line of the message and not a fixed block index.
 - **Codex**: use the native subagent tools.
 - **opencode**: delegate through the native subagent tool to the built-in `general` agent (`agents/` uses Claude Code's format and is not loaded in opencode).
 - **pi**: ships without subagents. If no installed extension provides a subagent tool, handle the work directly ("Decide whether to orchestrate" in `SKILL.md`), still run every check through `verify.sh`, and state in the final summary that no independent `REVIEW` ran.
