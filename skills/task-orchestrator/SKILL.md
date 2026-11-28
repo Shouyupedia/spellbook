@@ -152,10 +152,11 @@ Prompt requirements:
 - For `REVIEW`, pass requirements, the diff, `checks.tsv`, and log paths—never the implementer's report or reasoning.
 - Forbid commits, pushes, deletions, or migrations unless the user asked.
 - Size `BUDGET` to the task the same way `"Decide whether to orchestrate"` sizes the whole request.
+- Never send a worker to this skill: no instruction to read `SKILL.md` or "applicable skills", and no skill directory listed as readable. This skill's directory appears only inside the script paths in `CONTEXT`. If a task needs a domain skill, name that one file.
 
 ### Standard CONSTRAINTS block
 
-Paste this into every subagent prompt, unchanged. Workers cannot be assumed to load skills, so this block ensures these rules reach them. It is the same rule set as the portable version in `right-sized-work` (`references/portable.md`), worded with this skill's prompt fields plus the VERIFY rule. When you change a rule in one, change it in the other:
+Paste this into every subagent prompt, unchanged. Workers cannot be assumed to load skills, so this block ensures these rules reach them. It is the same rule set as the portable version in `right-sized-work` (`references/portable.md`), worded with this skill's prompt fields plus two rules that exist only here, VERIFY and the skill-file rule. When you change a shared rule in one, change it in the other:
 
 ```
 - Do only the OBJECTIVE. Put adjacent work in OUT_OF_SCOPE; do not do it.
@@ -171,6 +172,8 @@ Paste this into every subagent prompt, unchanged. Workers cannot be assumed to l
   numbers or positional state.
 - Run every build, test and lint through the VERIFY command in CONTEXT. A check run
   any other way leaves no record and does not count.
+- This prompt is complete. Do not open the task-orchestrator skill's SKILL.md or
+  references; from its directory, only run the scripts that CONTEXT names.
 - Write "verified" only for checks you ran and saw pass. Anything blocked, skipped,
   stubbed or unmet goes in BLOCKERS, not only in prose.
 - Ambiguity: if the choice is reversible, pick the reasonable option and list it in
