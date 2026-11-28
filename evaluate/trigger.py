@@ -14,7 +14,9 @@ import sys
 import time
 import uuid
 
-import run as runner
+# Importing run.py must not leave a bytecode cache in the repository under test.
+sys.dont_write_bytecode = True
+import run as runner  # noqa: E402
 
 
 CASES = runner.EVALUATE / "triggers.json"
