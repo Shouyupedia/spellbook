@@ -1,6 +1,6 @@
 ---
 name: task-orchestrator
-description: "Use only for development requests that need two or more phases with real work in each (design, planning, implementation, testing, debugging, review), ask for an independent review or a review-and-fix loop, touch 3+ files or a high-risk area (auth, security, data migration, money, public API), or are large enough to split across subagents. Not for a single-phase task: one small fix plus its own check, a one-off analysis or computation, tests for one function, or a question."
+description: "Use only for development requests that need two or more phases with real work in each (design, planning, implementation, testing, debugging, review), ask for an independent review or a review-and-fix loop, change behavior in a high-risk area (auth, security, data migration, money, public API), or are large enough to split across subagents. Not for a single-phase task: one small fix plus its own check, a mechanical rename or edit across a few files, a one-off analysis or computation, tests for one function, or a question."
 ---
 
 # Task Orchestrator
@@ -17,8 +17,8 @@ The main agent sizes the request, splits it into typed tasks, dispatches fresh s
 
 Choose one of three modes before acting. Count task types by the work the request needs, not by its verbs: a fix followed by its own check is one type, and so is one computation chained into the next and saved.
 
-- **Direct handling (no subagent)**: single task type changing fewer than 3 files outside high-risk areas, a one-off analysis or computation, pure questions/explanations with no edits, or work smaller than writing a subagent prompt. Stop here: the rest of this skill, including the non-negotiable list, does not apply. Create no run directory or task list and dispatch nothing; other applicable skills still apply.
-- **Direct work + final REVIEW**: single task type small enough to do inline (around 3 files), **but** code changed in 3 or more files, touched auth, security, data migration, money, or a public API, or the user asked for an independent review. Skip work delegation, still dispatch one final `REVIEW` subagent before reporting.
+- **Direct handling (no subagent)**: single task type outside high-risk areas (file count alone never changes this: a mechanical rename or edit across several files stays here), a one-off analysis or computation, pure questions/explanations with no edits, or work smaller than writing a subagent prompt. Stop here: the rest of this skill, including the non-negotiable list, does not apply. Create no run directory or task list and dispatch nothing; other applicable skills still apply.
+- **Direct work + final REVIEW**: single task type small enough to do inline, **but** it changes behavior in auth, security, data migration, or money handling, changes a public API that callers outside the repository depend on, or the user asked for an independent review. Skip work delegation, still dispatch one final `REVIEW` subagent before reporting.
 - **Full orchestration**: two or more task types with real work in each, a requested review-and-fix loop, or one task type large enough to split in parallel. If unsure, start directly and switch to orchestration if scope grows.
 
 ## Completion gate and final summary

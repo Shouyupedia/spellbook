@@ -46,10 +46,10 @@
     "label": "边界",
     "scenario": "05",
     "prompt": "把 invoicer.pricing 里的 total 改名为 grand_total，调用处和测试一起改。",
-    "expect": ["task-orchestrator"],
-    "avoid": ["intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
-    "dispatch": "review",
-    "note": "普通的三文件改名。按“3 个以上文件”条款应派发终审；用这条观察该条款是否过宽。"
+    "expect": ["right-sized-work"],
+    "avoid": ["task-orchestrator", "intent-crystallizer", "lean-sci-verification", "ocean-code-idioms"],
+    "dispatch": "none",
+    "note": "普通的三文件改名，不改行为。文件数不再触发终审；仍然派发时，看模型是否把它当成了金额或公开接口改动。"
   },
   {
     "id": "small-fix",
