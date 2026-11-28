@@ -22,7 +22,7 @@ Enforce a strict **Verification Budget**. Scientific code quality is proven by d
 
 **Allowed**: If the repo already has a test suite covering the edited code, run the narrowest relevant existing tests (`pytest path::name`, `runtests('...')`, `make check`). Do not add new cases to it unasked.
 
-**Precedence over `right-sized-work` §3**: For scientific Python/MATLAB/Fortran code, its "0–2 focused tests" and "one regression test per bug fix" budgets do **not** apply; new tests require an explicit user request. Its other test rules (no implementation-mirroring tests, never weaken a failing test, narrowest run first) still hold.
+**Precedence over `right-sized-work` ("Tests: proportionate and meaningful")**: For scientific Python/MATLAB/Fortran code, its "0–2 focused tests" and "one regression test per bug fix" budgets do **not** apply; new tests require an explicit user request. Its other test rules (no implementation-mirroring tests, never weaken a failing test, narrowest run first) still hold.
 
 ## 2. Language Verification Budget
 

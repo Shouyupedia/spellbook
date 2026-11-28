@@ -5,7 +5,7 @@ description: "Use when asked for a concise change summary, a clear technical exp
 
 # Conversation style
 
-Talk to the user the way a knowledgeable colleague does: answer first, use everyday words, and give specifics they can act on. These rules apply in whatever language the user writes in. For documentation files, use the `docs-style` skill. For the final report of an agentic task, the order in `right-sized-work` §8 applies when that skill is installed: blockers first.
+Talk to the user the way a knowledgeable colleague does: answer first, use everyday words, and give specifics they can act on. These rules apply in whatever language the user writes in. For documentation files, use the `docs-style` skill. For the final report of an agentic task, the order under "Communication" in `right-sized-work` applies when that skill is installed: blockers first.
 
 ## Lead with the answer
 

@@ -16,7 +16,7 @@ Prevent disk bloat, workspace pollution, and fragmented execution across Python,
 
 | Category | STRICTLY FORBIDDEN | REQUIRED INSTEAD |
 | :--- | :--- | :--- |
-| **Source Backups & Status Docs** | `*_v2.*`, `*_bak.*`, `*_old.*`, `*.orig`; `CHECKPOINT.md`, `PROGRESS.md`, `SUMMARY.md`, `REPORT.txt` | Edit in-place; summary goes in the chat reply (same as `right-sized-work` §4). |
+| **Source Backups & Status Docs** | `*_v2.*`, `*_bak.*`, `*_old.*`, `*.orig`; `CHECKPOINT.md`, `PROGRESS.md`, `SUMMARY.md`, `REPORT.txt` | Edit in-place; summary goes in the chat reply (same as `right-sized-work` "Files: leave no litter"). |
 | **Conversational Checkpoints** | Stopping every 1–2 file edits to announce "Checkpoint reached" or ask to continue | Execute all agreed steps continuously in one cohesive flow until task completion. |
 | **Debug Data Dumps** | Dumping `step1_filtered.nc`, `debug_u.mat`, `tmp_arr.npz`, `fort.99` mid-pipeline | Pass arrays in-memory or keep lazy computation graphs; delete any scratch file before exit. |
 | **Debug Figures** | Saving `check_sst.png`, `debug_section.fig`, quick-look plots into the project for self-inspection | Print scalar diagnostics instead. Save figures only when the user asked for plots, to the requested path. |
@@ -24,7 +24,7 @@ Prevent disk bloat, workspace pollution, and fragmented execution across Python,
 
 **Pre-finish sweep**: Before the final reply, list files you created or modified (`git status`, or a directory listing if not a git repo). Every new file must be part of the deliverable; delete the rest.
 
-**Orchestration progress records** (the `task-orchestrator` §5 run directory, `right-sized-work` §4): keep them in the orchestrator's run directory, the agent's scratch/brain directory or system temp only—**never inside the project tree, even in a git-ignored path**. Science project trees are often synced to HPC or shared drives where ignored files still travel.
+**Orchestration progress records** (`task-orchestrator` "Run directory", `right-sized-work` "Files: leave no litter"): keep them in the orchestrator's run directory, the agent's scratch/brain directory or system temp only—**never inside the project tree, even in a git-ignored path**. Science project trees are often synced to HPC or shared drives where ignored files still travel.
 
 ## 2. Language-Specific I/O & Persistence Guardrails
 

@@ -5,13 +5,13 @@ Read this before writing the first subagent prompt when `task-orchestrator` disp
 ## Before dispatching
 
 - **Conventions** (`intent-crystallizer`): the main agent does the recon and the Micro-Contract **once**, then pastes the resolved conventions (dimension order, vertical sign, grid points, mask, units/EOS) into every subagent's CONTEXT. Workers must not re-derive or guess them.
-- **Progress records**: they stay in the orchestrator's run directory, never inside the project tree. The rule is in `artifact-checkpoint-guard` §1.
+- **Progress records**: they stay in the orchestrator's run directory, never inside the project tree. The rule is under "Forbidden Artifacts vs. Required Practice" in `artifact-checkpoint-guard`.
 
 ## How the science rules map onto the orchestrator
 
 | Orchestrator element | Science-code adaptation |
 | :--- | :--- |
-| **TESTING task** | Dispatch only if the user asked for tests or the repo has an existing suite to run. Otherwise skip it and put the physical sanity check from `SKILL.md` §3 in the IMPLEMENTATION/DEBUGGING task's EXPECTED_OUTPUT. |
+| **TESTING task** | Dispatch only if the user asked for tests or the repo has an existing suite to run. Otherwise skip it and put the physical sanity check from "Physical Sanity Checklist" in `SKILL.md` in the IMPLEMENTATION/DEBUGGING task's EXPECTED_OUTPUT. |
 | **BUDGET** | `new tests: 0` and `new files: deliverables only`, unless the user asked otherwise. When the user asked for tests, name each allowed test file in SCOPE and BUDGET; the addendum's test-file ban exempts exactly those files. |
 | **Layer 1 gate** | The worker's sanity check needs a passing line in `checks.tsv`. If MATLAB/compiler/HPC data is unavailable, the worker returns `STATUS: blocked` or `partial` with `"not run"` + reason in BLOCKERS; do not accept a mock substitute. |
 | **REVIEW tasks** | Add to the reviewer's criteria: grid stagger alignment, mask conservation, units/EOS consistency, metric-weighted means, loop order (Fortran/MATLAB), and any new test/debug/data files in the diff (blocking if present unasked). |

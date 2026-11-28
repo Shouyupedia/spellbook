@@ -52,7 +52,7 @@ When proceeding on an initially vague prompt, state this compact block first (in
 
 ## Step 4: Scientific Scope Fence
 
-Generic anti-drift rules (no adjacent refactors, no unrequested flags/config, reuse before creating, report narrowed scope) are in `right-sized-work` §1. Science-specific additions:
+Generic anti-drift rules (no adjacent refactors, no unrequested flags/config, reuse before creating, report narrowed scope) are in `right-sized-work` ("Scope: do what was asked"). Science-specific additions:
 
 - **FORBIDDEN**: Changing function signatures, array dimension order, or output variable names/units shared across scripts or consumed by downstream plotting/analysis, unless the task requires it.
 - **FORBIDDEN**: Silently changing a physical definition while "fixing" code (reference density, averaging window, climatology period, sign convention of fluxes).

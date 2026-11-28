@@ -14,7 +14,7 @@ Write clear, flat, physically rigorous numerical code across Python, MATLAB, and
 ## 1. Architecture: Flat Numerical Style & Fail-Fast
 
 - **Pure Functions over Class Hierarchies**: Structure diagnostics as direct functions `(field, grid_metrics, params) -> result`. **FORBIDDEN**: Creating `Processor`, `Manager`, `Builder`, or `Factory` classes for data analysis, diagnostics, or plotting scripts.
-- **Fail-Fast Numerics** (general rule: `right-sized-work` §2): science-specific forms to avoid are `np.errstate(all='ignore')` / `warnings.filterwarnings('ignore')` around physics code, MATLAB `warning('off','all')`, and `np.nan_to_num` on results to "fix" bad values. Assert dimension order, units, and monotonic coordinates once at data load.
+- **Fail-Fast Numerics** (general rule: `right-sized-work` "Defensive code: validate at boundaries, trust inside"): science-specific forms to avoid are `np.errstate(all='ignore')` / `warnings.filterwarnings('ignore')` around physics code, MATLAB `warning('off','all')`, and `np.nan_to_num` on results to "fix" bad values. Assert dimension order, units, and monotonic coordinates once at data load.
 
 ## 2. Physical Oceanography Invariants
 
