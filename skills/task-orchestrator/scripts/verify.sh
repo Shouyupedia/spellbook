@@ -9,14 +9,17 @@
 #
 # Usage: verify.sh <run-dir> <task-id> [--force "reason"] -- <command...>
 #   --force   re-run even if it already passed; a reason is required and is logged.
-# Exit code: the command's exit code (0 when skipped), or 70 when the code state
-# cannot be fingerprinted (the command is not run).
+# Exit code: the command's exit code (0 when skipped), 70 when the code state
+# cannot be fingerprinted, or 73 when the log file cannot be created. In both of
+# those cases the command is not run.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 run="$1"; task="$2"; shift 2
 force=""
 if [ "${1:-}" = "--force" ]; then force="${2:-}"; shift 2
   [ -n "$force" ] || { echo "verify.sh: --force needs a reason" >&2; exit 64; }
+  # "--force -- <command>" would take the separator as the reason.
+  case "$force" in --*) echo "verify.sh: --force needs a reason before --" >&2; exit 64 ;; esac
 fi
 [ "${1:-}" = "--" ] && shift
 [ $# -gt 0 ] || { echo "verify.sh: no command given" >&2; exit 64; }
@@ -48,7 +51,11 @@ if [ -z "$force" ]; then
 fi
 
 n=$(( $(wc -l < "$ledger") + 1 ))
-log="$run/logs/$(printf '%04d' "$n")-${task}.log"
+# The task id becomes part of a file name, so keep only characters that are safe
+# there. $$ keeps two concurrent runs, which can read the same line count, apart.
+log_task=$(printf '%s' "$task" | tr -c 'A-Za-z0-9._-' '_')
+log="$run/logs/$(printf '%04d' "$n")-${log_task}-$$.log"
+# A pass without a log has no evidence behind it: stop before running the command.
 {
   echo "# task: $task"
   echo "# dir: $wd"
@@ -56,7 +63,10 @@ log="$run/logs/$(printf '%04d' "$n")-${task}.log"
   echo "# command: $cmd"
   [ -n "$force" ] && echo "# forced: $force"
   echo
-} > "$log"
+} > "$log" || {
+  echo "verify.sh: cannot write the log $log; the check was not run" >&2
+  exit 73
+}
 "$@" 2>&1 | tee -a "$log"
 code=${PIPESTATUS[0]}
 echo "# exit: $code" >> "$log"

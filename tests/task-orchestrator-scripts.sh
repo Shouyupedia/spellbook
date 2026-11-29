@@ -145,6 +145,65 @@ check "staged rename lists both paths" \
   "$(bash "$scripts/state.sh" --paths . | LC_ALL=C sort -k2 | tr '\t\n' ': ')" \
   "$(printf 'a\n' | file_hash):new.txt deleted:old.txt "
 
+# A textconv filter or an external diff driver cannot hide a real change.
+new_repo "$tmp/textconv"
+printf '*.nb diff=strip\n' > .gitattributes
+printf 'keep\nOUT:1\n' > a.nb
+git add .
+git commit -q -m init
+git config diff.strip.textconv 'grep -v ^OUT:'
+printf 'keep\nOUT:2\n' > a.nb
+before=$(bash "$scripts/state.sh" .)
+printf 'keep\nOUT:3\n' > a.nb
+after=$(bash "$scripts/state.sh" .)
+check "change hidden by a textconv filter changes the fingerprint" \
+  "$([ "$before" != "$after" ] && echo yes)" yes
+before=$(GIT_EXTERNAL_DIFF=true bash "$scripts/state.sh" .)
+printf 'keep\nOUT:4\n' > a.nb
+after=$(GIT_EXTERNAL_DIFF=true bash "$scripts/state.sh" .)
+check "change hidden by an external diff changes the fingerprint" \
+  "$([ "$before" != "$after" ] && echo yes)" yes
+
+# The executable bit of an untracked file is part of the state. Skipped where
+# chmod cannot clear the bit, as in Git Bash on Windows.
+printf '#!/bin/sh\n' > tool.sh
+chmod 644 tool.sh
+if [ ! -x tool.sh ]; then
+  before=$(bash "$scripts/state.sh" .)
+  chmod 755 tool.sh
+  after=$(bash "$scripts/state.sh" .)
+  check "chmod +x on an untracked file changes the fingerprint" \
+    "$([ "$before" != "$after" ] && echo yes)" yes
+fi
+
+# "--" is the separator, not a reason for --force.
+check "--force without a reason: exit 64" "$(verify n --force -- test 1 = 1)" 64
+
+# A task id with a slash still gets a log file, and the ledger keeps the id as given.
+check "task id with a slash: exit 0" "$(verify 'T9/impl' -- test 2 = 2)" 0
+check "task id with a slash: ledger keeps the id" \
+  "$(tail -n 1 "$run/checks.tsv" | cut -f2)" "T9/impl"
+check "task id with a slash: log exists" \
+  "$([ -f "$(tail -n 1 "$run/checks.tsv" | cut -f6)" ] && echo yes)" yes
+
+# Without a log file there is no evidence: the command is not run or recorded.
+good_run=$run
+run="$tmp/run-without-logs"
+mkdir "$run"
+: > "$run/checks.tsv"
+check "missing logs/: exit 73" "$(verify p -- touch "$tmp/ran-without-log")" 73
+check "missing logs/: command not run" \
+  "$([ -e "$tmp/ran-without-log" ] && echo ran || echo not-run)" not-run
+check "missing logs/: nothing recorded" "$(wc -l < "$run/checks.tsv" | tr -d ' ')" 0
+run=$good_run
+
+# init-run.sh stops on a missing repository, and resolves a relative home.
+TASK_ORCHESTRATOR_HOME="$tmp/runs" bash "$scripts/init-run.sh" "$tmp/no-such-repo" > /dev/null 2>&1
+check "init-run.sh: missing repository fails" "$([ "$?" -ne 0 ] && echo yes)" yes
+relative_run=$(TASK_ORCHESTRATOR_HOME=../runs-relative bash "$scripts/init-run.sh" .)
+check "init-run.sh: relative home prints an absolute path" \
+  "$(case "$relative_run" in /*) [ -d "$relative_run/logs" ] && echo yes ;; esac)" yes
+
 # When run against the repository default, verify dual-copy rule sync and heading refs.
 if [ "$#" -eq 0 ]; then
   orch_md="$here/../skills/task-orchestrator/SKILL.md"

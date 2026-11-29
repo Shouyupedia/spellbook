@@ -3,6 +3,8 @@
 # HEAD + staged and unstaged changes + untracked (non-ignored) files, always for
 # the whole work tree, whichever subdirectory it is given.
 # Same fingerprint = same code, so a check that passed on it need not run again.
+# Limit: an untracked nested git repository counts by its path only, so a change
+# inside it does not change the fingerprint.
 #
 # Usage: state.sh [--paths] [dir]
 #   --paths  print one line per path that differs from HEAD (staged, unstaged or
@@ -42,10 +44,14 @@ fi
 head=$(git rev-parse --short=12 HEAD 2>/dev/null || echo nohead)
 changes=$(
   {
-    git diff --binary
-    git diff --cached --binary
+    # --no-ext-diff --no-textconv: hash the real content. A textconv filter or an
+    # external diff driver can print the same text, or nothing, for a real change.
+    git diff --binary --no-ext-diff --no-textconv
+    git diff --cached --binary --no-ext-diff --no-textconv
     git ls-files --others --exclude-standard -z | while IFS= read -r -d '' f; do
       printf '%s\n' "$f"
+      # Git records no mode for an untracked file, so add its executable bit here.
+      [ -x "$f" ] && echo executable
       [ -f "$f" ] && hash_cmd < "$f"
     done
   } | hash_cmd | cut -c1-12

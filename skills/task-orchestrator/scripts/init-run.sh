@@ -3,8 +3,14 @@
 # Usage: init-run.sh [repo-dir]    Prints the absolute run directory path.
 set -eu
 repo="${1:-.}"
-name=$(basename "$(cd "$repo" && pwd)")
+# Resolve on a line of its own: inside basename "$(...)" a failed cd would go
+# unnoticed, and a missing repository must stop the script.
+repo=$(cd "$repo" && pwd)
+name=$(basename "$repo")
 base="${TASK_ORCHESTRATOR_HOME:-$HOME/.cache/task-orchestrator}"
+mkdir -p "$base"
+# A relative TASK_ORCHESTRATOR_HOME would print a path that only works from here.
+base=$(cd "$base" && pwd)
 run="$base/${name}-$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$run/tasks" "$run/logs" "$run/baselines"
 : > "$run/checks.tsv"
