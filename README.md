@@ -73,7 +73,7 @@ cp -r ~/myskills/skills/* ~/.agents/skills/
 
 - 只装一部分时，把 `skills/*` 换成要装的技能目录。
 - 只给某个项目用时，把目标换成该项目根目录下的 `.agents/skills/`。
-- 更新：`git -C ~/myskills pull`，然后重新执行 `cp` 那一行。
+- 更新：`git -C ~/myskills pull`，然后重新执行 `cp` 那一行。`cp` 不会删除仓库里已经移除的技能：以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `lean-sci-verification`。
 
 ### Codex
 
