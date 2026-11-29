@@ -37,7 +37,7 @@ When guidelines differ:
   1. Pick the matching template when its structure fits: [assets/task-procedure.md](assets/task-procedure.md) (how-to), [assets/concept-guide.md](assets/concept-guide.md) (concept), [assets/tutorial-quickstart.md](assets/tutorial-quickstart.md) (tutorial), [assets/api-reference.md](assets/api-reference.md) (API/CLI reference), or [assets/troubleshooting-guide.md](assets/troubleshooting-guide.md) (troubleshooting).
   2. Draft with the ten rules, reading the relevant topic reference before writing format-specific details.
   3. Run `scripts/lint_docs.py` (see "Linter" below), judge every finding in context, and read the finished doc once from the reader's perspective.
-- **Review or refactor an existing document**:
+- **Review or refactor an existing document** (when the user asked only for a review, report each finding with its location and suggested wording instead of editing the file):
   1. Run `scripts/lint_docs.py` to collect candidate edits.
   2. Turn multi-step paragraphs into numbered lists under task-oriented headings.
   3. Make the actor the subject, address the reader as "you", and move conditions ahead of actions.

@@ -12,7 +12,7 @@ Make sure that you have the following:
 
 ## [First phase in sentence case, for example: Configure your environment]
 
-To [goal of this phase]:
+To [goal of this phase], follow these steps:
 
 1. [Location or condition first], [action]:
    ```bash
@@ -26,7 +26,7 @@ To [goal of this phase]:
 
 ## [Main task in sentence case, for example: Create the resource]
 
-To [perform the main action]:
+To [perform the main action], follow these steps:
 
 1. In the [console or UI area], go to the **[Page name]** page.
 2. Click **[Button name]**.
@@ -40,7 +40,7 @@ To [perform the main action]:
 
 ## Verify the result
 
-To verify that the [resource] is working:
+To verify that the [resource] is working, follow these steps:
 
 1. Send a test request:
    ```bash

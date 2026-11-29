@@ -30,7 +30,7 @@ The database firewall blocks ingress traffic from your client's IP address.
 
 ### Resolution
 
-To allow your client's IP address:
+To allow your client's IP address, follow these steps:
 
 1. Find your public IP address:
    ```bash
@@ -54,7 +54,7 @@ The service account lacks the role that the operation requires.
 
 ### Resolution
 
-To grant the role:
+To grant the role, follow these steps:
 
 1. Find the service account email address in the error log.
 2. In the console, go to **IAM & Admin > IAM**.

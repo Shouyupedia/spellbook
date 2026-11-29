@@ -23,7 +23,7 @@ This reference covers headings, lists, procedures, tables, notices, numbers, dat
 Parallel imperative items:
 
 ```markdown
-To configure your local environment:
+To configure your local environment, follow these steps:
 
 1. Download and install the CLI binary.
 2. Export your API token to the `AUTH_TOKEN` environment variable.
@@ -45,7 +45,7 @@ The service supports the following protocols:
 A procedure gives the steps for one task.
 
 1. State prerequisites before the first step: permissions, tools, versions.
-2. Open with one sentence that names the goal: "To create a storage bucket:".
+2. Open with one complete sentence that names the goal: "To create a storage bucket, follow these steps:". A bare "To create a storage bucket:" leaves the sentence for the steps to finish.
 3. Give one action per step. Combine small sequential clicks in one step with a menu path: "Click **File > New > Document**."
 4. State the location or condition, then the action: "In the **Bucket name** field, enter a globally unique name."
 5. Put the result in the same paragraph as the action, after the action: "Click **Create**. The console opens the **Bucket details** page."
@@ -57,7 +57,7 @@ A procedure gives the steps for one task.
 ```markdown
 ### Create a storage bucket
 
-To create a bucket:
+To create a bucket, follow these steps:
 
 1. In the Google Cloud console, go to the **Buckets** page.
 2. Click **Create bucket**.

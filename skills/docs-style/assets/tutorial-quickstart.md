@@ -19,7 +19,7 @@ Make sure that you have the following:
 
 ## Set up the project
 
-To create a workspace and install dependencies:
+To create a workspace and install dependencies, follow these steps:
 
 1. Create a project directory and change into it:
    ```bash
@@ -63,7 +63,7 @@ app.listen(port, () => {
 });
 ```
 
-To run the service locally:
+To run the service locally, follow these steps:
 
 1. Start the server:
    ```bash
@@ -90,7 +90,7 @@ When the deployment completes, the CLI prints the service URL.
 
 ## Test the service
 
-To confirm that the deployed service responds:
+To confirm that the deployed service responds, follow these steps:
 
 1. Send a request to the health endpoint:
    ```bash
@@ -107,7 +107,7 @@ To confirm that the deployed service responds:
 
 ## Clean up
 
-To stop incurring charges for the resources in this quickstart:
+To stop incurring charges for the resources in this quickstart, follow these steps:
 
 1. Delete the service:
    ```bash

@@ -28,7 +28,7 @@ The words `once`, `since`, and `while` each carry a time-related meaning as well
 
 ## Spelling and word forms
 
-| Verb (two words) | Noun or adjective (one word) |
+| Verb (two words) | Noun or adjective |
 | :--- | :--- |
 | set up | setup |
 | back up | backup |
