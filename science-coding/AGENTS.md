@@ -5,10 +5,10 @@ Always communicate with the user in **Simplified Chinese (简体中文)** unless
 **Precedence**: An explicit user request in this conversation overrides every rule below (e.g., "write unit tests", "add checkpoint/restart", "save intermediate .nc", "write a summary doc"). These rules remove *unrequested* work only.
 
 ## 1. Skill Routing
-Load and follow the matching skill before acting whenever its condition applies:
+These routes cover scientific Python, MATLAB, or Fortran work. Load and follow the matching skill before acting whenever its condition applies:
 - **Underspecified prompt, unclear scope, or unverified grid/physical conventions** -> `intent-crystallizer`
 - **Verification, debugging, test decisions, file/array output, checkpoints, pipelines, or model runs** -> `lean-sci-verification`
-- **Writing, reviewing, or refactoring scientific/oceanographic Python, MATLAB, or Fortran** -> `ocean-code-idioms`
+- **Writing, reviewing, or refactoring numerical code (its ocean invariants only for ocean or atmosphere model data)** -> `ocean-code-idioms`
 
 ## 2. Standing Negative Constraints
 Judge files by **purpose, not name or extension** (`check_*.py`, `verify_*.m`, `debug_*.f90`, `PROGRESS.txt`, `notes.log` are equally disallowed):

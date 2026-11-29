@@ -25,7 +25,7 @@ Size the task first (`right-sized-work` Step 0 when installed):
 
 | Situation After Recon | Action |
 | :--- | :--- |
-| Trivial or unambiguous (one-line fix, rename, clearly specified edit) | Execute directly without a Micro-Contract. |
+| Trivial, or the request itself was already unambiguous (one-line fix, rename, clearly specified edit) | Execute directly without a Micro-Contract. |
 | Prompt was brief, but target files and conventions are clear from the codebase | Print a <=8-line Micro-Contract, then execute end-to-end in the same turn without waiting for approval. |
 | Minor convention missing and a standard oceanographic default is safe | State the default in the Micro-Contract and execute immediately. |
 | >=2 mutually exclusive physical definitions remain unresolved (e.g., EOS-80 vs TEOS-10, reference density, or eddy = deviation from which mean for EKE) or a destructive file/API choice exists | Ask at most 3 numbered multiple-choice questions (recommended option first) and wait before editing code. |

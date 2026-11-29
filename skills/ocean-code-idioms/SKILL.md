@@ -1,6 +1,6 @@
 ---
 name: ocean-code-idioms
-description: "Physical oceanography and scientific Python, MATLAB, or Fortran only. Required for writing, reviewing, or refactoring numerical code."
+description: "Scientific Python, MATLAB, or Fortran only. Required for writing, reviewing, or refactoring numerical code. Its physical oceanography invariants apply only to ocean or atmosphere model data."
 ---
 
 # Physical Oceanography & Scientific Code Idioms
@@ -14,6 +14,8 @@ Write clear, flat, physically rigorous numerical code across Python, MATLAB, and
 
 ## 2. Physical Oceanography Invariants
 
+Apply this part to ocean or atmosphere model data; the other two parts apply to any scientific numerical code.
+
 - **Land/bathymetry mask safety**:
   - Do not replace land `NaN`/`_FillValue` with `0` before spatial gradients (`d/dx`, `d/dy`, `d/dz`), curl, divergence, or spatial filtering of tracers/scalars (`T`, `S`, `rho`, `SSH`), which creates artificial coastal spikes.
   - **Exception**: Normal velocity = `0` on closed C-grid faces (no-normal-flow), or a model's own masked-as-zero convention, is physically valid when it matches the model boundary condition; state that choice in the Micro-Contract or report.
@@ -21,7 +23,7 @@ Write clear, flat, physically rigorous numerical code across Python, MATLAB, and
 - **Metric-weighted integrals & means**:
   - Weight horizontal averages by cell area `dA = dx * dy` (e.g., `dx = R * cos(lat) * dlon` on spherical grids) rather than unweighted `np.mean(field, axis=(-2, -1))`, and include vertical thickness `dz` in volume integrals.
 - **Staggered grids & vertical sign**:
-  - Interpolate staggered Arakawa B/C variables (`u`, `v`, `w`, `T/S/rho`, `psi`) onto a common grid point before multiplying or adding fields (eddy fluxes `u'T'`, EKE `0.5 * (u'^2 + v'^2)`, vorticity `dv/dx - du/dy`).
+  - Interpolate staggered Arakawa B/C variables (`u`, `v`, `w`, `T/S/rho`, `psi`) onto a common grid point before multiplying or adding fields (eddy fluxes `u'T'`, EKE `0.5 * (u'^2 + v'^2)`). Difference operators are the exception: compute divergence and vorticity `dv/dx - du/dy` with the grid's native stencil and metrics, then interpolate the result if another location is needed.
   - Track vertical sign (`z <= 0` upward vs `depth >= 0` downward) so vertical derivatives `drho/dz`, buoyancy frequency `N^2 = -(g / rho0) * drho/dz` (`z` upward), and vertical velocity signs are not inverted.
   - Guard equatorial singularities (`f = 2 * Omega * sin(lat) -> 0` near `lat = 0`) in geostrophic or Rossby calculations by masking `|lat| < lat_min` (or using an equatorial beta-plane when requested), and handle longitude wrap (`0..360` vs `-180..180`) before zonal differences or cropping.
 - **Thermodynamics, constants & calendars**:
