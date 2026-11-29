@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Regression cases for the task-orchestrator scripts: init-run.sh, state.sh, verify.sh
-# and prune-runs.sh.
+# and prune-runs.sh. Against the repository default it also checks that duplicated
+# rule text and agent bodies stay in sync.
 # Every case runs in a throwaway git repository under a temp directory.
 #
 # Usage: bash tests/task-orchestrator-scripts.sh [scripts-dir]
@@ -323,6 +324,26 @@ if [ "$#" -eq 0 ]; then
     short_label=$(printf '%s' "$phrase" | cut -c1-36)
     check "dual-rule sync: $short_label..." "$in_both" yes
   done
+
+  # The Claude Code and opencode agent files share the description and the body;
+  # only the other frontmatter fields differ. A --- line inside the body is body text.
+  agent_text() {
+    grep '^description:' "$1"
+    awk 'fences >= 2 { print } /^---$/ { fences++ }' "$1"
+  }
+  for claude_agent in "$here"/../skills/task-orchestrator/agents/*.md; do
+    name=$(basename "$claude_agent")
+    opencode_agent="$here/../skills/task-orchestrator/agents-opencode/$name"
+    if [ -f "$opencode_agent" ] && [ "$(agent_text "$claude_agent")" = "$(agent_text "$opencode_agent")" ]; then
+      same=yes
+    else
+      same=no
+    fi
+    check "agent description and body sync: $name" "$same" yes
+  done
+  check "agents-opencode/ has the same agents" \
+    "$(ls "$here/../skills/task-orchestrator/agents-opencode" | tr '\n' ' ')" \
+    "$(ls "$here/../skills/task-orchestrator/agents" | tr '\n' ' ')"
 
   sec_refs=$(grep -rnE '§ ?[0-9]+|[Ss]ection [0-9]+' --include='*.md' \
     "$here/../skills" "$here/../science-coding" "$here/../README.md" | wc -l | tr -d ' ')

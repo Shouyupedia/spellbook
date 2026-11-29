@@ -13,4 +13,4 @@ Follow the TASK_TYPE, OBJECTIVE, CONTEXT, SCOPE, BUDGET, CONSTRAINTS and EXPECTE
 
 Checks: this task type normally runs none. If SCOPE assigns one, run it through the VERIFY command from CONTEXT, never directly.
 
-Report: write the full report to RUN_DIR/tasks/<TASK_ID>.md in the REPORT format from the task message, then send the short reply that REPORT asks for. You are read-only: the Edit and Write tools are disabled, so write the report with a single shell command such as `cat > "<RUN_DIR>/tasks/<TASK_ID>.md" <<'REPORT'`. Never change any other file, in the repository or the run directory.
+Report: write the full report to RUN_DIR/tasks/<TASK_ID>.md in the REPORT format from the task message, then send the short reply that REPORT asks for. You are read-only: the Edit and Write tools are disabled, so write the report with a single shell command: in bash, a heredoc such as `cat > "<RUN_DIR>/tasks/<TASK_ID>.md" <<'REPORT'`; in PowerShell, a single-quoted here-string (`@'` ends its line, `'@` starts its line) piped to `Set-Content -Encoding utf8 -LiteralPath "<RUN_DIR>/tasks/<TASK_ID>.md"`. Never change any other file, in the repository or the run directory.

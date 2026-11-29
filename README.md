@@ -85,11 +85,25 @@ cp -r ~/myskills/skills/* ~/.agents/skills/
 
 ```json
 {
+  "$schema": "https://opencode.ai/config.json",
   "skills": ["~/myskills/skills"]
 }
 ```
 
-`task-orchestrator` 在 opencode 里把子任务委派给内置的 `general` 子代理。
+使用 `task-orchestrator` 时，另外安装 OpenCode V2 格式的 6 个子代理。它们放在单独的 `task-orchestrator/` 子目录里，代理名因此带上目录前缀，例如 `task-orchestrator/review`，不会和其他同名代理冲突：
+
+```bash
+mkdir -p ~/.config/opencode/agents/task-orchestrator
+cp ~/myskills/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/agents/task-orchestrator/
+```
+
+- 只给某个项目用时，把复制目标换成该项目根目录下的 `.opencode/agents/task-orchestrator/`。
+- 更新：重新执行 `cp` 那一行。
+- 复制后运行 `opencode reload`，几秒后用 `opencode debug agents` 确认列表里有这 6 个代理。`reload` 刚返回时列表可能还没更新。
+
+装好后，`task-orchestrator` 按任务类型选用 `task-orchestrator/brainstorming`、`task-orchestrator/planning`、`task-orchestrator/implementation`、`task-orchestrator/testing`、`task-orchestrator/debugging` 或 `task-orchestrator/review`；未安装时使用内置的 `general`。三个只读代理（`brainstorming`、`planning`、`review`）禁用 `edit` 权限，涵盖编辑、写入和补丁工具；仍保留 shell 来写任务报告，因此仓库未被修改还需由编排器的基线对比确认。所有代理都禁止继续派发子代理和直接向用户提问。
+
+代理定义和调用都不指定 `model`，未配置外部路由器时继承父会话的模型。配置了路由器时，仍将 `TASK_TYPE: <TYPE>` 放在每个任务 prompt 的首行，并在网关确认实际选中的模型。维护代理正文时，同步修改 `agents/` 和 `agents-opencode/`；`bash tests/task-orchestrator-scripts.sh` 会检查两份的 `description` 和正文一致。
 
 ### pi
 
@@ -104,6 +118,6 @@ pi install git:github.com/Shouyupedia/skills
 
 ## 运行要求
 
-- `task-orchestrator` 的脚本需要 `bash` 和 `git`。Windows 上用 Git Bash。
+- `task-orchestrator` 的脚本需要 `bash` 和 `git`。Windows 上用 Git Bash。shell 是 PowerShell 的工具（如 opencode）里，`bash` 可能指向 WSL，脚本会在 Linux 里运行；这时按 [references/platforms.md](skills/task-orchestrator/references/platforms.md) 用 Git Bash 的完整路径调用。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。

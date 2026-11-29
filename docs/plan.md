@@ -10,24 +10,26 @@
 
 2026-11-29 已新增 `skills/task-orchestrator/scripts/prune-runs.sh`，由用户手动运行，`init-run.sh` 不会自动调用。它默认只列出超过 30 天（`--days <n>` 可改）的运行目录，加 `--apply` 才删除；只处理名称符合 `init-run.sh` 格式、含 `checks.tsv` 且不是符号链接的目录，按目录自身的修改时间判断天数。`tests/task-orchestrator-scripts.sh` 已覆盖运行目录根不存在、为空或是普通文件，根目录和仓库名都带空格，相对路径的 `TASK_ORCHESTRATOR_HOME`，错误参数，以及各类不该删除的目录。符号链接一项在 `ln -s` 只会复制的环境（如默认设置的 Windows Git Bash）中跳过。Windows Git Bash 尚未实测。`SKILL.md` 的 `Run directory` 小节已加一句说明。
 
-## 3. opencode 格式的子代理定义
+## 3. opencode 格式的子代理定义（已完成）
 
-**现状**：`skills/task-orchestrator/agents/` 下的 6 个文件是 Claude Code 格式，opencode 不加载。`task-orchestrator` 在 opencode 里把所有任务委派给内置的 `general` 子代理，因此只读任务（BRAINSTORMING、PLANNING、REVIEW）没有工具层面的写入限制，只靠 prompt 约束。
+2026-11-29 已新增 `skills/task-orchestrator/agents-opencode/`，6 个文件按 OpenCode V2 格式写成（`description`、`mode: subagent`、`permissions`，不写 `model`），`description` 和正文与 `agents/` 一致。
 
-**什么时候做**：在 opencode 里真正跑编排的时候。本机没有安装 opencode，现在写了也无法测试。
+- 安装到 agents 目录下的 `task-orchestrator/` 子目录，代理名带前缀，例如 `task-orchestrator/review`，避免和用户已有的同名代理冲突，也不会被 `cp` 覆盖掉别的文件。
+- `brainstorming`、`planning`、`review` 禁用 `edit`，保留 `shell` 写报告；6 个代理都禁用 `question` 和 `subagent`。
+- 三个只读代理（两个目录都改了）写报告的示例同时给出 bash heredoc 和 PowerShell here-string，因为 opencode 在 Windows 上的 shell 是 PowerShell。
+- 根目录 `README.md` 的 opencode 小节加了复制命令。`references/platforms.md` 改为装了就按任务类型选用，否则用 `general`，并禁止使用内置的 `explore`：它的指令禁止写任何文件，包括任务报告。
+- `tests/task-orchestrator-scripts.sh` 新增检查：两个目录的文件名相同，`description` 行和 frontmatter 之后的正文逐字一致，正文里的 `---` 行也参与比较。
 
-**已查到的格式**（2026-11-27 查阅 opencode 文档，动手时要重新核对）：
+实测环境：Windows，opencode 命令行 v2.2.5，后台服务 v2.4.2。
 
-- 位置：全局 `~/.config/opencode/agents/<名称>.md`，项目 `.opencode/agents/<名称>.md`。文件名就是代理名。
-- frontmatter：`description`、`mode: subagent`，以及 `permissions` 规则列表，每条规则有 `action`、`resource`、`effect`。
-- 只读代理：对 `edit` 写一条 `effect: deny` 的规则。只读代理仍要用 shell 写自己的报告，所以不能禁用 `shell`。
-- 不写 `model` 字段，模型由路由器决定。
+- 放进项目的 `.opencode/agents/task-orchestrator/` 后，`opencode debug agents` 列出 `task-orchestrator/brainstorming` 等 6 个代理，权限规则按预期加载。`opencode reload` 刚返回时列表还是空的，5 秒后才出现。
+- 派发 `task-orchestrator/review` 能正常启动，它的工具列表里没有 `edit` 和 `write`，`shell` 仍在。
+- PowerShell 7.7 里用单引号 here-string 加 `Set-Content` 写报告可行；正文里以 `'@` 开头的行会提前结束 here-string，和 heredoc 遇到单独一行 `REPORT` 一样。
 
-**要做的事**：
+未验证：
 
-1. 新建 `skills/task-orchestrator/agents-opencode/`，放 6 个文件，正文与现有的 Claude Code 版本一致。
-2. 在根目录 `README.md` 的 opencode 小节加上把这 6 个文件复制到 `~/.config/opencode/agents/` 的命令。
-3. 把 `references/platforms.md` 的 opencode 一行改成：装了这些代理就按任务类型选用，否则用 `general`。
-4. 在 opencode 里实测：代理名是否如预期、只读代理是否真的无法编辑文件、路由器是否仍按 prompt 首行的 `TASK_TYPE` 选模型。
+- 只读代理能否通过 `shell` 写仓库文件。权限上允许，测试时代理按 prompt 拒绝执行，没有实际写入；仓库未被修改仍要靠编排器的基线对比确认。
+- 路由器是否按 prompt 首行的 `TASK_TYPE` 为这些代理选模型，需要在网关日志里确认。
+- 全局目录 `~/.config/opencode/agents/task-orchestrator/` 未实测。测试用的项目目录已删除。
 
-**风险**：6 个代理文件会有两份正文，改一份时要同步另一份。
+同日还处理了一个原有问题：这台机器的 PowerShell 里，`bash` 指向 WSL 的 `C:\WINDOWS\system32\bash.exe`。实测用它调用脚本时，Windows 绝对路径里的反斜杠被吃掉，`state.sh` 退出码为 1；用相对路径能跑，但运行目录建在 WSL 的 home 下，同一工作区的指纹也和 Git Bash 算出的不同，门禁的 `STATE` 比对和 `SKIPPED` 复用都会失效。`references/platforms.md` 新增 Windows PowerShell 一条：用 Git Bash 的完整路径调用三个脚本，运行目录写成 `C:/Users/...`，基线在 Git Bash 里重定向。实测这样做时，`verify.sh` 第二次运行返回 `SKIPPED`，`checks.tsv` 里的日志路径是 `C:/Users/...`，`C:\`、`C:/`、`/c/` 三种写法得到同一指纹；基线在 PowerShell 7.7 里用 `>` 重定向时字节不变，在 Windows PowerShell 5.1 里会变成带 BOM 的 UTF-16，所以统一在 Git Bash 里重定向。另外派发了一个 `task-orchestrator/review` 子代理，prompt 里的 `VERIFY` 和 `STATE` 按这种写法给出：它通过 `VERIFY` 跑了一项检查，`checks.tsv` 记下 exit 0；报告按正文的说明用 PowerShell here-string 加 `Set-Content` 写成，没有 BOM；它报告的 `STATE` 与之后主代理算出的一致，和基线相比仓库里没有它改动的文件。没有跑过完整的多阶段编排。
