@@ -6,15 +6,17 @@ allowed-tools: Bash(git status) Bash(git status *) Bash(git diff) Bash(git diff 
 
 # Create Commit
 
+When the user asks only for a draft message or a scope recommendation, inspect the existing changes, return the requested text, and stop before staging anything. Use the workflow below when the user asks to create commits.
+
 ## Select the files
 
 Use the first rule that applies:
 
 1. The user named files: commit only those. When committing, first stage the named files that are untracked with `git add -- <new files>`, because `git commit --only` accepts only paths Git already knows. Then run `git commit --only -- <files>` with every named file, so other staged changes stay out.
 2. The staging area has changes: commit only what is staged.
-3. Otherwise: stage the whole worktree, after checking both untracked paths in `git status --short` and added lines in `git diff` for secrets (`.env`, private keys, credential or token files, API keys or tokens). If none appear, run `git add -A`; otherwise leave out any file with a secret, stage the rest by path, and name the skipped files in the report.
+3. Otherwise: stage the whole worktree, after checking it for secrets (`.env`, private keys, credential or token files, API keys or tokens). Check the added lines in `git diff` and every untracked path in `git status --short -uall`; plain `--short` shows a new directory as one line and hides the files inside it. `git diff` leaves out the contents of untracked files, so read any untracked file that could hold a secret before staging. If none appear, run `git add -A`; otherwise leave out any file with a secret, stage the rest by path, and name the skipped files in the report. Before committing, scan the added lines in `git diff --cached`, which now include the new files. If a secret shows up there, do not commit: unstage that file first, or stop and report it.
 
-If a named file doesn't exist or has no changes, or there is nothing to commit at all, stop and report what `git status` shows.
+A named file that is tracked and was deleted counts as a change: commit the deletion. If a named path is neither on disk nor known to Git, or has no changes, or there is nothing to commit at all, stop and report what `git status` shows.
 
 ## Write the message
 
@@ -56,7 +58,7 @@ Ask through the agent's structured question tool so the user can answer by picki
 
 ### Branch for a PR
 
-If the user chose a PR option and HEAD is on a branch, ask whether to push under its name; offer new names when there is a reason, such as the branch being the default branch. On a detached HEAD, offer several names to pick from. Branch names describe the change and start with its Conventional Commits type (`feat/`, `fix/`); the agent's or model's name stays out of them. Then push and open the PR with `gh pr create`, adding `--draft` for a draft. The PR description says what changed, why, and how to verify it, as three short paragraphs or lists.
+If the user chose a PR option and HEAD is on a branch, ask whether to push under its name; offer new names when there is a reason, such as the branch being the default branch. On a detached HEAD, offer several names to pick from. Settle the branch before committing: when the PR goes out under a new name, create that branch with `git switch -c <name>` first, so the commit does not land on the current branch. Branch names describe the change and start with its Conventional Commits type (`feat/`, `fix/`); the agent's or model's name stays out of them. Then push and open the PR with `gh pr create`, adding `--draft` for a draft. The PR description says what changed, why, and how to verify it, as three short paragraphs or lists.
 
 ## Report
 

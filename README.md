@@ -9,7 +9,7 @@
 | [task-orchestrator](skills/task-orchestrator/SKILL.md) | 多步开发任务按类型拆分，分派给子代理，带检查台账和独立评审 | `task-orchestrator` |
 | [right-sized-work](skills/right-sized-work/SKILL.md) | 控制产出规模：不过度防御、不滥建测试和文件，如实报告阻塞 | `general-skills` |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 | `general-skills` |
-| [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交和 PR | `general-skills` |
+| [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR | `general-skills` |
 | [design-guidelines](skills/design-guidelines/SKILL.md) | 页面、界面和版面的设计与可用性评审 | `general-skills` |
 | [docs-style](skills/docs-style/SKILL.md) | 按 Google 开发者文档风格写作、评审和检查文档 | `general-skills` |
 | [intent-crystallizer](skills/intent-crystallizer/SKILL.md) | 科学代码：动笔前探查约定，给出微契约 | `science-coding` |
