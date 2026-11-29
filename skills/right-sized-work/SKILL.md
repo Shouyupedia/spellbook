@@ -50,7 +50,7 @@ If you find yourself spending more effort on scaffolding, verification or report
 ## 3. Tests: proportionate and meaningful
 
 - Follow the repo's existing test practice. If the project has no tests and none were requested, don't scaffold a test framework; verify by running the code instead.
-- Bug fix → one regression test that fails before the fix and passes after (if the area is tested).
+- Bug fix, `Small` or larger → one regression test that fails before the fix and passes after (if the area is tested).
 - New behavior → test the contract: the main path plus the edge cases that could really break.
 - Don't write tests that mirror the implementation, test the language or framework, test your own mocks, assert constants, or snapshot everything.
 - No verification ladders (hashes, forward/reverse/random ordering, smoke + integration + e2e) for small changes unless asked.
