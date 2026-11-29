@@ -12,13 +12,13 @@ On every platform: never set a `model` parameter, start a fresh subagent invocat
   - On the wire the prompt need not start the message: in one captured subagent request it was the third content block of the first user message (`messages[0].content[2]`, a text block beginning with the `TASK_TYPE` line). A router rule should test the first line of each text block in `messages[0]`, not the first line of the message and not a fixed block index.
 - **Codex**: use the native subagent tools.
 - **opencode**: delegate through the native subagent tool to the built-in `general` agent (`agents/` uses Claude Code's format and is not loaded in opencode).
-- **pi**: ships without subagents. If no installed extension provides a subagent tool, handle the work directly ("Decide whether to orchestrate" in `SKILL.md`), still run every check through `verify.sh`, and state in the final summary that no independent `REVIEW` ran.
+- **pi**: ships without subagents. If no installed extension provides a subagent tool, handle the work directly ("Decide whether to orchestrate" in `SKILL.md`). Still create the run directory with `init-run.sh` and run every check through `verify.sh`, which needs that directory, and state in the final summary that no independent `REVIEW` ran.
 
 ## Mixed-model and mixed-vendor workers
 
 An external router may send a task to a model from another vendor running in a harness it was not tuned for. Such workers can perform below their usual level, cannot be assumed to load this conversation's skills or read `AGENTS.md`, and outside Claude Code do not load `agents/*.md`. Therefore:
 
-- Put every required rule into the prompt itself: the block from "Standard CONSTRAINTS block", the `VERIFY` command, and the `REPORT` fields from "Prompt format" in `SKILL.md`.
+- Put every required rule into the prompt itself: the block from "Standard CONSTRAINTS block", the `VERIFY` and `STATE` commands, and the `REPORT` fields from "Prompt format" in `SKILL.md`.
 - Keep each `OBJECTIVE` small and checkable by a concrete command (a named test, build, or script with stated expected output). Split large `IMPLEMENTATION` work instead of relying on worker-side planning.
 - If requirements change after dispatch, do not send a mid-task correction: stop the task and re-dispatch with the complete updated spec, naming the changed rule in `EXPECTED_OUTPUT` so the gate verifies it.
 - For UI and front-end tasks, the gate or `REVIEW` must run or render the result, not only inspect the diff.

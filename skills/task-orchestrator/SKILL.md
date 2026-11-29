@@ -92,14 +92,14 @@ bash <skill-dir>/scripts/init-run.sh <repo-root>     # prints RUN_DIR
 | `checks.tsv` & `logs/` | `verify.sh` | Ledger (`time`, `task`, `state`, `exit`, `key`, `log`, `command`) and full command logs |
 | `baselines/<task-id>.txt` | main agent | Pre-dispatch `state.sh --paths` snapshot for scope diffing in `"Layer 1: Gate check"` |
 
-Before dispatching any file-writing task in Git, record `bash <skill-dir>/scripts/state.sh --paths <repo-root> > <RUN_DIR>/baselines/<task-id>.txt`. Re-read `progress.md` after conversation compaction.
+Before dispatching any task in Git, read-only ones included, record `bash <skill-dir>/scripts/state.sh --paths <repo-root> > <RUN_DIR>/baselines/<task-id>.txt`. The gate diffs against it, which for a read-only task confirms that nothing changed, and a re-review uses the earlier review's baseline to find what changed since. Re-read `progress.md` after conversation compaction.
 
 ### Code state and the check ledger
 
 - `scripts/state.sh <dir>` prints the whole-worktree fingerprint (`HEAD` + staged, unstaged, and non-ignored untracked files); `scripts/state.sh --paths <dir>` lists changed paths with content hashes.
 - Run every build, test, or lint via:
   `bash <skill-dir>/scripts/verify.sh <RUN_DIR> <task-id> [--force "<reason>"] -- <command>`
-- `verify.sh` prints self-explanatory status lines: `SKIPPED` when the latest run of that exact command in that directory already passed on the current state; `UNSTABLE` (`unstable-<start>-to-<end>`, never passes the gate—re-run once files settle, or report perpetually self-modifying checks in `BLOCKERS`); or `nogit-*` outside Git (where the gate checks exit codes and listed files directly). Use `--force "<reason>"` only with a concrete reason to distrust an earlier pass.
+- `verify.sh` prints self-explanatory status lines: `SKIPPED` when the latest run of that exact command in that directory already passed on the current state; `UNSTABLE` (`unstable-<start>-to-<end>`, never passes the gate—re-run once files settle, or report perpetually self-modifying checks in `BLOCKERS`); or `nogit-*` outside Git. There every fingerprint is new and `--paths` fails, so the gate and the final `REVIEW` skip the `STATE` comparisons and the baseline diff, and check exit codes and the files listed in `CHANGES` directly. Use `--force "<reason>"` only with a concrete reason to distrust an earlier pass.
 
 ### Prompt format
 
@@ -114,6 +114,7 @@ One specific, checkable goal for this invocation.
 CONTEXT:
 - TASK_ID: <task-id>   RUN_DIR: <absolute path>
 - VERIFY: bash <skill-dir>/scripts/verify.sh <RUN_DIR> <task-id> -- <command>
+- STATE: bash <skill-dir>/scripts/state.sh <repo-root>
 - Repository root and the relevant absolute file paths
 - Decisions already made, and the requirements or acceptance criteria
 - Earlier results: paths to their files in RUN_DIR/tasks/, or a short quote inside a <prior_results> block
@@ -136,7 +137,7 @@ The deliverables and how completion is judged.
 REPORT:
 Write the full report to RUN_DIR/tasks/<task-id>.md:
 STATUS: done | partial | blocked
-STATE: output of state.sh when finished
+STATE: output of the STATE command in CONTEXT when finished
 BLOCKERS: missing files, unavailable tools, checks not run, stubs/mocks/hard-coded values left in place, requirements not met ("none" if none)
 CHANGES: files changed, with a one-line summary each
 CHECKS: each check run or skipped, with its checks.tsv result and log path
@@ -230,7 +231,7 @@ Skip **only** when (and record the reason in `progress.md` and the final summary
 
 Once final `REVIEW` returns `APPROVE` and `state.sh` still matches its reviewed `STATE`, run nothing else; cite `checks.tsv` in the summary.
 
-**Verdicts:** Reviewers return `APPROVE` or `REQUEST_CHANGES` with `STATE`, marking findings `blocking` or `non-blocking`. Route `blocking` defects to `IMPLEMENTATION` (or `DEBUGGING` if root cause is unclear); list `non-blocking` items in the final summary without fixing by default. Re-reviews receive the prior review path and the diff since its reviewed `STATE`, checking only prior blocking items and changed hunks.
+**Verdicts:** Reviewers return `APPROVE` or `REQUEST_CHANGES` with `STATE`, marking findings `blocking` or `non-blocking`. When fixing is part of the request, route `blocking` defects to `IMPLEMENTATION` (or `DEBUGGING` if root cause is unclear); for a review-only request, report them instead. List `non-blocking` items in the final summary without fixing by default. Re-reviews receive the prior review path and the paths changed since that review (diff `state.sh --paths` against the prior review's `baselines/<task-id>.txt`), checking only prior blocking items and the hunks in those paths.
 
 ## Result handling
 
