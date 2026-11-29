@@ -113,11 +113,12 @@ To stop incurring charges for the resources in this quickstart:
    ```bash
    gcloud run services delete my-api --region us-central1 --quiet
    ```
-2. Delete the container images that the source deploy created:
+2. Delete the container image that the source deploy built for this service:
    ```bash
-   gcloud artifacts repositories delete cloud-run-source-deploy \
-     --location us-central1 --quiet
+   gcloud artifacts docker images delete \
+     us-central1-docker.pkg.dev/PROJECT_ID/cloud-run-source-deploy/my-api --quiet
    ```
+   Replace *`PROJECT_ID`* with your project ID. The `cloud-run-source-deploy` repository also stores the images of other services deployed from source in this region, so delete this image and keep the repository.
 
 ## What's next
 
