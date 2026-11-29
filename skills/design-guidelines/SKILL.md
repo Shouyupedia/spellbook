@@ -32,7 +32,7 @@ On an interface, make the action clear first, then make that structure visible: 
 
 ## Quick review
 
-Check the artifact the user will actually see. Mark each item pass, fail, or not applicable; for every fail, open the matching reference in the index and revise the design.
+Check the artifact the user will actually see. Mark each item pass, fail, or not applicable; for every fail, open the matching reference in the index and revise the design. When the user asked only for a review, report each fail with its location and a suggested change instead of revising.
 
 **Layout**
 - Related items sit together; each heading sits closer to the content it names than to the block above it.
@@ -48,7 +48,7 @@ Check the artifact the user will actually see. Mark each item pass, fail, or not
 - Importance, grouping, and nesting are visible at a glance.
 - Familiar conventions are followed, or any new pattern explains itself.
 - Choices are unambiguous, with a brief hint right at the moment of any genuinely hard choice.
-- Removing half the words would leave the task intact.
+- Every remaining label or instruction helps someone identify a control, complete a task, or understand its consequences.
 - Deep pages expose the site identifier, page name, main sections, local options, current location, and search; entry screens answer what this is, what you can do here, and why to stay.
 - The primary task works from the keyboard with visible field labels in place. Alt text matches image purpose: the action for a functional image, a longer equivalent for a chart or diagram, and empty `alt=""` for decoration or text already nearby. Open [references/goodwill-and-access.md](references/goodwill-and-access.md) before writing those alternatives.
 
