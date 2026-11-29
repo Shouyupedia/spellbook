@@ -94,6 +94,8 @@ bash <skill-dir>/scripts/init-run.sh <repo-root>     # prints RUN_DIR
 
 Before dispatching any task in Git, read-only ones included, record `bash <skill-dir>/scripts/state.sh --paths <repo-root> > <RUN_DIR>/baselines/<task-id>.txt`. The gate diffs against it, which for a read-only task confirms that nothing changed, and a re-review uses the earlier review's baseline to find what changed since. Re-read `progress.md` after conversation compaction.
 
+Run directories stay on disk as the evidence the final summary cites, so never prune them automatically. For manual cleanup, `bash <skill-dir>/scripts/prune-runs.sh [--days <n>]` lists runs older than `n` days (default 30), and `--apply` deletes them.
+
 ### Code state and the check ledger
 
 - `scripts/state.sh <dir>` prints the whole-worktree fingerprint (`HEAD` + staged, unstaged, and non-ignored untracked files); `scripts/state.sh --paths <dir>` lists changed paths with content hashes.

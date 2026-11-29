@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Regression cases for the task-orchestrator scripts: init-run.sh, state.sh and verify.sh.
+# Regression cases for the task-orchestrator scripts: init-run.sh, state.sh, verify.sh
+# and prune-runs.sh.
 # Every case runs in a throwaway git repository under a temp directory.
 #
 # Usage: bash tests/task-orchestrator-scripts.sh [scripts-dir]
@@ -203,6 +204,92 @@ check "init-run.sh: missing repository fails" "$([ "$?" -ne 0 ] && echo yes)" ye
 relative_run=$(TASK_ORCHESTRATOR_HOME=../runs-relative bash "$scripts/init-run.sh" .)
 check "init-run.sh: relative home prints an absolute path" \
   "$(case "$relative_run" in /*) [ -d "$relative_run/logs" ] && echo yes ;; esac)" yes
+
+# prune-runs.sh lists old run directories, and deletes them only with --apply.
+# age <days> <path>: set the path's modification time to that many days ago.
+# A symlink is aged itself (touch -h), not the directory it points to.
+age() {
+  local when=$(( $(date +%s) - $1 * 86400 )) stamp
+  stamp=$(date -d "@$when" +%Y%m%d%H%M.%S 2> /dev/null || date -r "$when" +%Y%m%d%H%M.%S)
+  if [ -L "$2" ]; then touch -h -t "$stamp" "$2"; else touch -t "$stamp" "$2"; fi
+}
+# prune <prune-runs.sh arguments...>: run it on $home, keep its output in $tmp/out
+# and print its exit code.
+prune() {
+  TASK_ORCHESTRATOR_HOME="$home" bash "$scripts/prune-runs.sh" "$@" > "$tmp/out" 2>&1
+  echo $?
+}
+listed() { if grep -qxF "$1" "$tmp/out"; then echo yes; else echo no; fi; }
+exists() { if [ -e "$1" ]; then echo yes; else echo no; fi; }
+
+home="$tmp/no runs yet"
+check "prune: missing home exits 0" "$(prune --apply)" 0
+check "prune: missing home is not created" "$(exists "$home")" no
+mkdir "$home"
+check "prune: empty home exits 0" "$(prune --apply)" 0
+check "prune: empty home lists nothing" "$(wc -l < "$tmp/out" | tr -d ' ')" 0
+home="$tmp/runs home is a file"
+: > "$home"
+check "prune: home that is a file: exit 66" "$(prune --apply)" 66
+
+# Spaces in both the home and the repository name.
+home="$tmp/run home"
+new_repo "$tmp/my project"
+old=$(TASK_ORCHESTRATOR_HOME="$home" bash "$scripts/init-run.sh" .)
+recent=$(TASK_ORCHESTRATOR_HOME="$home" bash "$scripts/init-run.sh" .)
+mid=$(TASK_ORCHESTRATOR_HOME="$home" bash "$scripts/init-run.sh" .)
+# The process id keeps two runs in the same second apart; make sure of it.
+check "prune: init-run.sh made three runs" "$(ls "$home" | wc -l | tr -d ' ')" 3
+age 40 "$old"
+age 10 "$mid"
+# Old directories that are not runs: wrong name, no checks.tsv, a symlink, a file.
+mkdir "$home/notes" "$home/my project-20200101-000000-1"
+: > "$home/notes/checks.tsv"
+: > "$home/my project-20200101-000001-2"
+for stray in "$home/notes" "$home/my project-20200101-000000-1" "$home/my project-20200101-000001-2"; do
+  age 40 "$stray"
+done
+# An old symlink to an old run elsewhere. Skipped where ln -s copies instead of
+# linking, as in Git Bash on Windows by default.
+elsewhere=$(TASK_ORCHESTRATOR_HOME="$tmp/elsewhere" bash "$scripts/init-run.sh" .)
+age 40 "$elsewhere"
+link="$home/link-20200101-000000-3"
+ln -s "$elsewhere" "$tmp/link-probe" 2> /dev/null
+if [ -L "$tmp/link-probe" ]; then
+  ln -s "$elsewhere" "$link"
+  age 40 "$link"
+fi
+
+check "prune: dry run exits 0" "$(prune)" 0
+check "prune: dry run lists the old run" "$(listed "$old")" yes
+check "prune: dry run lists only the old run" "$(wc -l < "$tmp/out" | tr -d ' ')" 1
+check "prune: dry run deletes nothing" "$(exists "$old")" yes
+check "prune: --days 7 exits 0" "$(prune --days 7)" 0
+check "prune: --days 7 also lists the 10-day-old run" "$(listed "$mid")" yes
+check "prune: --days 08 is decimal, not octal" "$(prune --days 08; listed "$mid")" "0
+yes"
+check "prune: --days 030 keeps the 10-day-old run" "$(prune --days 030; listed "$mid")" "0
+no"
+check "prune: --days without a number: exit 64" "$(prune --days)" 64
+check "prune: --days abc: exit 64" "$(prune --days abc --apply)" 64
+check "prune: unknown argument: exit 64" "$(prune --dry-run)" 64
+check "prune: bad arguments delete nothing" "$(exists "$old")" yes
+check "prune: --apply exits 0" "$(prune --apply)" 0
+check "prune: --apply prints the deleted run" "$(listed "$old")" yes
+check "prune: --apply deletes the old run" "$(exists "$old")" no
+check "prune: --apply keeps the recent run" "$(exists "$recent/checks.tsv")" yes
+check "prune: --apply keeps the 10-day-old run" "$(exists "$mid/checks.tsv")" yes
+check "prune: keeps a directory with another name" "$(exists "$home/notes/checks.tsv")" yes
+check "prune: keeps a run-named directory without checks.tsv" \
+  "$(exists "$home/my project-20200101-000000-1")" yes
+check "prune: keeps a run-named file" "$(exists "$home/my project-20200101-000001-2")" yes
+if [ -L "$tmp/link-probe" ]; then
+  check "prune: keeps a run-named symlink" "$([ -L "$link" ] && echo yes)" yes
+  check "prune: keeps the run a symlink points to" "$(exists "$elsewhere/checks.tsv")" yes
+fi
+cd "$tmp/project" || exit 1
+check "prune: relative home prints absolute paths" \
+  "$(TASK_ORCHESTRATOR_HOME="../run home" bash "$scripts/prune-runs.sh" --days 7 | head -n 1)" "$mid"
 
 # When run against the repository default, verify dual-copy rule sync and heading refs.
 if [ "$#" -eq 0 ]; then

@@ -6,21 +6,9 @@
 
 2026-11-28 已将 `artifact-checkpoint-guard` 并入 `lean-sci-verification`，同步更新了 `.claude-plugin/marketplace.json`、`science-coding/AGENTS.md`、两份 `README.md` 与评测场景配置，并保留 `references/orchestration.md` 中的 Science CONSTRAINTS 逐字附加块。
 
-## 2. 运行目录的清理机制
+## 2. 运行目录的清理机制（已完成）
 
-**现状**：`init-run.sh` 每次编排都在 `~/.cache/task-orchestrator/`（或 `TASK_ORCHESTRATOR_HOME`）下新建一个 `<仓库名>-<日期>-<时间>-<进程号>` 目录，没有任何东西会删除它们。
-
-**什么时候做**：不急。目录在仓库外，只是慢慢占磁盘。等实际跑过若干次编排、知道单次运行的日志有多大之后再做。
-
-**建议做法**：
-
-1. 新增 `scripts/prune-runs.sh`，删除超过指定天数的运行目录，默认 30 天。
-2. 默认只列出将要删除的目录，加 `--apply` 才真正删除。
-3. 只删除名称符合 `init-run.sh` 命名格式、且含有 `checks.tsv` 的目录，避免 `TASK_ORCHESTRATOR_HOME` 指错位置时误删。
-4. 由用户手动运行，不由 `init-run.sh` 自动调用：最终总结会引用 `checks.tsv` 和日志路径，自动清理可能删掉用户还想看的证据。
-5. 在 `SKILL.md` 的 `Run directory` 小节加一行说明。
-
-**动手前要确认**：这是删除逻辑，需要单独测试，包括空目录、路径带空格和 Windows Git Bash 三种情况。
+2026-11-29 已新增 `skills/task-orchestrator/scripts/prune-runs.sh`，由用户手动运行，`init-run.sh` 不会自动调用。它默认只列出超过 30 天（`--days <n>` 可改）的运行目录，加 `--apply` 才删除；只处理名称符合 `init-run.sh` 格式、含 `checks.tsv` 且不是符号链接的目录，按目录自身的修改时间判断天数。`tests/task-orchestrator-scripts.sh` 已覆盖运行目录根不存在、为空或是普通文件，根目录和仓库名都带空格，相对路径的 `TASK_ORCHESTRATOR_HOME`，错误参数，以及各类不该删除的目录。符号链接一项在 `ln -s` 只会复制的环境（如默认设置的 Windows Git Bash）中跳过。Windows Git Bash 尚未实测。`SKILL.md` 的 `Run directory` 小节已加一句说明。
 
 ## 3. opencode 格式的子代理定义
 
