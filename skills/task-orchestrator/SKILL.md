@@ -1,6 +1,6 @@
 ---
 name: task-orchestrator
-description: "Use only for development requests that need two or more phases with real work in each (design, planning, implementation, testing, debugging, review), ask for an independent review or a review-and-fix loop, change behavior in a high-risk area (auth, security, data migration, money, public API), or are large enough to split across subagents. Not for a single-phase task outside those review and high-risk cases: one small fix plus its own check, a mechanical rename or edit across a few files, a one-off analysis or computation, tests for one function, or a question."
+description: "Use only for development requests that need two or more phases with real work in each (design, planning, implementation, testing, debugging, review; for example, a new multi-module program with its test suite), ask for an independent review (even of a small fix) or a review-and-fix loop, change behavior in a high-risk area (auth, security, data migration, money, public API), or are large enough to split across subagents. Not for a single-phase task outside those review and high-risk cases: one small fix plus its own check, a mechanical rename or edit across a few files, a one-off analysis or computation, tests for one function, or a question."
 ---
 
 # Task Orchestrator
