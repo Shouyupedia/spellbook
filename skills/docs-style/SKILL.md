@@ -56,7 +56,7 @@ When guidelines differ:
 
 ## Linter
 
-`scripts/lint_docs.py` checks English Markdown prose (skipping fenced and inline code) for filler adverbs, hype, time-bound words, terminology, generic link text, Latin abbreviations, and heading punctuation:
+`scripts/lint_docs.py` checks English Markdown prose (skipping YAML frontmatter, fenced and inline code, and link destinations) for filler adverbs, hype, time-bound words, terminology, generic link text, Latin abbreviations, and heading punctuation:
 
 ```bash
 python3 /absolute/path/to/docs-style/scripts/lint_docs.py PATH    # pass --help for --json, --strict, --ignore-rules

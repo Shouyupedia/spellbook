@@ -4,8 +4,8 @@
 Usage:
     python lint_docs.py PATH [PATH ...] [--json] [--strict] [--ignore-rules IDS]
 
-Fenced code blocks and inline code are skipped. Each finding names the rule,
-the matched text, and the preferred wording.
+YAML frontmatter, fenced code blocks, inline code, and link destinations are
+skipped. Each finding names the rule, the matched text, and the preferred wording.
 """
 
 import argparse
@@ -64,12 +64,14 @@ RULES = [
         "severity": "ERROR",
         "regex": r"\[(click here|here|link|this link|this page|this doc|this document|read more|learn more|more info|more)\]\([^)]+\)",
         "guidance": "Use the title or subject of the destination as the link text.",
+        # This rule matches the whole link, so it reads the line with destinations kept.
+        "keep_link_destinations": True,
     },
     {
         "id": "GDG-040",
         "name": "Word list: cannot",
         "severity": "WARNING",
-        "regex": r"\bcan not\b",
+        "regex": r"\bcan not\b(?! only\b)",
         "guidance": "Write 'cannot' as one word.",
     },
     {
@@ -95,17 +97,53 @@ RULES = [
     },
 ]
 
-INLINE_CODE = re.compile(r"`+[^`]*`+")
-FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
+BACKTICK_RUN = re.compile(r"`+")
+# An opening backtick fence has no backtick after the marker; "```code``` text" is inline code.
+FENCE_OPEN = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
+# A closing fence has nothing after the marker; "```python" inside a block is content.
+FENCE_CLOSE = re.compile(r"^\s*(`{3,}|~{3,})\s*$")
+BLOCKQUOTE = re.compile(r"^\s*(?:> ?)+")
+# Four or more leading spaces make an indented code line, where "# text" is a comment.
+HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*$")
+LINK_DESTINATION = re.compile(r"\]\([^)]*\)")
 
 
 def strip_inline_code(line: str) -> str:
-    return INLINE_CODE.sub(" ", line)
+    """Replace each inline code span with a space.
+
+    A span ends at the next backtick run as long as the run that opened it, so
+    ``a ` b`` is one span.
+    """
+    runs = list(BACKTICK_RUN.finditer(line))
+    kept: List[str] = []
+    position = 0
+    opener = 0
+    while opener < len(runs):
+        width = len(runs[opener].group())
+        closer = next((k for k in range(opener + 1, len(runs)) if len(runs[k].group()) == width), None)
+        if closer is None:
+            opener += 1
+            continue
+        kept.append(line[position:runs[opener].start()])
+        kept.append(" ")
+        position = runs[closer].end()
+        opener = closer + 1
+    kept.append(line[position:])
+    return "".join(kept)
+
+
+def frontmatter_length(lines: List[str]) -> int:
+    """Return how many leading lines belong to YAML frontmatter, or 0 without one."""
+    if lines and lines[0].rstrip() == "---":
+        for index in range(1, len(lines)):
+            if lines[index].rstrip() in ("---", "..."):
+                return index + 1
+    return 0
 
 
 def check_heading(line: str, line_num: int, ignored: Set[str]) -> List[Dict[str, Any]]:
     issues: List[Dict[str, Any]] = []
-    match = re.match(r"^(#{1,6})\s+(.+?)\s*$", line.strip())
+    match = HEADING.match(line)
     if not match:
         return issues
 
@@ -141,34 +179,43 @@ def lint_file(path: Path, ignored: Set[str]) -> List[Dict[str, Any]]:
         content = path.read_text(encoding="utf-8")
     except OSError as exc:
         return [path_error(path, "File read", f"Provide a readable path. The file operation returned: {exc}")]
+    except UnicodeDecodeError as exc:
+        return [path_error(path, "File encoding", f"Save the file as UTF-8. The decoder returned: {exc}")]
 
     issues: List[Dict[str, Any]] = []
     fence_char = ""
     fence_len = 0
+    lines = content.splitlines()
+    frontmatter_lines = frontmatter_length(lines)
 
-    for line_num, line in enumerate(content.splitlines(), start=1):
-        fence = FENCE.match(line)
-        if fence:
-            marker = fence.group(1)
-            if not fence_char:
-                fence_char, fence_len = marker[0], len(marker)
-                continue
-            if marker[0] == fence_char and len(marker) >= fence_len:
-                fence_char, fence_len = "", 0
-                continue
-        if fence_char:
+    for line_num, line in enumerate(lines, start=1):
+        if line_num <= frontmatter_lines:
             continue
 
-        if line.lstrip().startswith("#"):
-            for issue in check_heading(line, line_num, ignored):
-                issue["file"] = str(path)
-                issues.append(issue)
+        # A fence can sit inside a blockquote, behind its "> " markers.
+        unquoted = BLOCKQUOTE.sub("", line)
+        if fence_char:
+            closing = FENCE_CLOSE.match(unquoted)
+            if closing and closing.group(1)[0] == fence_char and len(closing.group(1)) >= fence_len:
+                fence_char, fence_len = "", 0
+            continue
+        opening = FENCE_OPEN.match(unquoted)
+        if opening:
+            fence_char, fence_len = opening.group(1)[0], len(opening.group(1))
+            continue
 
-        prose = strip_inline_code(line)
+        for issue in check_heading(line, line_num, ignored):
+            issue["file"] = str(path)
+            issues.append(issue)
+
+        with_destinations = strip_inline_code(line)
+        # A link destination is an address, not wording the writer can change.
+        prose = LINK_DESTINATION.sub("]()", with_destinations)
         for rule in RULES:
             if rule["id"] in ignored:
                 continue
-            for match in re.finditer(rule["regex"], prose, re.IGNORECASE):
+            text = with_destinations if rule.get("keep_link_destinations") else prose
+            for match in re.finditer(rule["regex"], text, re.IGNORECASE):
                 matched = match.group(0)
                 issues.append({
                     "rule_id": rule["id"],
@@ -198,7 +245,7 @@ def main() -> None:
     for raw in args.paths:
         path = Path(raw)
         if path.is_dir():
-            files.extend(sorted(path.rglob("*.md")))
+            files.extend(sorted(p for p in path.rglob("*") if p.is_file() and p.suffix.lower() == ".md"))
         elif path.is_file() and path.suffix.lower() == ".md":
             files.append(path)
         elif path.is_file():
@@ -207,7 +254,7 @@ def main() -> None:
             issues.append(path_error(path, "Path", "The path does not exist. Check it for typos."))
 
     if not files and not issues:
-        print("No Markdown files found." if not args.json else json.dumps({"scanned_files": 0, "total_issues": 0, "issues": []}))
+        print("No Markdown files found." if not args.json else json.dumps({"scanned_files": 0, "total_issues": 0, "errors": 0, "warnings": 0, "issues": []}))
         sys.exit(0)
 
     for file in files:
