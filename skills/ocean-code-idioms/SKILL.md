@@ -1,40 +1,65 @@
 ---
 name: ocean-code-idioms
-description: "Scientific Python, MATLAB, or Fortran only. Required for writing, reviewing, or refactoring numerical code. Its physical oceanography invariants apply only to ocean or atmosphere model data."
+description: "Use when writing, reviewing, or refactoring scientific MATLAB, Python, or Fortran for data processing or plotting. Match the author's script style: flat sectioned scripts, per-file loops, and the established figure look. Apply ocean-grid physics only to ocean or atmosphere data."
 ---
 
-# Physical Oceanography & Scientific Code Idioms
+# Scientific code idioms
 
-Write clear, flat, physically rigorous numerical code across Python, MATLAB, and Fortran without OOP boilerplate or silent numerical bugs.
+Write the script the author would have written. The nearest script that does the same job in the same project is the style guide; the defaults below apply when there is none. MATLAB/ROMS names are examples of the pattern, and the Python forms are the same habits in Python.
 
-## 1. Architecture: Flat Numerical Style & Fail-Fast
+## Script shape
 
-- **Pure functions over class hierarchies**: Structure diagnostics as direct functions `(field, grid_metrics, params) -> result`. Do not wrap data analysis, diagnostics, or plotting scripts in `Processor`, `Manager`, `Builder`, or `Factory` classes.
-- **Fail-fast numerics** (general rule: `right-sized-work` `"Defensive code: validate at boundaries, trust inside"`): Avoid `np.errstate(all='ignore')` or `warnings.filterwarnings('ignore')` around physics code, MATLAB `warning('off','all')`, and `np.nan_to_num` on outputs to mask bad values. Assert dimension order, units, and monotonic coordinates once at data load.
+- **Flat, top to bottom.** One script per job, read from settings to output. No classes, configuration files, argument parsers, or `main()` wrappers; add a function only for math that is reused.
+- **Settings first.** After the reset (`clear;clc;` in a standalone MATLAB script), group inputs and outputs: `gridname`, `filepath`, `file = dir(...)`, `savepath`. Keep the existing paths and the script's way of joining them. Never import a drive letter or path from another run.
+- **Sections that run one at a time.** Use `%%` in MATLAB and `# %%` in Python at points worth inspecting: settings, grid, compute, plot, save. Titles are short or empty (`%% Startup`, `%% Interp U`, `%% Get Data`).
+- **Names carry quantity, grid, and run:** `lon_rho`, `mask_u`, `z_r`, `mld_3km`, `wb_9`. Keep `i`, `j`, `t`, `idx`, and `tmp` local to a loop. Never rename a variable that another script loads.
+- **Sparse comments** for units, orientation, or the reason for a conversion (`% ERA5 has an opposite meridional order`). Leave the author's commented-out alternatives, quick-look figures, and progress lines in place.
+- **Let errors surface.** No `try` blocks around numerics, no suppressed warnings, and no `nan_to_num` to hide bad values. A one-line condition with `error(...)` or `raise` is enough.
 
-## 2. Physical Oceanography Invariants
+## Data processing
 
-Apply this part to ocean or atmosphere model data; the other two parts apply to any scientific numerical code.
+Read the grid once with the project's loader, then loop over files, times, or levels. Read only the needed variables, print the filename, compute, and store one slice:
 
-- **Land/bathymetry mask safety**:
-  - Do not replace land `NaN`/`_FillValue` with `0` before spatial gradients (`d/dx`, `d/dy`, `d/dz`), curl, divergence, or spatial filtering of tracers/scalars (`T`, `S`, `rho`, `SSH`), which creates artificial coastal spikes.
-  - **Exception**: Normal velocity = `0` on closed C-grid faces (no-normal-flow), or a model's own masked-as-zero convention, is physically valid when it matches the model boundary condition; state that choice in the Micro-Contract or report.
-  - Use explicit wet/dry masks (`mask_rho`, `mask_u`, `mask_v`, `hfacC`) or `NaN`-preserving stencils, and account for partial bottom cells (`dz`, `hfac`) in z-level or hybrid grids.
-- **Metric-weighted integrals & means**:
-  - Weight horizontal averages by cell area `dA = dx * dy` (e.g., `dx = R * cos(lat) * dlon` on spherical grids) rather than unweighted `np.mean(field, axis=(-2, -1))`, and include vertical thickness `dz` in volume integrals.
-- **Staggered grids & vertical sign**:
-  - Interpolate staggered Arakawa B/C variables (`u`, `v`, `w`, `T/S/rho`, `psi`) onto a common grid point before multiplying or adding fields (eddy fluxes `u'T'`, EKE `0.5 * (u'^2 + v'^2)`). Difference operators are the exception: compute divergence and vorticity `dv/dx - du/dy` with the grid's native stencil and metrics, then interpolate the result if another location is needed.
-  - Track vertical sign (`z <= 0` upward vs `depth >= 0` downward) so vertical derivatives `drho/dz`, buoyancy frequency `N^2 = -(g / rho0) * drho/dz` (`z` upward), and vertical velocity signs are not inverted.
-  - Guard equatorial singularities (`f = 2 * Omega * sin(lat) -> 0` near `lat = 0`) in geostrophic or Rossby calculations by masking `|lat| < lat_min` (or using an equatorial beta-plane when requested), and handle longitude wrap (`0..360` vs `-180..180`) before zonal differences or cropping.
-- **Thermodynamics, constants & calendars**:
-  - Prefer TEOS-10 (`gsw`: Conservative Temperature `CT`, Absolute Salinity `SA`, `gsw_Nsquared`, `gsw_sigma0`) unless the dataset/model specifies EOS-80 or a linear EOS.
-  - Reuse the project's existing constants (`g`, `rho0`, `Omega`, Earth radius, `cp`) so diagnostics match the generating model.
-  - Respect model calendars (`noleap`, `360_day`, `cftime`) and timestamp bounds rather than casting blindly to `datetime64`.
+```matlab
+clear;clc;
+filepath = 'D:/ROMS_Output/KE_3km/';
+file = dir([filepath, 'KE_3km_avg_*']);
+grd = get_roms_grid([filepath, file(1).name]);
+savepath = 'D:/Work/KE_3km/';
+%%
+sst_3km = nan([size(grd.lon_rho), length(file)]);
+for t = 1:length(file)
+    temp = ncread([filepath, file(t).name], 'temp');
+    disp(file(t).name)
 
-## 3. Memory Layout vs. Dataset Axis Order
+    sst_3km(:, :, t) = mean(temp(:, :, end, :), 4);
+end
+%%
+save([savepath, 'sst_3km.mat'], 'sst_3km')
+```
 
-Check each dataset's actual dimension order at load time instead of assuming it from the language; then match loop/slice order to memory layout:
+- Preallocate at the target size with `nan(...)` (`np.full(shape, np.nan)`), or zeros for an accumulator. Use `single` only where the output already is.
+- Keep the readable loop instead of building a second full 4-D array. In a `parfor`, compute a local row and assign back one slice per iteration; leave the pool size alone.
+- Save named variables (`save(savefile, 'u', 'v', '-v7.3')`, `np.savez` or `to_netcdf` with named fields). Keep the names, precision, and append behavior that a later script reads.
 
-- **Fortran (`.f90` / `.F90`, column-major)**: Use `implicit none` and explicit precision kinds (`real(dp)` / `real(r8)` with `0.0_dp`, `0.5_dp` suffixes). Nest elementwise loops over `A(i, j, k)` with `i` innermost and `k`/`n` outermost for contiguous stride-1 access, respecting MPI halo bounds (`LBi:UBi, LBj:UBj`) and OpenMP `private`/`shared` clauses.
-- **MATLAB (`.m`, column-major)**: Preallocate output arrays (`out = nan(nx, ny, nz);`) before loops, keep stride-1 access along the first index, and vectorize spatial slices where memory permits.
-- **Python (`numpy`, `scipy`, `xarray`, `dask`, row-major by default)**: The last axis is contiguous in C-order arrays. Preserve lazy `xarray`/`dask` chunking on multi-GB datasets (avoid premature `.values` or `.compute()` before slicing/reducing) and prefer named dimensions (`dim=("lat", "lon")`) over hardcoded axis indices.
+## Figures
+
+Copy the layout of a neighboring figure script. Without one, use these defaults:
+
+- **One figure per section.** Repeat the block for the next panel instead of writing a plotting framework. `figure()`, a white 800×800 window, `hold on`, and axes at `[0.08 0.15 0.75 0.75]`.
+- **Maps:** `m_proj('Equidistant', ...)`; a colormap with an explicit level count (`jet(255)`, or `BlueWhiteRed`/`BuOr` with symmetric `clim` for signed fields); `m_pcolor` with `FaceColor = 'interp'`; colorbar; a gray coast patch (`m_gshhs_i` or `m_coast`, `[.7 .7 .7]`); then `m_grid` with line width 1.5, ticks in, and font size 14.
+- **Lines:** width 1.2–1.5, dotted grid, box on, legend without a box, Times New Roman 14.
+- **Export** at 300 dpi with the call the project already uses (`export_fig` or `exportgraphics`). A quick-look figure is not a file deliverable.
+- **Python:** the same look in matplotlib/cartopy: an 8×8 in white figure, `pcolormesh`, the same colormap family and limits, ticks in, the same font and line widths, and `savefig(dpi=300)`.
+- A label, limit, or colormap change touches only the plot script; do not rerun the processing.
+
+## Physics of ocean and atmosphere data
+
+- **Stagger and depth:** Use each field's own grid and mask. Collocate before products such as EKE, using project helpers such as `u2rho_3d_mw`. Difference divergence and curl on the native faces with grid metrics, then interpolate the result. Check `s_rho` versus `s_w`, depth sign, and level order before any `flip`.
+- **Masks and weights:** Keep land `NaN`/`_FillValue` out of tracer gradients, filters, and means. Zero normal velocity on a closed face, or a prescribed fill in a model input, belongs to the model, not to a diagnostic. An area mean uses the same wet cells and `dA` (`1 ./ (pm .* pn)` on ROMS rho points) in the numerator and denominator. An existing unweighted mean is a different statistic; do not silently replace it.
+- **Definitions:** Keep the existing EOS (a script that uses `sw_dens0` stays EOS-80), reference density, constants, thresholds, and averaging window.
+- **Coordinates and time:** Check longitude wrap before cropping or differencing, the range of `f` before dividing by it near the equator, and the file's own time units, epoch, and calendar.
+
+## Memory layout
+
+Check dimension order at the read, not from the language. MATLAB and Fortran store the first index contiguously; C-order NumPy stores the last. In Python, slice or reduce lazy `xarray`/`dask` data before loading it and prefer named dimensions. In Fortran, keep `implicit none`, the project's precision kinds, and its halo and OpenMP bounds.

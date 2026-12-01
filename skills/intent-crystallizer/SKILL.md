@@ -1,55 +1,38 @@
 ---
 name: intent-crystallizer
-description: "Scientific Python, MATLAB, or Fortran only. Required before editing when scope, physical definitions, grid conventions, or acceptance criteria are unclear."
+description: "Use before editing scientific MATLAB, Python, or Fortran when the target, scientific definition, or grid convention is unclear. Trace the project, producer and consumer scripts, grid, and units before deciding whether to proceed or ask."
 ---
 
-# Intent Crystallizer
+# Resolve scientific intent before editing
 
-Turn vague or terse requests (e.g., "compute EKE", "optimize mixed-layer script", "fix the flux calculation") into an explicit, bounded execution contract before touching code.
+A short prompt is not necessarily ambiguous. Look for the answer in the target project before asking, and check only what could change the requested result.
 
-## Step 1: Silent Context Recon
+## Trace the target
 
-Before asking questions or proposing edits, inspect relevant scripts, callers, headers, namelists, or dataset metadata (`ncdump -h`, `xr.open_dataset`, `.m` headers, Fortran `USE` modules)—inferring axis meaning from actual data and callers rather than language defaults alone:
+1. **Run and stage.** Several dated folders can hold a script with the same name. Start from the active run and its neighboring scripts; an `Archived*` folder, a `_V2` copy, or another resolution is evidence, not the edit target. If two runs still fit, ask which one instead of editing both or picking the newest.
+2. **Producer to consumer.** Follow one field from the script that writes it to the script that reads it, for example the `save` in `Process_bry_east.m` and the `load` in `Make_bry.m`, or what a `Plot_*` script loads. This separates a change to the computation from a change to the output format or the figure alone.
+3. **Actual metadata.** Use `ncinfo`, `whos -file`, `ncdump -h`, or `xarray` dimensions and attributes. If the data is unavailable, say which convention rests on source code only; do not claim you verified it.
 
-| Convention | What to Check in Code / Data |
+| If the result depends on… | Resolve before editing |
 | :--- | :--- |
-| **Axis & Memory Order** | Dataset dimension order and language layout, e.g., `(t, z, y, x)` vs `(x, y, z, t)` |
-| **Vertical Coordinate** | `z <= 0` upward (m) vs `depth >= 0` downward vs pressure (`dbar`) vs sigma/s-level |
-| **Horizontal Grid** | Longitude range (`[-180, 180]` vs `[0, 360]`), staggered points (`rho/tracer`, `u`, `v`, `psi`, `w`), spherical vs Cartesian metrics (`dx, dy`) |
-| **Land / Missing Mask** | `NaN`, `_FillValue`, `missing_value`, or integer/logical `mask` (`1=wet, 0=dry`) |
-| **Units & Equations** | SI (`m/s`, `kg/m^3`) vs practical (`cm/s`, `PSU`, `degC`); TEOS-10 (`gsw`) vs EOS-80 vs linear EOS |
+| Grid, depth, or interpolation | Dimension names, lengths, and order as read; staggered points (`rho/u/v/psi`, `s_rho/s_w`); depth sign; which axis a `flip` or `squeeze` changes; metrics, longitude wrap, and mask or fill values where relevant. |
+| Time or file selection | Time variable, units, epoch, calendar, records per file, and the requested period. Do not carry a record stride or reference date over from another run. |
+| Scientific definition | Quantity, units, EOS, sign, reference level or density, and averaging method. For EKE identify the anomaly reference; for MLD the threshold and reference depth. An optimization keeps the existing definition. |
+| Deliverable | Target file or figure, downstream variable names, precision, and axes. For a figure, the projection, limits, and colormap of the plots it sits beside. |
 
-## Step 2: Decision Table
+## Decide whether to ask
 
-Size the task first (`right-sized-work` Step 0 when installed):
+- **Clear goal and target:** Edit directly. A rename or a plot-label change does not need a grid questionnaire.
+- **Brief goal, resolved from evidence:** State a micro-contract of at most eight lines in the user's language, then execute in the same turn. Include the target, the convention that matters, what stays unchanged, and one check. State a reversible assumption instead of waiting on it.
+- **Unresolved choice that changes the science or risks data:** Ask up to three focused questions and wait before editing, for example “EKE 的扰动是相对这次运行的时间均值，还是相对月气候态？” Recommend an option if the code supports one. Never guess a definition, a target run, or permission to overwrite an existing dataset.
 
-| Situation After Recon | Action |
-| :--- | :--- |
-| Trivial, or the request itself was already unambiguous (one-line fix, rename, clearly specified edit) | Execute directly without a Micro-Contract. |
-| Prompt was brief, but target files and conventions are clear from the codebase | Print a <=8-line Micro-Contract, then execute end-to-end in the same turn without waiting for approval. |
-| Minor convention missing and a standard oceanographic default is safe | State the default in the Micro-Contract and execute immediately. |
-| >=2 mutually exclusive physical definitions remain unresolved (e.g., EOS-80 vs TEOS-10, reference density, or eddy = deviation from which mean for EKE) or a destructive file/API choice exists | Ask at most 3 numbered multiple-choice questions (recommended option first) and wait before editing code. |
+A micro-contract after tracing a request to optimize an east-boundary velocity interpolation:
 
-Under `task-orchestrator`, the main agent performs this recon and Micro-Contract once and passes the resolved conventions to every worker; when `lean-sci-verification` is installed, read [`lean-sci-verification/references/orchestration.md`](../lean-sci-verification/references/orchestration.md).
-
-## Step 3: Micro-Contract Template (<= 8 Lines)
-
-When proceeding on an initially vague prompt, state this block first (in Chinese when replying in Chinese), then execute in the same turn:
-
-```markdown
-**执行契约 (Micro-Contract)**
-- **目标**: [一句话说明计算/修改的物理量或修复点]
-- **涉及文件**: [精确白名单，不触碰名单外文件]
-- **网格与物理约定**: [如: `(t,z,lat,lon)`, `z<0`向上, 陆地`NaN`掩膜, TEOS-10]
-- **边界围栏 (Non-Goals)**: [不重构外围接口 / 不新增配置文件 / 不写测试套件]
-- **单步验证**: [如: 取单时间步切片校验维度、掩膜与物理量级]
+```text
+目标：减少东边界 u 垂向插值的临时数组。
+文件：只改 20260207_NP_9km/ProcessData/C_Process_bry_east.m 的 U 段。
+保持：插值和填值方法、层序及精度不变；D_Make_bry.m 仍读取 u_east、ubar_east。
+验证：取同一时次的东边界剖面，对比改前改后的湿点差值与缺测位置。
 ```
 
-## Step 4: Scientific Scope Fence
-
-Generic anti-drift rules are in `right-sized-work` (`"Scope: do what was asked"`). Science-specific rules:
-
-- Keep shared function signatures, array dimension orders, and output variable names/units unchanged unless the task requires changing them.
-- Do not silently alter a physical definition while fixing code (reference density, averaging window, climatology period, flux sign convention).
-- Reuse the project's existing grid-metric, mask-loading, EOS, and constants helpers before writing new ones.
-- If you restrict the computation (one region, year, or level instead of all), state that restriction in the final report.
+If only part of the deliverable can be completed, report that limit; a small verification slice does not narrow the requested output. Under `task-orchestrator`, the main agent resolves intent once and passes it to every worker; when `lean-sci-verification` is installed, follow its [science orchestration reference](../lean-sci-verification/references/orchestration.md).

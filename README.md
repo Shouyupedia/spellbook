@@ -14,7 +14,7 @@
 | [docs-style](skills/docs-style/SKILL.md) | 按 Google 开发者文档风格写作、评审和检查文档 | `general-skills` |
 | [intent-crystallizer](skills/intent-crystallizer/SKILL.md) | 科学代码：动笔前探查约定，给出微契约 | `science-coding` |
 | [lean-sci-verification](skills/lean-sci-verification/SKILL.md) | 科学代码：单次物理量检查，禁止备份副本、过程文档和未要求的中间数据落盘 | `science-coding` |
-| [ocean-code-idioms](skills/ocean-code-idioms/SKILL.md) | 科学代码：数值代码的写法；海洋和大气模式数据另加物理海洋学不变量 | `science-coding` |
+| [ocean-code-idioms](skills/ocean-code-idioms/SKILL.md) | 科学代码：按作者的脚本风格写数据处理和画图代码；海洋和大气模式数据另加物理海洋学不变量 | `science-coding` |
 
 技能之间的关系：
 

@@ -1,53 +1,30 @@
-# Science-Coding-Skills
+# 科研编程技能：按作者的风格写科学代码
 
-专为 **物理海洋学与科学计算（Python / MATLAB / Fortran）** 打造的跨端 AI 编程规范与 Skills 套件。重点针对当前编程模型常见的两大痛点进行定向约束：
+本套件包含三个按需加载的技能和一份常驻规则 [AGENTS.md](AGENTS.md)，用于科学数据处理和画图代码。目标是让 agent 写出像作者自己写的脚本，而不是另起一套结构。
 
-1. **模糊指令遵循差 / 盲目脑补范围**：不看现有网格与变量约定就开写，或顺手重构无关代码。
-2. **无意义的 Checkpoint 与垃圾测试泛滥**：
-   - 乱建 `*_v2.m`、`*_bak.f90` 代码副本与 `CHECKPOINT.md` / `PROGRESS.md` 过程汇报文档，每改两步就停顿汇报；
-   - 在多步诊断中途乱存几个 GB 的中间 `.nc` / `.mat`（甚至在 MATLAB 中无参数调用 `save` 倾倒整个工作区）；
-   - 为科研脚本编写冗长的 `pytest` / Mock 单元测试、忽略陆地 `NaN` 掩膜用纯随机数组假测，或给耦合的海洋模式 Fortran 模块硬写独立 Stub Driver 陷入编译死循环。
+## 选择技能
 
----
-
-## 架构概览
-
-采用 **「1 个常驻薄总闸 + 3 个按需正交 Skills」** 的跨端通用设计（遵循开放 `AGENTS.md` 与 `SKILL.md` 标准，无特定客户端私有字段绑定）：
-
-| 组件 | 路径 | 核心职责 |
+| 任务 | 技能 | 它帮助你决定什么 |
 | :--- | :--- | :--- |
-| **全局常驻总闸** | [AGENTS.md](./AGENTS.md) | 常驻上下文：中文沟通、核心禁令、技能路由、诚实汇报、与通用技能的冲突裁决 |
-| **意图结晶器** | [skills/intent-crystallizer/SKILL.md](../skills/intent-crystallizer/SKILL.md) | 动笔前静默探查维度顺序/垂向符号/交错网格/掩膜约定，输出 ≤8 行微契约对齐边界 |
-| **精益物理验证与产物守卫** | [skills/lean-sci-verification/SKILL.md](../skills/lean-sci-verification/SKILL.md) | 单步物理量快检；禁止未要求的测试、代码备份、过程文档与中间 `.nc/.mat` 落盘；长任务单槽原子 checkpoint |
-| **海洋学编码护栏** | [skills/ocean-code-idioms/SKILL.md](../skills/ocean-code-idioms/SKILL.md) | 扁平纯函数反 OOP 包装、陆地 `NaN` 掩膜与近岸梯度安全、球面度量加权、C-Grid 对齐、TEOS-10 与 Fortran/MATLAB 列主序规则 |
+| 指令很短，没说哪次实验、哪个阶段或哪种定义 | [intent-crystallizer](../skills/intent-crystallizer/SKILL.md) | 从同一项目里写入和读取该变量的脚本确认目标。有证据就直接做，有会改变结果的歧义才问。 |
+| 编写或修改数据处理、诊断、画图脚本 | [ocean-code-idioms](../skills/ocean-code-idioms/SKILL.md) | 脚本结构、循环和保存的写法、图的样式，以及海洋和大气数据的物理约束。 |
+| 验证数值、修改文件读写、处理长任务 | [lean-sci-verification](../skills/lean-sci-verification/SKILL.md) | 选一个能看出错误的真实切片或读回检查，区分下游需要的产物与临时文件。 |
 
----
+## 风格依据
 
-## 与已有全局技能的分工
+写法归纳自作者的 MATLAB 脚本（ROMS 前处理、诊断和画图），这些脚本不在本仓库内。技能里出现的 ROMS 脚本名只是例子；Python 部分是同一套习惯的对应写法，Fortran 只保留构建和验证规则。目标项目里做同一件事的脚本始终优先于技能里的默认值。
 
-本套技能**不修改** `right-sized-work`、`task-orchestrator`，只做领域补充与冲突裁决：
+- **脚本平铺。** 开头集中写路径和参数，用 `%%`（Python 用 `# %%`）分节，可以逐节运行；不套类、配置层或命令行入口。
+- **数据处理。** 网格读一次，按文件或时次循环，读取、计算和按名保存分开；下游脚本读取的文件名和变量名不改。
+- **画图。** 一节一张图，沿用同组图的投影、色标、字体和导出方式；改标签或色标不重跑上游。
+- **物理定义不随手改。** 优化循环不等于更换状态方程、阈值或平均方式。
 
-| 场景 | 通用技能的默认做法 | 本套的裁决（科学代码适用） |
-| :--- | :--- | :--- |
-| 新增测试 | `right-sized-work`：小任务允许 0–2 个测试，修 bug 补 1 个回归测试 | 用户未明确要求时，一个测试文件都不新建；可以运行项目已有的测试 |
-| 进度记录 | 允许放仓库外或 git-ignored 路径 | 只能放编排器的运行目录（在项目外）、agent 草稿目录或系统临时目录，项目目录内一律不放 |
-| 多代理编排 | 不能假设子代理会加载本套技能 | 主代理把网格约定写进每个子代理 prompt 的 CONTEXT，把 `lean-sci-verification` 的 `references/orchestration.md` 里的 Science CONSTRAINTS 附加块贴在标准 CONSTRAINTS 块之后，BUDGET 写 `new tests: 0`（用户明确要求测试时，改为在 SCOPE 和 BUDGET 里列出允许新建的测试文件；用户明确要求的中间输出、输出频率调整或作业提交也写进 SCOPE，附加块只豁免 SCOPE 点名的内容）；没有测试可跑时跳过 TESTING 阶段 |
-| 通用规范（范围、防御式代码、可读性） | 由 `right-sized-work` 负责 | 本套不再重复，只补科学计算特有的写法（如 `np.nan_to_num`、`warning('off')`、物理定义被悄悄改动） |
+## 配置和使用
 
----
+三个技能在仓库根目录的 `skills/` 下，安装方法见[根目录 README](../README.md)。只复制部分技能时，保留 `lean-sci-verification/references/`。`science-coding/` 是说明和规则模板，不是第四个技能。
 
-## 安装
+技能按需加载，需要搭配常驻的 `AGENTS.md`：面对简短指令时，由它拦住新建测试和乱存中间文件的习惯，并引导加载对应技能。把本目录的 `AGENTS.md` 放到目标项目根目录；已有规则文件时合并相关段落，不要覆盖。Codex、opencode 和 pi 直接读取项目根目录的 `AGENTS.md`；Claude Code 需要在 `CLAUDE.md` 中写一行 `@AGENTS.md`。
 
-这 3 个技能在仓库根目录的 `skills/` 下，安装方法见[根目录 README](../README.md)。另外把 [AGENTS.md](./AGENTS.md) 放到科研项目根目录或工具的全局规则位置。Codex、opencode 和 pi 直接读取项目根目录的 `AGENTS.md`；Claude Code 需要在 `CLAUDE.md` 中写一行 `@AGENTS.md` 引用。
-
-**为什么必须配 `AGENTS.md`？** Skills 是按需加载的；常驻的 `AGENTS.md` 才能在模型面对简短模糊指令时，第一时间拦住它新建 `test_*`、乱存中间文件的习惯，并引导它加载对应的 Skill。
-
----
-
-## 日常配合建议
-
-`AGENTS.md` 顶部写明了优先级：**你在对话中的明确要求覆盖所有禁令**。以下是常用的豁免说法：
-
-- **遇到模糊大需求**：直接下发简短目标即可，`intent-crystallizer` 会让模型先自己去读 `ncdump` / 模块头并给出 8 行微契约，不再乱猜网格或乱改外围文件。
-- **需要真正的单元测试时**：只需在指令中明确写出 **“请为该函数编写持久化单元测试”**，即可显式豁免 `lean-sci-verification` 的零测试文件禁令。
-- **需要断点续算缓存时**：只需明确写出 **“请加断点续跑 checkpoint”**，`lean-sci-verification` 会按单槽滚动覆盖与隔离目录规范实现，避免塞满磁盘。
+- 对话中的明确要求优先于这些规则。请求若明确要求新增测试、缓存、图件或中间文件，按要求交付。
+- 与 `right-sized-work` 冲突时以科学规则为准：未要求时不新建测试文件，进度记录不放在项目目录内。
+- 用 `task-orchestrator` 处理科学代码时，派发前先读[科研任务编排约定](../skills/lean-sci-verification/references/orchestration.md)，把其中的附加约束块贴进每个子代理的 prompt。
