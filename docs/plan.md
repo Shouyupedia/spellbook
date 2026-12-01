@@ -33,3 +33,15 @@
 - 全局目录 `~/.config/opencode/agents/task-orchestrator/` 未实测。测试用的项目目录已删除。
 
 同日还处理了一个原有问题：这台机器的 PowerShell 里，`bash` 指向 WSL 的 `C:\WINDOWS\system32\bash.exe`。实测用它调用脚本时，Windows 绝对路径里的反斜杠被吃掉，`state.sh` 退出码为 1；用相对路径能跑，但运行目录建在 WSL 的 home 下，同一工作区的指纹也和 Git Bash 算出的不同，门禁的 `STATE` 比对和 `SKIPPED` 复用都会失效。`references/platforms.md` 新增 Windows PowerShell 一条：用 Git Bash 的完整路径调用三个脚本，运行目录写成 `C:/Users/...`，基线在 Git Bash 里重定向。实测这样做时，`verify.sh` 第二次运行返回 `SKIPPED`，`checks.tsv` 里的日志路径是 `C:/Users/...`，`C:\`、`C:/`、`/c/` 三种写法得到同一指纹；基线在 PowerShell 7.7 里用 `>` 重定向时字节不变，在 Windows PowerShell 5.1 里会变成带 BOM 的 UTF-16，所以统一在 Git Bash 里重定向。另外派发了一个 `task-orchestrator/review` 子代理，prompt 里的 `VERIFY` 和 `STATE` 按这种写法给出：它通过 `VERIFY` 跑了一项检查，`checks.tsv` 记下 exit 0；报告按正文的说明用 PowerShell here-string 加 `Set-Content` 写成，没有 BOM；它报告的 `STATE` 与之后主代理算出的一致，和基线相比仓库里没有它改动的文件。没有跑过完整的多阶段编排。
+
+## 4. 按任务类型固定 harness、模型和推理强度（待实施）
+
+现有网关只能选模型。计划由 `task-orchestrator` 决定每类任务使用哪个官方 harness（运行模型和工具的程序）、哪个模型，以及哪档推理强度（`effort`）。目标是让同类任务每次都用指定组合，例如让 `REVIEW` 使用不同于 `IMPLEMENTATION` 的模型做独立审查。是否更快或更省，需要实测。
+
+在技能内维护一张 `TASK_TYPE → harness / model / effort` 映射表，作为派发器选取组合的唯一依据；具体取值待定。主代理只判断任务类型，通过一个 MCP 工具 `dispatch(task_type, task_prompt)` 派发任务。派发器查表后，用目标 harness 支持的参数显式指定模型和 `effort`。指定组合不可用时，报告失败原因，不静默改用其他组合。
+
+实施时，更新 [编排规则](../skills/task-orchestrator/SKILL.md) 和 [平台派发说明](../skills/task-orchestrator/references/platforms.md)：保留提示词首行的 `TASK_TYPE`，把“不指定模型”改为“主代理不选模型，派发器按表指定”。保留现有的任务范围、独立审查、`state.sh` 基线和 `verify.sh` 检查记录，不为不同 harness 各建一套验收流程。
+
+先选 `DEBUGGING` 试点。开始前确认目标 harness 接受所选模型和强度，实际调用不会被旧网关改写；同时确认它能在指定工作区运行检查，并向仓库外的 `RUN_DIR` 写报告和日志。扩展到其他任务类型前，再验证并行派发、超时处理，以及只读任务不能修改仓库的权限约束。
+
+用同一批可复现的历史缺陷做对照：固定起始代码、模型、推理强度和验收条件，分别通过现有子代理和 MCP 调用的官方 harness 完成任务。比较首次通过验收的比例、从派发到验收通过的总耗时，以及每个通过任务的成本，再决定哪些任务类型值得切换。
