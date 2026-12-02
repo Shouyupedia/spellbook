@@ -124,4 +124,5 @@ pi install git:github.com/Shouyupedia/spellbook
 
 ## 声明与致谢
 
-`docs-style`、`design-guidelines`、`create-commit` 和 `conversation-style` 参考了 [ZeroClover/Skills](https://github.com/ZeroClover/Skills)。感谢作者分享这些技能。
+`docs-style`、`design-guidelines`、`create-commit` 和 `conversation-style` 参考了 [ZeroClover/Skills](https://github.com/ZeroClover/Skills)。
+感谢作者分享这些技能。
