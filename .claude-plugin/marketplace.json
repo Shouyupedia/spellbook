@@ -1,7 +1,7 @@
 {
-  "name": "myskills",
+  "name": "spellbook",
   "description": "Agent skills for right-sized agentic work, task orchestration, writing and design style, and scientific coding.",
-  "owner": { "name": "Myskills" },
+  "owner": { "name": "Spellbook" },
   "plugins": [
     {
       "name": "task-orchestrator",

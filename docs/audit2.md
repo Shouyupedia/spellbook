@@ -2,7 +2,7 @@
 
 ## 总体评审结论
 
-从第三方独立视角评估，**Myskills 不只是一组零散的提示词集合，而是一套围绕“抑制 Agent 过度工程、保障多代理证据链闭环、约束特定领域数值正确性”构建的行为治理系统**。它在上下文预算控制（渐进式披露）、子代理隔离假设、以及科学计算垂直领域的痛点打击精度上，明显优于常见的社区通用技能库。
+从第三方独立视角评估，**Spellbook 不只是一组零散的提示词集合，而是一套围绕“抑制 Agent 过度工程、保障多代理证据链闭环、约束特定领域数值正确性”构建的行为治理系统**。它在上下文预算控制（渐进式披露）、子代理隔离假设、以及科学计算垂直领域的痛点打击精度上，明显优于常见的社区通用技能库。
 
 对于**“能否达到预期目标”**，核心结论是**“高度依赖激活路径与宿主执行边界”**：
 - **显式动作型技能**（如提交代码、写/审文档、多阶段开发编排）与**挂载了常驻契约的科学计算套件**，能够稳定达成 **85%–90%** 的设计目标；
@@ -44,8 +44,8 @@
 - **动作型技能触发稳定**：`create-commit`（`skills/create-commit/SKILL.md:3`）、`docs-style`（`skills/docs-style/SKILL.md:3`）、`design-guidelines`（`skills/design-guidelines/SKILL.md:3`）与用户指令中的显式动词高度绑定；`task-orchestrator`（`skills/task-orchestrator/SKILL.md:3`）还在 `description` 中精确列出了正向条件与反向排除项（单步小改、纯分析、单函数补测试不触发），有效降低了误触发率。
 - **常驻姿态型技能容易“冷启动轮空”**：`right-sized-work` 的描述是 *“Use for coding and knowledge work to size scope...”*（`skills/right-sized-work/SKILL.md:3`），几乎覆盖所有任务。但在真实运行态下，当用户发出一句常规指令（如“把 `parse_header` 的空指针修一下”或“解释一下这段逻辑”）时，大模型通常会直接读代码或直接回答，极少会为了“提醒自己不要过度工程或如何说话”而专门多花一轮工具调用去加载 `right-sized-work` 或 `conversation-style`。
 - **对比印证**：作者在 `science-coding/README.md:43` 中其实精准洞察到了这一局限（明确指出按需加载的 Skills 拦不住模型面对简短指令时的惯性，因此专门提供了 34 行的常驻总闸 `science-coding/AGENTS.md:7-11` 做前置路由）。然而：
-  1. **通用层缺失对等入口**：根目录并没有为 `general-skills` 提供一份类似的轻量常驻路由模板（`skills/right-sized-work/references/portable.md:3` 仅定位为给“不支持 Skill 的宿主”粘贴用）。通过 `claude plugin install general-skills@myskills`（`README.md:45`）安装的用户，在不触发 `task-orchestrator` 的日常中小任务里，`right-sized-work` 的约束力会大幅打折。
-  2. **插件安装引导存在断层**：`README.md:40-47` 在展示 `claude plugin install science-coding@myskills` 时，没有在命令行旁醒目提示还需手动配置 `@AGENTS.md`（仅在上方关系说明和子目录文档提及），用户若只跑插件安装命令，`intent-crystallizer` 的静默探查目标很容易落空。
+  1. **通用层缺失对等入口**：根目录并没有为 `general-skills` 提供一份类似的轻量常驻路由模板（`skills/right-sized-work/references/portable.md:3` 仅定位为给“不支持 Skill 的宿主”粘贴用）。通过 `claude plugin install general-skills@spellbook`（`README.md:45`）安装的用户，在不触发 `task-orchestrator` 的日常中小任务里，`right-sized-work` 的约束力会大幅打折。
+  2. **插件安装引导存在断层**：`README.md:40-47` 在展示 `claude plugin install science-coding@spellbook` 时，没有在命令行旁醒目提示还需手动配置 `@AGENTS.md`（仅在上方关系说明和子目录文档提及），用户若只跑插件安装命令，`intent-crystallizer` 的静默探查目标很容易落空。
 
 ### 2. 多代理编排与验证账本（`task-orchestrator`）：机制严密，但存在三处运行态摩擦
 

@@ -1,4 +1,4 @@
-# Myskills
+# Spellbook
 
 一个标准结构的 Agent Skills 技能库：每个技能是 `skills/<名称>/SKILL.md` 加可选的 `scripts/`、`references/`、`assets/`，目录名与技能的 `name` 一致。任何支持 `SKILL.md` 的 agent 都可以安装。
 
@@ -24,7 +24,7 @@
 
 ## 安装
 
-仓库：`github.com/Shouyupedia/skills`。仓库为私有时，下面从 GitHub 获取的命令只对有访问权限的账号有效。
+仓库：`github.com/Shouyupedia/spellbook`。仓库为私有时，下面从 GitHub 获取的命令只对有访问权限的账号有效。
 
 | 工具 | 推荐方式 | 它读取的用户级技能目录 |
 | :--- | :--- | :--- |
@@ -40,23 +40,23 @@
 `.claude-plugin/marketplace.json` 把技能分成三个插件：
 
 ```bash
-claude plugin marketplace add Shouyupedia/skills
-claude plugin install task-orchestrator@myskills
-claude plugin install general-skills@myskills
-claude plugin install science-coding@myskills
+claude plugin marketplace add Shouyupedia/spellbook
+claude plugin install task-orchestrator@spellbook
+claude plugin install general-skills@spellbook
+claude plugin install science-coding@spellbook
 ```
 
 - 从本地克隆安装时，把第一行的仓库名换成克隆目录的路径。
 - `task-orchestrator` 插件同时安装 6 个子代理定义，名称带插件前缀，例如 `task-orchestrator:review`。
-- 更新：`claude plugin marketplace update myskills`。
+- 更新：`claude plugin marketplace update spellbook`。
 
 不用插件时，把技能目录复制到 `~/.claude/skills/`，并另外复制子代理定义，因为 Claude Code 不会把技能目录里的 `agents/` 当作子代理：
 
 ```bash
-git clone git@github.com:Shouyupedia/skills.git ~/myskills
+git clone git@github.com:Shouyupedia/spellbook.git ~/spellbook
 mkdir -p ~/.claude/skills ~/.claude/agents
-cp -r ~/myskills/skills/* ~/.claude/skills/
-cp ~/myskills/skills/task-orchestrator/agents/*.md ~/.claude/agents/
+cp -r ~/spellbook/skills/* ~/.claude/skills/
+cp ~/spellbook/skills/task-orchestrator/agents/*.md ~/.claude/agents/
 ```
 
 没有安装这 6 个子代理时，`task-orchestrator` 改用 `general-purpose`。opencode 也读取 `~/.claude/skills/`，所以这种复制方式不要和下面的共享目录同时用。
@@ -66,14 +66,14 @@ cp ~/myskills/skills/task-orchestrator/agents/*.md ~/.claude/agents/
 这三个工具都读取 `~/.agents/skills/`，复制一次就都能用：
 
 ```bash
-git clone git@github.com:Shouyupedia/skills.git ~/myskills
+git clone git@github.com:Shouyupedia/spellbook.git ~/spellbook
 mkdir -p ~/.agents/skills
-cp -r ~/myskills/skills/* ~/.agents/skills/
+cp -r ~/spellbook/skills/* ~/.agents/skills/
 ```
 
 - 只装一部分时，把 `skills/*` 换成要装的技能目录。
 - 只给某个项目用时，把目标换成该项目根目录下的 `.agents/skills/`。
-- 更新：`git -C ~/myskills pull`，然后重新执行 `cp` 那一行。`cp` 不会删除仓库里已经移除的技能：以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `lean-sci-verification`。
+- 更新：`git -C ~/spellbook pull`，然后重新执行 `cp` 那一行。`cp` 不会删除仓库里已经移除的技能：以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `lean-sci-verification`。
 
 ### Codex
 
@@ -86,7 +86,7 @@ cp -r ~/myskills/skills/* ~/.agents/skills/
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
-  "skills": ["~/myskills/skills"]
+  "skills": ["~/spellbook/skills"]
 }
 ```
 
@@ -94,7 +94,7 @@ cp -r ~/myskills/skills/* ~/.agents/skills/
 
 ```bash
 mkdir -p ~/.config/opencode/agents/task-orchestrator
-cp ~/myskills/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/agents/task-orchestrator/
+cp ~/spellbook/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/agents/task-orchestrator/
 ```
 
 - 只给某个项目用时，把复制目标换成该项目根目录下的 `.opencode/agents/task-orchestrator/`。
@@ -108,7 +108,7 @@ cp ~/myskills/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/a
 ### pi
 
 ```bash
-pi install git:github.com/Shouyupedia/skills
+pi install git:github.com/Shouyupedia/spellbook
 ```
 
 - 加 `-l` 只装到当前项目。`pi list` 查看已装的包，`pi remove <source>` 卸载。
@@ -121,3 +121,7 @@ pi install git:github.com/Shouyupedia/skills
 - `task-orchestrator` 的脚本需要 `bash` 和 `git`。Windows 上用 Git Bash。shell 是 PowerShell 的工具（如 opencode）里，`bash` 可能指向 WSL，脚本会在 Linux 里运行；这时按 [references/platforms.md](skills/task-orchestrator/references/platforms.md) 用 Git Bash 的完整路径调用。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
+
+## 声明与致谢
+
+`docs-style`、`design-guidelines`、`create-commit` 和 `conversation-style` 参考了 [ZeroClover/Skills](https://github.com/ZeroClover/Skills)。感谢作者分享这些技能。
