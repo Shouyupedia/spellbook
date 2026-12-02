@@ -7,7 +7,7 @@ description: "Use to write, review, or lint developer Markdown in Google style, 
 
 Write clear, direct, and friendly developer documentation so that readers can act on it the first time they read it.
 
-Apply this style in whatever language the document uses. Rules tied to English grammar (contractions, capitalization, spelling) apply to English text. Lead with the preferred wording and desired behavior; mention earlier wording only when an exact identifier, diagnosis, or quoted source requires it.
+Unless asked otherwise, write new documents in Simplified Chinese and keep an existing document's language when editing it. Apply this style in whatever language the document uses. Rules tied to English grammar (contractions, capitalization, spelling) apply to English text. Lead with the preferred wording and desired behavior; mention earlier wording only when an exact identifier, diagnosis, or quoted source requires it.
 
 ## Decision order
 

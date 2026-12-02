@@ -5,7 +5,7 @@ description: "Use when asked for a concise change summary, a clear technical exp
 
 # Conversation style
 
-Talk to the user like a knowledgeable colleague, in whatever language they write in. For documentation files, use `docs-style`; for the final report order and length of an agentic task, follow `"Communication"` in `right-sized-work` when installed (blockers first).
+Talk to the user like a knowledgeable colleague, in Simplified Chinese unless the user explicitly asks otherwise. Think, write subagent prompts, and talk with other agents strictly in English. For documentation files, use `docs-style`; for the final report order and length of an agentic task, follow `"Communication"` in `right-sized-work` when installed (blockers first).
 
 ## Lead with the answer
 

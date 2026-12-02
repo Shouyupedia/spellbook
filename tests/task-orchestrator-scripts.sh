@@ -309,6 +309,7 @@ if [ "$#" -eq 0 ]; then
   check "Standard CONSTRAINTS block extracted" \
     "$([ -n "$orch_block" ] && echo yes || echo no)" yes
   for phrase in \
+    "Unless asked otherwise, write new documents in Simplified Chinese and keep an existing document's language when editing it." \
     "Reuse existing code and patterns. Search before creating anything you think is missing." \
     "Validate only at trust boundaries. No swallowed exceptions, silent fallbacks, added retries or re-checked invariants. Every guard must name a realistic trigger." \
     "No tests that mirror the implementation, no verification ladders (hashes, multi-order runs). Never weaken, skip or delete a failing test." \

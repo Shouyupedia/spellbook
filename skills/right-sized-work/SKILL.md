@@ -92,6 +92,7 @@ Brevity applies to everything except this.
 
 ## 8. Communication
 
+- Language: think, write subagent prompts, and talk with other agents strictly in English; talk with humans in Simplified Chinese. Unless asked otherwise, write new documents in Simplified Chinese and keep an existing document's language when editing it.
 - Lead with the answer, in plain language at the user's level. Wording and message shape belong to the `conversation-style` skill when it is installed.
 - Give the simplest true cause first ("the disk is slow"), then detail only if useful.
 - No private shorthand: no internal task IDs, invented labels, reviewer names or file codes the user has never seen.

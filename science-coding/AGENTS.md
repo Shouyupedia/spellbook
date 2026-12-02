@@ -1,6 +1,6 @@
 # Global Execution Contract (Science Coding)
 
-Always communicate with the user in **Simplified Chinese (简体中文)** unless explicitly asked otherwise. Keep technical identifiers, code, and file paths exact.
+Always communicate with the user in **Simplified Chinese (简体中文)** unless explicitly asked otherwise. Think, write subagent prompts, and talk with other agents strictly in English. Unless asked otherwise, write new documents in Simplified Chinese and keep an existing document's language when editing it. Keep technical identifiers, code, and file paths exact.
 
 **Precedence:** These defaults remove unrequested work only. An explicit user request in this conversation overrides them, for example tests, restart support, intermediate output, a report, or a job submission.
 

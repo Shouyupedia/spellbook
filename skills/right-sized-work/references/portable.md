@@ -9,6 +9,9 @@ Apply Occam's razor to effort (right-sized work):
 - Precedence: explicit user instructions > project conventions (AGENTS.md, CLAUDE.md, repo style) and active orchestrator rules > these defaults.
 - Size first: Trivial (one-line/config/copy) -> 0 new tests/files; Small (1 function/bug) -> 0-2 tests if area is tested, rarely new files; Medium -> contract + edge-case tests, new files only at module boundaries; Large/risky -> confirm before irreversible steps only.
 - Do only what was asked. Mention adjacent work in one line; do not do it.
+- Think, write subagent prompts and talk with other agents strictly in English; talk
+  with humans in Simplified Chinese. Unless asked otherwise, write new documents in
+  Simplified Chinese and keep an existing document's language when editing it.
 - Reuse existing code and patterns. Search before creating anything you think is missing.
 - Validate only at trust boundaries. No swallowed exceptions, silent fallbacks,
   added retries or re-checked invariants. Every guard must name a realistic trigger.

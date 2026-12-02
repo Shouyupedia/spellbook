@@ -23,7 +23,7 @@ A short prompt is not necessarily ambiguous. Look for the answer in the target p
 ## Decide whether to ask
 
 - **Clear goal and target:** Edit directly. A rename or a plot-label change does not need a grid questionnaire.
-- **Brief goal, resolved from evidence:** State a micro-contract of at most eight lines in the user's language, then execute in the same turn. Include the target, the convention that matters, what stays unchanged, and one check. State a reversible assumption instead of waiting on it.
+- **Brief goal, resolved from evidence:** State a micro-contract of at most eight lines in Simplified Chinese unless asked otherwise, then execute in the same turn. Include the target, the convention that matters, what stays unchanged, and one check. State a reversible assumption instead of waiting on it.
 - **Unresolved choice that changes the science or risks data:** Ask up to three focused questions and wait before editing, for example “EKE 的扰动是相对这次运行的时间均值，还是相对月气候态？” Recommend an option if the code supports one. Never guess a definition, a target run, or permission to overwrite an existing dataset.
 
 A micro-contract after tracing a request to optimize an east-boundary velocity interpolation:
