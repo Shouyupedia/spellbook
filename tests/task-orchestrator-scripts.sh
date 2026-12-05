@@ -344,7 +344,7 @@ if [ "$#" -eq 0 ]; then
   done
   check "agents-opencode/ has the same agents" \
     "$(ls "$here/../skills/task-orchestrator/agents-opencode" | tr '\n' ' ')" \
-    "$(ls "$here/../skills/task-orchestrator/agents" | tr '\n' ' ')"
+    "$(ls "$here/../skills/task-orchestrator/agents" | grep '\.md$' | tr '\n' ' ')"
 
   sec_refs=$(grep -rnE '§ ?[0-9]+|[Ss]ection [0-9]+' --include='*.md' \
     "$here/../skills" "$here/../science-coding" "$here/../README.md" | wc -l | tr -d ' ')

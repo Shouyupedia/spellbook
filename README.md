@@ -6,7 +6,7 @@
 
 | 技能 | 用途 | 分组 |
 | :--- | :--- | :--- |
-| [task-orchestrator](skills/task-orchestrator/SKILL.md) | 多步开发任务按类型拆分，分派给子代理，带检查台账和独立评审 | `task-orchestrator` |
+| [task-orchestrator](skills/task-orchestrator/SKILL.md) | 多步开发任务按类型拆分，分派给子代理，带检查台账和独立评审；只在显式调用时加载 | `task-orchestrator` |
 | [right-sized-work](skills/right-sized-work/SKILL.md) | 控制产出规模：不过度防御、不滥建测试和文件，如实报告阻塞 | `general-skills` |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 | `general-skills` |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR | `general-skills` |
@@ -115,6 +115,28 @@ pi install git:github.com/Shouyupedia/spellbook
 - 根目录的 `package.json` 声明了 `skills/` 目录。
 - 用了 `pi install` 就不要再往 `~/.agents/skills/` 复制；同名技能只保留先发现的那个。
 - pi 不带子代理。没有安装提供子代理的扩展时，`task-orchestrator` 在 pi 里直接完成工作，并在最终总结里说明没有做独立评审。
+
+### 显式触发 task-orchestrator
+
+`task-orchestrator` 只在用户显式调用时加载，模型不会因为请求看起来合适就自己加载它：
+
+| 工具 | 禁止自动加载的设置 | 调用方式 |
+| :--- | :--- | :--- |
+| Claude Code | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/task-orchestrator`；插件安装时为 `/task-orchestrator:task-orchestrator` |
+| Codex | `agents/openai.yaml` 的 `policy.allow_implicit_invocation: false` | `$task-orchestrator`，或在 `/skills` 里选择 |
+| pi | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/skill:task-orchestrator` |
+| opencode | 没有对应的元数据，只靠 `description` 里“仅显式调用”的说明 | 在消息里写明“用 task-orchestrator” |
+
+opencode 要再加一道保险时，在 `opencode.json` 里把这个技能设为加载前询问，模型每次尝试加载都需要你确认：
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permission": {
+    "skill": { "task-orchestrator": "ask" }
+  }
+}
+```
 
 ## 运行要求
 

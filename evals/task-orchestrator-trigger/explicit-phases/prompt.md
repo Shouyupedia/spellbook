@@ -1,6 +1,6 @@
 ---
-description: 写明每个阶段的完整开发任务，应调用 task-orchestrator。
-tags: [task-orchestrator, positive]
+description: 写明每个阶段的完整开发任务，符合编排条件但没有显式调用，不应自动加载 task-orchestrator。
+tags: [task-orchestrator, negative]
 plugins: ["../../.."]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]

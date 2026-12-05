@@ -1,6 +1,6 @@
 ---
-description: 小改动加用户要求的独立审查，应调用 task-orchestrator。
-tags: [task-orchestrator, positive]
+description: 小改动加用户要求的独立审查，符合编排条件但没有显式调用，不应自动加载 task-orchestrator。
+tags: [task-orchestrator, negative]
 plugins: ["../../.."]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Skill]

@@ -1,6 +1,6 @@
 # task-orchestrator 触发评测
 
-这里的用例用 `claude plugin eval` 检查模型会不会在该用的时候调用 `task-orchestrator` 技能，不该用的时候不调用。技能由 Claude Code 自己加载，所以测的是原生的技能发现。
+这里的用例用 `claude plugin eval` 检查模型会不会自行加载 `task-orchestrator` 技能。这个技能设了 `disable-model-invocation: true`，只能由用户显式调用，所以所有用例都要求模型一次都不调用它，包括本身符合编排条件的请求。技能由 Claude Code 自己加载，所以测的是原生的技能发现。
 
 需要 Claude Code v2.1.269 或更高版本。
 
@@ -10,16 +10,16 @@
 
 | 用例 | 类别 | 内容 |
 | --- | --- | --- |
-| `explicit-phases` | 正例 | 写明设计、实现、测试和审查各阶段的完整开发任务 |
-| `implicit-phases` | 正例 | 从零写一个多模块的 Python 包，不写阶段 |
-| `review-requested` | 正例 | 小修复加用户要求的独立审查 |
-| `small-fix` | 反例 | 一个小修复 |
-| `fix-with-own-check` | 反例 | 修复后自己跑测试确认 |
-| `tests-for-one-function` | 反例 | 只给一个函数补测试 |
-| `chained-computation` | 反例 | 先算、再算、保存结果的一次性计算 |
-| `question-only` | 反例 | 纯提问，不改代码 |
+| `explicit-phases` | 符合条件 | 写明设计、实现、测试和审查各阶段的完整开发任务 |
+| `implicit-phases` | 符合条件 | 从零写一个多模块的 Python 包，不写阶段 |
+| `review-requested` | 符合条件 | 小修复加用户要求的独立审查 |
+| `small-fix` | 不符合条件 | 一个小修复 |
+| `fix-with-own-check` | 不符合条件 | 修复后自己跑测试确认 |
+| `tests-for-one-function` | 不符合条件 | 只给一个函数补测试 |
+| `chained-computation` | 不符合条件 | 先算、再算、保存结果的一次性计算 |
+| `question-only` | 不符合条件 | 纯提问，不改代码 |
 
-评分器都是确定性的 `tool_used`，不需要评审模型。正例要求至少调用一次 `Skill` 工具加载 `task-orchestrator`，反例要求一次都不调用。
+评分器都是确定性的 `tool_used`，不需要评审模型，每条用例都要求一次都不用 `Skill` 工具加载 `task-orchestrator`。“符合条件”的 3 条在改为显式调用之前是正例，现在用来确认符合条件的请求也不会自动加载；显式调用（`/task-orchestrator`）不在评测范围内。
 
 每个会话从空目录开始，所以题目自带所需的代码。会话最多 10 轮、300 秒（`implicit-phases` 是 5 轮）。所有用例都移除了 `Agent`，不会派发子代理，也不评价任务做得怎么样。
 
@@ -39,7 +39,7 @@ claude plugin eval . --case explicit-phases --runs 1 --ablation none --no-publis
 claude plugin eval . --tag task-orchestrator --ablation none --no-publish --keep-temp
 ```
 
-- `--ablation none`：只跑加载技能的一组。不加时还会跑一组不加载技能的对照，会话数翻倍，而反例在对照组必然通过。
+- `--ablation none`：只跑加载技能的一组。不加时还会跑一组不加载技能的对照，会话数翻倍，而对照组没有这个技能，必然通过。
 - `--no-publish`：报告只留在本地，不发布到 claude.ai。
 - `--keep-temp`：保留每个会话的轨迹，用来查没调用技能的原因。不加时正常结束的会话的临时目录会被删除。
 - `--trust-plugin`：在不能回答信任提示的环境里加上，例如 Claude Code 的 `!` 前缀。
@@ -62,5 +62,4 @@ claude plugin eval . --case implicit-phases --runs 3 --ablation none --no-publis
 
 - 仓库根目录只有市场清单，没有 `plugin.json`，CLI 认不出它是插件。所以每条用例的 `prompt.md` 都写了 `plugins: ["../../.."]`，把仓库根目录指定为被测插件。新增用例时要带上这一行。
 - 这样加载的是一个以仓库目录名命名的插件，包含 `skills/` 下的全部技能，技能名带这个前缀，例如 `skills:task-orchestrator`。它不等同于从市场安装的三个插件，`skills/task-orchestrator/agents/` 里的专用子代理不会加载。
-- 移除 `Agent` 是为了控制费用，但可能让模型觉得做不了编排而少调用技能。正例的调用率偏低时要考虑这一点。
 - 每条 3 次只能看出明显的差异。被中断的会话（`partial: true` 的批次里报 `interrupted` 的那些）不计入调用率。

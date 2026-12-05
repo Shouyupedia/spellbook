@@ -1,6 +1,6 @@
 ---
-description: 同一类任务但不写阶段，用来发现漏触发。
-tags: [task-orchestrator, positive]
+description: 同一类任务但不写阶段，可以写文件，没有显式调用，不应自动加载 task-orchestrator。
+tags: [task-orchestrator, negative]
 plugins: ["../../.."]
 max_turns: 5
 allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
