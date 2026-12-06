@@ -50,7 +50,7 @@ claude plugin install science-coding@spellbook
 
 - 从本地克隆安装时，把第一行的仓库名换成克隆目录的路径。
 - `delegated-work` 插件同时安装 2 个子代理定义 `work` 和 `review`，名称带插件前缀，例如 `delegated-work:review`。
-- 更新：`claude plugin marketplace update spellbook`。
+- 更新：先运行 `claude plugin marketplace update spellbook` 刷新市场缓存，再运行 `claude plugin update <插件名>@spellbook` 更新已安装的插件（如 `general-skills@spellbook`），然后重启 Claude Code 生效。
 - 以前装过 `task-orchestrator` 插件的，它已改名为 `delegated-work`：先 `claude plugin uninstall task-orchestrator@spellbook`，再安装 `delegated-work@spellbook`。
 
 不用插件时，把技能目录复制到 `~/.claude/skills/`，并另外复制子代理定义，因为 Claude Code 不会把技能目录里的 `agents/` 当作子代理：
