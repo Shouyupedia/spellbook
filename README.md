@@ -24,7 +24,7 @@
 
 ## 安装
 
-仓库：`github.com/Shouyupedia/spellbook`。仓库为私有时，下面从 GitHub 获取的命令只对有访问权限的账号有效。
+仓库：`github.com/Shouyupedia/spellbook`。
 
 | 工具 | 推荐方式 | 它读取的用户级技能目录 |
 | :--- | :--- | :--- |
