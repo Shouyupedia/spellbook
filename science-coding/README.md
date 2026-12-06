@@ -27,4 +27,4 @@
 
 - 对话中的明确要求优先于这些规则。请求若明确要求新增测试、缓存、图件或中间文件，按要求交付。
 - 与 `right-sized-work` 冲突时以科学规则为准：未要求时不新建测试文件，进度记录不放在项目目录内。
-- 用 `task-orchestrator` 处理科学代码时，派发前先读[科研任务编排约定](../skills/lean-sci-verification/references/orchestration.md)，并在每个子代理的 prompt 里让它读取其中的科学规则块；子代理读不到项目外的文件时，把这一块贴进 prompt。
+- 用 `delegated-work` 处理科学代码时，派发前先读[科研代码的委派约定](../skills/lean-sci-verification/references/delegated-work.md)，并在每个子代理的 prompt 里让它读取其中的科学规则块；子代理读不到项目外的文件时，把这一块贴进 prompt。

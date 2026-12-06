@@ -1,17 +1,17 @@
 {
   "name": "spellbook",
-  "description": "Agent skills for right-sized agentic work, task orchestration, writing and design style, and scientific coding.",
+  "description": "Agent skills for right-sized agentic work, delegated work with independent review, multi-model review, writing and design style, and scientific coding.",
   "owner": { "name": "Spellbook" },
   "plugins": [
     {
-      "name": "task-orchestrator",
+      "name": "delegated-work",
       "description": "Plan development work in the main agent, delegate the code changes to work subagents, and finish with one independent review.",
       "source": "./",
       "strict": false,
-      "skills": ["./skills/task-orchestrator"],
+      "skills": ["./skills/delegated-work"],
       "agents": [
-        "./skills/task-orchestrator/agents/work.md",
-        "./skills/task-orchestrator/agents/review.md"
+        "./skills/delegated-work/agents/work.md",
+        "./skills/delegated-work/agents/review.md"
       ]
     },
     {

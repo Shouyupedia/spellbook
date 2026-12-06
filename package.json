@@ -2,7 +2,7 @@
   "name": "spellbook",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent skills for right-sized agentic work, task orchestration, writing and design style, and scientific coding.",
+  "description": "Agent skills for right-sized agentic work, delegated work with independent review, multi-model review, writing and design style, and scientific coding.",
   "keywords": ["pi-package"],
   "pi": {
     "skills": ["./skills"]

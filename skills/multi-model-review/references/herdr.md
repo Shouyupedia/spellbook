@@ -7,23 +7,23 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 ## Launch
 
 1. Pick a name per reviewer that is unique among live terminals (`hc ls`): 1-32 characters of `a-z 0-9 - _`, such as `mmr-1`, `mmr-2`.
-2. Launch every reviewer before waiting on any, with the task line as its first message. Use the exact model ID, and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node.
+2. Launch every reviewer before waiting on any, with the task line as its first message. Use the exact model ID, and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node. `MMR_ROLE=reviewer` marks the session for the role guard in `SKILL.md`.
 
    ```sh
    # GPT model, or the model configured in Codex: Codex. Its sandbox can write the repository and the exchange directory.
-   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" \
+   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      codex --no-daemon -m <model> -c model_reasoning_effort=<effort> \
      -s workspace-write -a never --add-dir "$HOME/.cache/multi-model-review" \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
    # Gemini model: Pi, with the pi-auto-mode extension approving routine actions.
-   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" \
+   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      pi --model <model> --thinking <effort> --auto-mode auto \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
    # Any other model: Claude Code in auto mode. --add-dir takes several values,
    # so the -- before the task line keeps it from being read as a directory.
-   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" \
+   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      claude --model <model> --effort <effort> --permission-mode auto \
      --add-dir "$HOME/.cache/multi-model-review" \
      -- "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."

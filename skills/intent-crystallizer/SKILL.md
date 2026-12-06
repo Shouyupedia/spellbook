@@ -35,4 +35,4 @@ A micro-contract after tracing a request to optimize an east-boundary velocity i
 验证：取同一时次的东边界剖面，对比改前改后的湿点差值与缺测位置。
 ```
 
-If only part of the deliverable can be completed, report that limit; a small verification slice does not narrow the requested output. Under `task-orchestrator`, the main agent resolves intent once and passes it to every worker; when `lean-sci-verification` is installed, follow its [science orchestration reference](../lean-sci-verification/references/orchestration.md).
+If only part of the deliverable can be completed, report that limit; a small verification slice does not narrow the requested output. Under `delegated-work`, the main agent resolves intent once and passes it to every worker; when `lean-sci-verification` is installed, follow its [science delegation reference](../lean-sci-verification/references/delegated-work.md).

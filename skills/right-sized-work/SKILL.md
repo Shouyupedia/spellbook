@@ -115,5 +115,5 @@ The same rules apply to writing, research, analysis and design:
 
 ## References
 
-- **Multi-agent orchestration**: `task-orchestrator` already embeds these rules in its `SCOPE` field and its worker agent definitions; for other orchestrators, read [references/orchestration.md](references/orchestration.md).
+- **Multi-agent orchestration**: `delegated-work` already embeds these rules in its `SCOPE` field and its worker agent definitions; for other orchestrators, read [references/orchestration.md](references/orchestration.md).
 - **Portable version (harnesses without skill support)**: [references/portable.md](references/portable.md) holds a compact block to paste into `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, `GEMINI.md` or a system prompt; read it only when the user wants rules to paste somewhere.
