@@ -7,6 +7,7 @@
 | 技能 | 用途 | 分组 |
 | :--- | :--- | :--- |
 | [task-orchestrator](skills/task-orchestrator/SKILL.md) | 主代理做计划，改代码交给子代理，最后做一次独立评审；只在显式调用时加载 | `task-orchestrator` |
+| [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 | `multi-model-review` |
 | [right-sized-work](skills/right-sized-work/SKILL.md) | 控制产出规模：不过度防御、不滥建测试和文件，如实报告阻塞 | `general-skills` |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 | `general-skills` |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR | `general-skills` |
@@ -37,11 +38,12 @@
 
 ### Claude Code
 
-`.claude-plugin/marketplace.json` 把技能分成三个插件：
+`.claude-plugin/marketplace.json` 把技能分成四个插件：
 
 ```bash
 claude plugin marketplace add Shouyupedia/spellbook
 claude plugin install task-orchestrator@spellbook
+claude plugin install multi-model-review@spellbook
 claude plugin install general-skills@spellbook
 claude plugin install science-coding@spellbook
 ```
@@ -128,6 +130,26 @@ cp ~/spellbook/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/
 - 新开的 Claude Code 以 `--permission-mode auto` 运行，并用 `--add-dir` 读写交换目录。它每次新会话都会问是否信任这个目录，主代理会转问你；想免掉这一问，在 `~/.cache/task-orchestrator/herdr` 里启动一次 Claude Code 并选信任。
 - 提示词和报告放在 `~/.cache/task-orchestrator/herdr/` 下的临时目录里，编排结束后删除。
 
+### multi-model-review：多模型评审
+
+调用后，主代理先确定评审对象（默认是未提交的改动，也可以是提交范围、PR、指定文件或方案文档）和验收标准，然后依次询问：
+
+1. 评审代理的数目，至少 2 个；回答 1 或不是整数时会重新询问。
+2. 每个评审代理的模型和推理强度：先问完所有模型，再问完所有强度，每次提问不超过提问工具的上限（Claude Code 是 4 个问题），每个问题标明“评审代理 i/N”。有多个模型系列可选时，相邻评审代理的推荐选项来自不同的系列，也可以给两个评审代理选同一个模型。
+
+所有评审代理都经 herdr-core 在独立终端里运行，按模型名分派：GPT 系列和 Codex 配置的模型用 Codex，Gemini 系列用 Pi，其他模型（包括 Claude）用新开的 Claude Code。没装 herdr-core 时无法评审，主代理一开始就会请你先安装。各路线的要求和上一节相同，区别如下：
+
+- 交换目录在 `~/.cache/multi-model-review/` 下，评审结束后删除；你选择保留克隆时（见下文）除外。Claude Code 可能会问是否信任这个目录，想免掉这一问，在这个目录里启动一次 Claude Code 并选信任。
+- 有验收命令时，主代理派发前自己跑一次并保存日志，评审代理只读日志，避免多个代理同时跑构建和测试而互相争用。
+- 评审代理只读，只写自己的报告。主代理派发前后各算一次工作区指纹（当前提交、暂存区和工作区的 git 树哈希，含未跟踪文件和文件权限；计算时会往 `.git` 加无引用的对象，`git gc` 会清掉，暂存的内容不变）来核对，已改动的文件再被改写也能发现，并能列出变了哪些文件。
+- 评审提交范围、分支或 PR 时，主代理先把基准和头部解析成提交哈希（只给分支名时，会在问评审代理数目时一并问你基准），再在交换目录里克隆一份干净的仓库，检出这个版本，验收和评审都在克隆里进行，你仓库里未提交的改动不会带进评审。评审 PR 时，PR 的头部和基准分支只拉进克隆，不拉进你的仓库。主代理在克隆里按这两个哈希生成 diff 文件给评审代理，因为评审代理在克隆里解析不了分支名，也用不了 `gh`。这类目标只评审不修复：在克隆里改的会在清理时丢掉，要修复请先检出分支，再对它评审。克隆的指纹有变化（改了文件或移动了提交）或算不出来时，主代理清理前会先问你。
+- 指纹不覆盖被忽略的文件、子模块内部的改动和 Git 会规范化的换行符变化；指纹算不出来时（例如 `.git` 不可写），主代理会告诉你哪个工作区没有核对，并问你是否继续。
+- 每轮评审写到新的报告文件，旧报告不会被当成新一轮的结论。
+- 主代理逐条核实所有意见，不按提出意见的代理数量决定取舍，报告中列出确认、驳回和待定的意见及证据。
+- 只要求评审时不改代码。请求里包含修复时，主代理修复确认的问题，重跑验收检查，再请原评审代理复查，每条意见最多两轮。评审代理已经清理掉时，用同样的模型重新开一次评审。
+
+`scripts/hc-wait.py` 和 `task-orchestrator` 的同名脚本是同一份，以便单独安装其中一个技能；`bash tests/multi-model-review-sync.sh` 检查两份一致。
+
 ### pi
 
 ```bash
@@ -139,9 +161,9 @@ pi install git:github.com/Shouyupedia/spellbook
 - 用了 `pi install` 就不要再往 `~/.agents/skills/` 复制；同名技能只保留先发现的那个。
 - pi 不带子代理。没有安装提供子代理的扩展时，`task-orchestrator` 在 pi 里直接完成工作，并在最终总结里说明没有做独立评审。
 
-### 显式触发 task-orchestrator
+### 显式触发 task-orchestrator 和 multi-model-review
 
-`task-orchestrator` 只在用户显式调用时加载，模型不会因为请求看起来合适就自己加载它：
+`task-orchestrator` 和 `multi-model-review` 只在用户显式调用时加载，模型不会因为请求看起来合适就自己加载它们。下表以 `task-orchestrator` 为例，`multi-model-review` 把名称替换掉即可：
 
 | 工具 | 禁止自动加载的设置 | 调用方式 |
 | :--- | :--- | :--- |
@@ -156,7 +178,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这个技能设为
 {
   "$schema": "https://opencode.ai/config.json",
   "permission": {
-    "skill": { "task-orchestrator": "ask" }
+    "skill": { "task-orchestrator": "ask", "multi-model-review": "ask" }
   }
 }
 ```
@@ -164,10 +186,11 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这个技能设为
 ## 运行要求
 
 - `task-orchestrator` 用 `git status` 核对子代理改动的范围，不带脚本。不在 Git 仓库里时，改为核对子代理报告的文件列表。
+- `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `codex`、`pi`（带 pi-auto-mode 扩展）或 `claude`；评审 PR 时还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
 
 ## 声明与致谢
 
-`docs-style`、`design-guidelines`、`create-commit` 和 `conversation-style` 参考了 [ZeroClover/Skills](https://github.com/ZeroClover/Skills)。
+`docs-style`、`design-guidelines`、`create-commit`、`conversation-style` 和 `multi-model-review` 参考了 [ZeroClover/Skills](https://github.com/ZeroClover/Skills)。
 感谢作者分享这些技能。

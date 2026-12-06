@@ -15,6 +15,13 @@
       ]
     },
     {
+      "name": "multi-model-review",
+      "description": "Independent review of finished work by two or more reviewers on user-chosen models, dispatched through herdr-core.",
+      "source": "./",
+      "strict": false,
+      "skills": ["./skills/multi-model-review"]
+    },
+    {
       "name": "general-skills",
       "description": "Right-sized work, conversation style, commit creation, design guidelines and developer-documentation style.",
       "source": "./",
