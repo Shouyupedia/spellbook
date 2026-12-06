@@ -1,8 +1,8 @@
-# Codex and Pi workers through herdr-core
+# Workers through herdr-core
 
-Read this before dispatching a task whose model the user chose from the GPT or Gemini family. It belongs to "Choose models" in `SKILL.md`.
+Read this before dispatching a task whose model the user chose from outside the Claude family. It belongs to "Choose models" in `SKILL.md`.
 
-herdr-core (`hc`) runs each worker as an interactive agent in its own terminal: Codex for GPT models, Pi for Gemini models. The user can watch or take over any worker with `hc attach <name>`. Workers write their reports to files because their screens are not reliable to parse.
+herdr-core (`hc`) runs each worker as an interactive agent in its own terminal: Codex for GPT models, Pi for Gemini models, and a new Claude Code for any other model, which the Claude Code gateway must serve. The user can watch or take over any worker with `hc attach <name>`. Workers write their reports to files because their screens are not reliable to parse.
 
 ## Dispatch
 
@@ -24,9 +24,16 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal: 
    hc run --bg --no-notify --name <name> --cwd <repo-root> -- env PATH="$PATH" \
      pi --model <model> --thinking <effort> --auto-mode auto \
      "Read <dir>/<name>.prompt.md and do the task in it."
+
+   # Any other model: Claude Code in auto mode. --add-dir takes several values,
+   # so the -- before the task line keeps it from being read as a directory.
+   hc run --bg --no-notify --name <name> --cwd <repo-root> -- env PATH="$PATH" \
+     claude --model <model> --effort <effort> --permission-mode auto \
+     --add-dir "$HOME/.cache/task-orchestrator/herdr" \
+     -- "Read <dir>/<name>.prompt.md and do the task in it."
    ```
 
-   Model IDs: for Codex, the ID its provider expects, such as `model` in `~/.codex/config.toml`; for Pi, the `provider/id` from `pi --list-models <name>`.
+   Model IDs: for Codex, the ID its provider expects, such as `model` in `~/.codex/config.toml`; for Pi, the `provider/id` from `pi --list-models <name>`; for Claude Code, the name the gateway serves, which is Pi's ID without the provider prefix when both use the same gateway (`workbuddy/glm-5.4` for Pi's `magpie/workbuddy/glm-5.4`).
 4. Wait with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. It waits up to nine minutes, prints one JSON line with the worker's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read `<dir>/<name>.report.md`; if it is missing, read the screen with `hc read <name> --lines 80`.
    - `2`: blocked. See "Blocked workers".
@@ -41,7 +48,9 @@ For parallel workers, launch each with its own name, then wait on each in turn. 
 
 A worker that needs a person shows a question on its screen. `msg` in the wait output gives it in short form, and `hc read <name>` shows it in full with its options.
 
-- **Folder trust**: Codex asks once per repository whether to trust it, and reports no status meanwhile (exit `5`). This is the user's decision. Ask them; if they agree, choose the first option with `hc keys <name> enter`.
+- **Folder trust**: these questions report no status (exit `5`), and the answer is the user's decision. Ask them; if they agree, pick the trusting option, and check the screen first for which option the cursor is on.
+  - Codex asks once per repository; its first option trusts it (`hc keys <name> enter`).
+  - Claude Code asks in every new session whether to trust the exchange directory added with `--add-dir`; its cursor starts on "No, exit" (`hc keys <name> down enter` trusts it). The user can stop this question for good by starting Claude Code once in `~/.cache/task-orchestrator/herdr` and trusting that directory.
 - **Approvals**: pi-auto-mode blocks risky actions and tells the worker why; after too many denials it asks the person instead. Relay that question to the user, or tell them to answer in the terminal with `hc attach <name>`.
 
 Never answer a question yourself, and never use `hc send --force` to get past one. After the answer, run `hc-wait.py <name> <turn>` with the `turn` the blocked result printed: an agent counts a new turn each time it stops working, including when it blocks.
@@ -60,5 +69,7 @@ After the final summary, run `hc kill <name>` and then `hc rm <name>` for every 
 
 - Codex needs `--no-daemon`, or its commands run outside hc. In the `workspace-write` sandbox it has no network, so a check that needs it ends up in `BLOCKERS`.
 - Pi has no sandbox and no approvals of its own. Launch it only with the pi-auto-mode extension: `pi --help` lists `--auto-mode` when it is installed. If it is missing, tell the user and ask for another model; do not run Pi without it unless the user explicitly accepts that.
-- Both harnesses can write the repository, a `REVIEW` worker included. Its agent definition forbids that, and the gate's `git status` check confirms it.
-- Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. Which efforts Codex accepts depends on the model. If a worker exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.
+- Claude Code reads the gateway settings from its own `~/.claude/settings.json`, so a new instance reaches the same gateway as you. Its auto mode lets a classifier approve or block each action.
+- Every harness can write the repository, a `REVIEW` worker included. Its agent definition forbids that, and the gate's `git status` check confirms it.
+- Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. Claude Code accepts `low`, `medium`, `high`, `xhigh` and `max`. Which efforts Codex accepts depends on the model. If a worker exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.
+- To confirm which model and effort a worker used, read its banner or status line with `hc read <name>`. Claude Code also records `"model"` and `"effort"` on every reply in its transcript under `~/.claude/projects/`.

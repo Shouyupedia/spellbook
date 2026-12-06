@@ -115,15 +115,17 @@ cp ~/spellbook/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/
 | :--- | :--- |
 | GPT 系列（名称含 `gpt`） | Codex，经 herdr-core 在独立终端里运行 |
 | Gemini 系列（名称含 `gemini`） | Pi，经 herdr-core 在独立终端里运行 |
-| Claude 或其他模型 | 本地子代理 |
+| Claude 系列 | 本地子代理 |
+| 其他模型（如 DeepSeek、GLM） | 新开一个 Claude Code，经 herdr-core 在独立终端里运行，模型由 Claude Code 所连的网关提供 |
 
-本地子代理在 Claude Code 里用 `Agent` 工具派发：Claude 模型按别名（`opus`、`sonnet`、`haiku`、`fable`）指定，并带上推理强度。`Agent` 工具指定不了其他模型，这时子代理沿用会话默认模型或路由器的选择，主代理会告诉你。
+本地子代理在 Claude Code 里用 `Agent` 工具派发：Claude 模型按别名（`opus`、`sonnet`、`haiku`、`fable`）指定，并带上推理强度。`Agent` 工具指定不了其他模型，所以其他模型改由新开的 Claude Code 以 `--model` 运行。
 
-Codex 和 Pi 两条路线的要求：
+经 herdr-core 的三条路线（Codex、Pi、新开的 Claude Code）的要求：
 
 - 安装 [herdr-core](https://herdr.dev)（命令 `hc`）。每个代理跑在自己的终端里，可以用 `hc attach <名称>` 旁观或接手。主代理用 `skills/task-orchestrator/scripts/hc-wait.py` 等待结果，需要 Python 3。
 - Codex 用 `-s workspace-write -a never` 在沙箱里运行，不会询问，但沙箱内没有网络。第一次在某个仓库派发时，Codex 会询问是否信任这个文件夹；主代理会把问题转给你，不会自己回答。
 - Pi 自己没有沙箱和审批，必须装 pi-auto-mode 扩展（`pi install git:github.com/Shouyupedia/pi-auto-mode`），以 `--auto-mode auto` 运行：常规开发操作自动放行，高风险操作拦截。没装时主代理会请你换一个模型。Gemini 模型的名称用 `pi --list-models gemini` 列出的 `provider/id`。
+- 新开的 Claude Code 以 `--permission-mode auto` 运行，并用 `--add-dir` 读写交换目录。它每次新会话都会问是否信任这个目录，主代理会转问你；想免掉这一问，在 `~/.cache/task-orchestrator/herdr` 里启动一次 Claude Code 并选信任。
 - 提示词和报告放在 `~/.cache/task-orchestrator/herdr/` 下的临时目录里，编排结束后删除。
 
 ### pi

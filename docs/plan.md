@@ -98,3 +98,13 @@
 - 一次提问里问不出“按 `WORK` 的回答调整 `REVIEW` 的选项顺序”，`SKILL.md` 改为 `REVIEW` 的选项从另一系列的模型开始。
 
 未验证：Codex 路线在用户自己的 hc core 上运行、主代理自身运行在 hc 终端里的情况、并行派发、多轮修复的完整编排。
+
+第二次真实任务（同日，修 `hc-wait.py` 测试的三条非阻塞意见，测试非 Claude 模型是否被正确使用）：
+
+- 用户选 `WORK` 用 `workbuddy/deepseek-v4.1-flash`、high，`REVIEW` 用 `workbuddy/glm-5.4`、xhigh。按当时的规则这两个“其他模型”应走本地子代理，但 `Agent` 工具只能指定 Claude 的别名，指定不了它们。经用户提议，改为经 herdr-core 新开 Claude Code，以 `--model`、`--effort`、`--permission-mode auto` 启动；Claude Code 从自己的 `~/.claude/settings.json` 读网关设置。规则相应改为：GPT 走 Codex，Gemini 走 Pi，Claude 走本地子代理，其他模型走新开的 Claude Code。
+- `WORK`：第一次启动时任务没发出去，原因是 Claude Code 的 `--add-dir` 接受多个值，把任务行当成了第二个目录；之后用 `hc send` 补发，59 秒完成，`hc-wait.py` 和测试各改一处，测试增加到 15 项，全部通过。门禁：只改了这两个文件。启动命令已改为在任务行前加 `--`。
+- `REVIEW`：438 秒，`APPROVE`，两项验收测试通过，评审没有改文件（前后哈希一致）。另有 2 条非阻塞意见：测试里的 `2>/dev/null` 会吞掉脚本失败时的 traceback；`bad-after` 用例带了一行永远读不到的场景。评审报告里写同步测试有 17 项，实际是 15 项，属于计数错误。
+- 模型核实：`WORK` 工人的对话记录里 40 条回复都是 `"model":"workbuddy/deepseek-v4.1-flash"`、`"effort":"high"`；`REVIEW` 工人的 27 条回复都是 `"model":"workbuddy/glm-5.4"`、`"effort":"xhigh"`；两者启动横幅分别显示 `workbuddy/deepseek-v4.1-flash with high effort` 和 `workbuddy/glm-5.4 with xhigh effort`。上一次的本地子代理（`model: opus`）10 条回复都是 `group/claude-opus`。
+- Claude Code 每个新会话都会询问是否信任 `--add-dir` 加入的交换目录，期间不上报状态，`hc-wait.py` 按设计在 90 秒后以 5 退出。两次都经用户同意后才回答。
+
+未验证：Codex 路线在用户自己的 hc core 上运行、主代理自身运行在 hc 终端里、并行派发、多轮修复的完整编排。

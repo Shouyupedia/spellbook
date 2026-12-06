@@ -42,9 +42,10 @@ Route each type by its model's name:
 |---|---|---|
 | GPT (`gpt` in the name) | Codex, through herdr-core | [references/herdr.md](references/herdr.md) |
 | Gemini (`gemini` in the name) | Pi, through herdr-core | [references/herdr.md](references/herdr.md) |
-| Claude, or any other | A local subagent | `"Platform integration"` |
+| Claude | A local subagent | `"Platform integration"` |
+| Any other | A new Claude Code, through herdr-core | [references/herdr.md](references/herdr.md) |
 
-If a route's tools are missing (`hc` for both herdr-core routes, plus `codex`, or `pi` with its `pi-auto-mode` extension), tell the user and ask for another model.
+If a route's tools are missing (`hc` for every herdr-core route, plus `codex`, `pi` with its `pi-auto-mode` extension, or `claude`), tell the user and ask for another model.
 
 ## Prompt format
 
@@ -69,7 +70,7 @@ SCOPE:
 ```
 
 - Write every prompt in English and make it self-contained: paths, excerpts, acceptance criteria. Never send `"continue"` or `"do the next step"` as a first prompt.
-- The rules workers follow and their reply format are in the agent definitions ([agents/work.md](agents/work.md), [agents/review.md](agents/review.md)); do not repeat them in the prompt. Codex and Pi workers do not load them, nor do the hosts named in `"Platform integration"`; for those, make the first `CONTEXT` line `Read <skill-dir>/agents/<work|review>.md first and follow it.` Never point a worker at this `SKILL.md`.
+- The rules workers follow and their reply format are in the agent definitions ([agents/work.md](agents/work.md), [agents/review.md](agents/review.md)); do not repeat them in the prompt. Workers launched through herdr-core do not load them, nor do the hosts named in `"Platform integration"`; for those, make the first `CONTEXT` line `Read <skill-dir>/agents/<work|review>.md first and follow it.` Never point a worker at this `SKILL.md`.
 - For `REVIEW`, pass the request and where to find the change, never the worker's reply or reasoning.
 - Forbid commits, pushes, deletions and migrations unless the user asked for them.
 - Size the limits in `SCOPE` to the request. The default is no new files and only the tests the change needs.
@@ -102,7 +103,7 @@ Fan out only when the pieces are independent, each is large enough to justify a 
 - Make line 1 of every delegated prompt exactly `TASK_TYPE: WORK` or `TASK_TYPE: REVIEW`, with nothing before it and nothing else on the line. An external router, where one is configured, may match that line literally. Choose a model only from the user's answer under `"Choose models"`.
 - **Claude Code**: call `Agent` with `subagent_type` `work` or `review`, including any plugin prefix such as `task-orchestrator:review`. If those agents are not installed, use `general-purpose` with the `Read ... first` line from `"Prompt format"`. Never use the built-in `Explore` or `Plan`. Prefix `description` with `[WORK]` or `[REVIEW]`.
   - For a Claude model, set `model` to its alias (`opus`, `sonnet`, `haiku` or `fable`) and `effort` to the chosen effort.
-  - For any other model, set only `effort`: `Agent` cannot pin that model, so tell the user the subagent runs on the session's default model or the router's choice.
+  - `Agent` cannot pin a non-Claude model. When `hc` is missing and the user still wants a local subagent for one, set only `effort`, and tell the user it runs on the session's default model or the router's choice.
 - Outside Claude Code (`Codex`, `opencode`, `pi`), or when a router sends tasks to models from several vendors, read [references/platforms.md](references/platforms.md).
 
 ## Final summary
