@@ -105,7 +105,26 @@ cp ~/spellbook/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/
 
 装好后，`task-orchestrator` 按任务类型选用 `task-orchestrator/work` 或 `task-orchestrator/review`；未安装时使用内置的 `general`，并让它先读对应的定义文件。`review` 是只读代理，禁用 `edit` 权限，涵盖编辑、写入和补丁工具；它仍保留 shell 来运行验收检查，所以这项权限不能保证仓库未被修改。两个代理都禁止继续派发子代理和直接向用户提问。
 
-代理定义和调用都不指定 `model`，未配置外部路由器时继承父会话的模型。配置了路由器时，将 `TASK_TYPE: WORK` 或 `TASK_TYPE: REVIEW` 放在每个任务 prompt 的首行，并在网关确认实际选中的模型。任务类型从 6 种减到了 2 种，按旧类型名匹配的网关规则需要改成这两个名称。维护代理正文时，同步修改 `agents/` 和 `agents-opencode/`；`bash tests/task-orchestrator-sync.sh` 会检查两份的 `description` 和正文一致。
+代理定义不指定 `model`，模型和推理强度由你在每次编排派发前选择，见下一节。配置了路由器时，将 `TASK_TYPE: WORK` 或 `TASK_TYPE: REVIEW` 放在每个任务 prompt 的首行，并在网关确认实际选中的模型。任务类型从 6 种减到了 2 种，按旧类型名匹配的网关规则需要改成这两个名称。维护代理正文时，同步修改 `agents/` 和 `agents-opencode/`；`bash tests/task-orchestrator-sync.sh` 会检查两份的 `description` 和正文一致。
+
+### 按模型分派到 Codex、Pi 或本地子代理
+
+每次编排第一次派发前，主代理一次性询问 `WORK` 和 `REVIEW` 各用哪个模型和推理强度，整次编排（包括修复轮次）沿用这个回答。运行位置按模型名决定：
+
+| 模型 | 运行位置 |
+| :--- | :--- |
+| GPT 系列（名称含 `gpt`） | Codex，经 herdr-core 在独立终端里运行 |
+| Gemini 系列（名称含 `gemini`） | Pi，经 herdr-core 在独立终端里运行 |
+| Claude 或其他模型 | 本地子代理 |
+
+本地子代理在 Claude Code 里用 `Agent` 工具派发：Claude 模型按别名（`opus`、`sonnet`、`haiku`、`fable`）指定，并带上推理强度。`Agent` 工具指定不了其他模型，这时子代理沿用会话默认模型或路由器的选择，主代理会告诉你。
+
+Codex 和 Pi 两条路线的要求：
+
+- 安装 [herdr-core](https://herdr.dev)（命令 `hc`）。每个代理跑在自己的终端里，可以用 `hc attach <名称>` 旁观或接手。主代理用 `skills/task-orchestrator/scripts/hc-wait.py` 等待结果，需要 Python 3。
+- Codex 用 `-s workspace-write -a never` 在沙箱里运行，不会询问，但沙箱内没有网络。第一次在某个仓库派发时，Codex 会询问是否信任这个文件夹；主代理会把问题转给你，不会自己回答。
+- Pi 自己没有沙箱和审批，必须装 pi-auto-mode 扩展（`pi install git:github.com/Shouyupedia/pi-auto-mode`），以 `--auto-mode auto` 运行：常规开发操作自动放行，高风险操作拦截。没装时主代理会请你换一个模型。Gemini 模型的名称用 `pi --list-models gemini` 列出的 `provider/id`。
+- 提示词和报告放在 `~/.cache/task-orchestrator/herdr/` 下的临时目录里，编排结束后删除。
 
 ### pi
 

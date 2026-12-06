@@ -25,9 +25,26 @@ Design and planning have no subagent type. The main agent holds the conversation
 ## Flow
 
 1. **Plan.** Settle the design, the open questions and the acceptance criteria (the command that proves the work, where one exists) yourself. Tell the user the plan before dispatching: steps, files, and how it will be checked. Stop for an answer only when the request leaves a decision open that is costly to reverse.
-2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it. Otherwise dispatch one `WORK` subagent for the whole change, or several when `"Parallel dispatch"` applies. Do not split by phase: the agent that writes the code also writes its tests and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
+2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it. Before the first dispatch, ask which models to use (`"Choose models"`). Then dispatch one `WORK` subagent for the whole change, or several when `"Parallel dispatch"` applies. Do not split by phase: the agent that writes the code also writes its tests and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
 3. **Gate each result.** Read the reply, then run `git status --short` and confirm that every changed path is inside `SCOPE`. If the tree was dirty before dispatch, compare with the status you saw then; outside Git, check the files listed in `CHANGES`. On `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
 4. **Final REVIEW**, then **fix rounds** if it asks for changes, then the **final summary**. Each has a section below.
+
+## Choose models
+
+Before the first dispatch, ask the user which model and reasoning effort `WORK` and `REVIEW` use. Skip a type you will not dispatch, such as `WORK` when you make the change yourself. Ask once, in one question call (`AskUserQuestion` in Claude Code; a numbered list where there is no question tool), and keep the answers for the whole run, fix rounds included.
+
+- Model options: the session's own model; Codex's configured model (`model` in `~/.codex/config.toml`) when `codex` is installed; the Gemini models from `pi --list-models gemini` when `pi` is installed. The user can name any other. Start the `REVIEW` options with a different model family than the `WORK` options, since a review on another model is more independent.
+- Effort options: `low`, `medium`, `high`, `xhigh`. The user can name another.
+
+Route each type by its model's name:
+
+| Model | Runs in | How |
+|---|---|---|
+| GPT (`gpt` in the name) | Codex, through herdr-core | [references/herdr.md](references/herdr.md) |
+| Gemini (`gemini` in the name) | Pi, through herdr-core | [references/herdr.md](references/herdr.md) |
+| Claude, or any other | A local subagent | `"Platform integration"` |
+
+If a route's tools are missing (`hc` for both herdr-core routes, plus `codex`, or `pi` with its `pi-auto-mode` extension), tell the user and ask for another model.
 
 ## Prompt format
 
@@ -52,7 +69,7 @@ SCOPE:
 ```
 
 - Write every prompt in English and make it self-contained: paths, excerpts, acceptance criteria. Never send `"continue"` or `"do the next step"` as a first prompt.
-- The rules workers follow and their reply format are in the agent definitions ([agents/work.md](agents/work.md), [agents/review.md](agents/review.md)); do not repeat them in the prompt. Where the host did not load those definitions (see `"Platform integration"`), make the first `CONTEXT` line `Read <skill-dir>/agents/<work|review>.md first and follow it.` Never point a worker at this `SKILL.md`.
+- The rules workers follow and their reply format are in the agent definitions ([agents/work.md](agents/work.md), [agents/review.md](agents/review.md)); do not repeat them in the prompt. Codex and Pi workers do not load them, nor do the hosts named in `"Platform integration"`; for those, make the first `CONTEXT` line `Read <skill-dir>/agents/<work|review>.md first and follow it.` Never point a worker at this `SKILL.md`.
 - For `REVIEW`, pass the request and where to find the change, never the worker's reply or reasoning.
 - Forbid commits, pushes, deletions and migrations unless the user asked for them.
 - Size the limits in `SCOPE` to the request. The default is no new files and only the tests the change needs.
@@ -70,7 +87,7 @@ Skip the final `REVIEW` only when no file changed or the user explicitly decline
 
 - `APPROVE`: close the task list and write the summary. List `non-blocking` findings there; do not fix them by default.
 - `REQUEST_CHANGES` on a review-only request: report the findings; do not fix them.
-- `REQUEST_CHANGES` when fixing is part of the request: send the `blocking` findings to the agent that made the change, by continuing it rather than starting a new one (in Claude Code, `SendMessage` to that agent). It already holds the context. If you made the change yourself, fix it yourself. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
+- `REQUEST_CHANGES` when fixing is part of the request: send the `blocking` findings to the agent that made the change, by continuing it rather than starting a new one (in Claude Code, `SendMessage` to that agent; under herdr-core, `hc send`). It already holds the context. If you made the change yourself, fix it yourself. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
 - Where the host cannot continue an agent, or the agent is gone after compaction, dispatch a fresh one with the findings and the changed paths.
 - A finding against the design itself goes to the user, not to a worker.
 - At most 2 fix rounds per finding. After that, stop and report it as unresolved, with the evidence.
@@ -82,8 +99,10 @@ Fan out only when the pieces are independent, each is large enough to justify a 
 
 ## Platform integration
 
-- Make line 1 of every delegated prompt exactly `TASK_TYPE: WORK` or `TASK_TYPE: REVIEW`, with nothing before it and nothing else on the line. An external router, where one is configured, may match that line literally to pick the model, so never set a `model` parameter yourself.
+- Make line 1 of every delegated prompt exactly `TASK_TYPE: WORK` or `TASK_TYPE: REVIEW`, with nothing before it and nothing else on the line. An external router, where one is configured, may match that line literally. Choose a model only from the user's answer under `"Choose models"`.
 - **Claude Code**: call `Agent` with `subagent_type` `work` or `review`, including any plugin prefix such as `task-orchestrator:review`. If those agents are not installed, use `general-purpose` with the `Read ... first` line from `"Prompt format"`. Never use the built-in `Explore` or `Plan`. Prefix `description` with `[WORK]` or `[REVIEW]`.
+  - For a Claude model, set `model` to its alias (`opus`, `sonnet`, `haiku` or `fable`) and `effort` to the chosen effort.
+  - For any other model, set only `effort`: `Agent` cannot pin that model, so tell the user the subagent runs on the session's default model or the router's choice.
 - Outside Claude Code (`Codex`, `opencode`, `pi`), or when a router sends tasks to models from several vendors, read [references/platforms.md](references/platforms.md).
 
 ## Final summary

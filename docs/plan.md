@@ -34,9 +34,9 @@
 
 同日还处理了一个原有问题：这台机器的 PowerShell 里，`bash` 指向 WSL 的 `C:\WINDOWS\system32\bash.exe`。实测用它调用脚本时，Windows 绝对路径里的反斜杠被吃掉，`state.sh` 退出码为 1；用相对路径能跑，但运行目录建在 WSL 的 home 下，同一工作区的指纹也和 Git Bash 算出的不同，门禁的 `STATE` 比对和 `SKIPPED` 复用都会失效。`references/platforms.md` 新增 Windows PowerShell 一条：用 Git Bash 的完整路径调用三个脚本，运行目录写成 `C:/Users/...`，基线在 Git Bash 里重定向。实测这样做时，`verify.sh` 第二次运行返回 `SKIPPED`，`checks.tsv` 里的日志路径是 `C:/Users/...`，`C:\`、`C:/`、`/c/` 三种写法得到同一指纹；基线在 PowerShell 7.7 里用 `>` 重定向时字节不变，在 Windows PowerShell 5.1 里会变成带 BOM 的 UTF-16，所以统一在 Git Bash 里重定向。另外派发了一个 `task-orchestrator/review` 子代理，prompt 里的 `VERIFY` 和 `STATE` 按这种写法给出：它通过 `VERIFY` 跑了一项检查，`checks.tsv` 记下 exit 0；报告按正文的说明用 PowerShell here-string 加 `Set-Content` 写成，没有 BOM；它报告的 `STATE` 与之后主代理算出的一致，和基线相比仓库里没有它改动的文件。没有跑过完整的多阶段编排。
 
-## 4. 按任务类型固定 harness、模型和推理强度（待实施）
+## 4. 按任务类型固定 harness、模型和推理强度（已由第 6 项取代）
 
-2026-12-06 注：第 5 项把任务类型减为 `WORK` 和 `REVIEW`，并删除了 `state.sh`、`verify.sh` 和运行目录。下文提到的 `IMPLEMENTATION`、`DEBUGGING` 试点、`state.sh` 基线、`verify.sh` 检查记录和 `RUN_DIR` 已不存在，实施前按新流程重定。
+2026-12-06 注：第 5 项把任务类型减为 `WORK` 和 `REVIEW`，并删除了 `state.sh`、`verify.sh` 和运行目录。下文提到的 `IMPLEMENTATION`、`DEBUGGING` 试点、`state.sh` 基线、`verify.sh` 检查记录和 `RUN_DIR` 已不存在。第 6 项改为每次编排前由用户选模型，经 herdr-core 派发给 Codex 或 Pi，不需要自建 MCP 派发器；下文保留作为原始设想。
 
 现有网关只能选模型。计划由 `task-orchestrator` 决定每类任务使用哪个官方 harness（运行模型和工具的程序）、哪个模型，以及哪档推理强度（`effort`）。目标是让同类任务每次都用指定组合，例如让 `REVIEW` 使用不同于 `IMPLEMENTATION` 的模型做独立审查。是否更快或更省，需要实测。
 
@@ -70,3 +70,31 @@
 
 未验证：没有用新流程跑过一次完整编排，耗时和 token 的实际降幅未测。科学代码的规则块从逐字粘贴改为让子代理读文件，子代理是否照读也未测。
 
+## 6. 按用户选的模型分派到 Codex、Pi 或本地子代理（`herdr` 分支，已做简单实测）
+
+2026-12-06 在 `herdr` 分支实现，取代第 4 项的 MCP 派发器。本机装的是 herdr-core 0.1.23（命令 `hc`），不是旧版 `herdr` 终端复用器，两者命令不同。
+
+- 每次编排第一次派发前，主代理一次性询问 `WORK` 和 `REVIEW` 各用哪个模型和推理强度。GPT 模型交给 Codex，Gemini 模型交给 Pi，两者都经 herdr-core 在独立终端里运行；Claude 和其他模型用本地子代理，Claude Code 里按别名设置 `model`，并设置 `effort`。
+- 流程写在 `references/herdr.md`：prompt 写进 `~/.cache/task-orchestrator/herdr/run.*/` 下的文件，`hc run --bg --no-notify` 启动时把任务作为第一条消息传入，再用 `scripts/hc-wait.py` 等结果、读报告文件；修复轮次用 `hc send` 续用同一个代理。
+- 新增 `scripts/hc-wait.py`。`hc wait` 在代理启动后、开始任务前报告 `idle` 时会立即返回；代理每次停止工作（包括进入 `blocked`）轮次加一。脚本一直等到轮次超过传入值，按完成、需要人回答、出错、超时、启动无响应五种情况给出退出码。
+- 代理定义改为：任务指定了报告文件时写到那里，否则仍以最终回复为报告。
+- 起初用 hc 模板固定每种类型的模型，并让 Antigravity 做 `WORK`。模板只能写死模型，而且 `~/.config` 对 Claude Code 是读取禁区，模板只能由用户自己安装，所以改为启动时直接给出命令，Antigravity 也不再使用。
+
+实测（隔离的 hc core，`HC_SESSION` 和 XDG 路径都指向临时目录；测试仓库是 `/tmp` 下一个带错误 `add` 函数和一条 unittest 的小仓库）：
+
+- `WORK` 派给 Pi，模型 `magpie/orbit/agy-cli/gemini-4-neon`，`--thinking high --auto-mode auto`：84 秒完成，复现失败、改一行、重跑测试、写报告，没有被拦或询问。门禁：`git status` 只有 `calc.py`。第一次运行因网关侧模型问题拖了 5 分多钟，按用户要求停掉重测。
+- `REVIEW` 派给 Codex，`orbit/stella/gpt-6.1-sol`，`xhigh`：`hc-wait.py` 一次调用等了 42 秒，返回 `APPROVE`。
+- 修复轮次：对同一个评审终端 `hc send`，再 `hc-wait.py review-1 1`，23 秒后返回，报告被覆盖。
+- Codex 在未信任的仓库里先显示信任问题，期间不报告状态；`hc send --if idle` 会拒绝发送，不会误按回车替用户答应。信任是用户经提问同意后才答的。
+- 自动模式拦下了两种做法：替用户回答 Codex 的信任问题，以及不带审批层启动 Pi。因此 Pi 一律带 pi-auto-mode 扩展启动。`~/.pi/agent/settings.json` 里原来登记的 `../../AutomodeForPi` 路径已不存在，经用户同意改为 `../../agent-auto-mode`。
+
+测试结束后删除了测试终端、隔离 core 的目录、测试仓库和交换目录，并从 `~/.codex/config.toml` 里删掉了测试仓库的信任记录。
+
+真实任务试运行（同日，本仓库 `herdr` 分支，给 `scripts/hc-wait.py` 加回归测试）：
+
+- 按 `Choose models` 一次问了四个问题，用户选 `WORK` 用 Claude、medium，`REVIEW` 用 Pi 的 `gemini-4-neon`、high。
+- `WORK` 走本地子代理：`general-purpose`，`model: opus`，`effort: medium`，约 1 分钟新增 `tests/task-orchestrator-hc-wait.sh`，10 项检查通过，没有改 `hc-wait.py`。门禁：新增路径只有这个文件，`hc-wait.py` 哈希不变。
+- `REVIEW` 走用户自己的 hc core：第一次启动 Pi 立即退出，`hc-wait.py` 返回 3。原因是 hc core 启动时捕获的环境里 `node` 是系统的 v18，Pi 1.8.0 需要更新的 Node；主代理的 shell 用的是 nvm 的 v26。改为启动时用 `env PATH="$PATH"` 把主代理的 `PATH` 传给工人，重启后 143 秒返回 `APPROVE`，两项验收测试都通过，另有 3 条非阻塞意见。`references/herdr.md` 的两条启动命令都加了这一点。
+- 一次提问里问不出“按 `WORK` 的回答调整 `REVIEW` 的选项顺序”，`SKILL.md` 改为 `REVIEW` 的选项从另一系列的模型开始。
+
+未验证：Codex 路线在用户自己的 hc core 上运行、主代理自身运行在 hc 终端里的情况、并行派发、多轮修复的完整编排。

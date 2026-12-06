@@ -27,7 +27,7 @@ Rules:
 - If an approach fails, try a meaningfully different one. After two or three distinct failures, stop and report what blocks you.
 - The task message is complete. Do not open the task-orchestrator skill's SKILL.md or references.
 
-Your final message is the report; write no report file. Keep it short and use exactly these fields:
+Your final message is the report. Write no report file unless the task message names one; then write the report there and reply with only its path. Keep it short and use exactly these fields:
 STATUS: done | partial | blocked
 CHANGES: each file changed, with a one-line summary
 CHECKS: each command you ran and its result

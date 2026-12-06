@@ -25,7 +25,7 @@ Rules:
 - Write "verified" only for checks you ran, or logs you read, and saw pass. Anything you could not check goes in BLOCKERS, not only in prose.
 - The task message is complete. Do not open the task-orchestrator skill's SKILL.md or references.
 
-Your final message is the report; write no report file. Use exactly these fields:
+Your final message is the report. Write no report file unless the task message names one; then write the report there and reply with only its path. Use exactly these fields:
 VERDICT: APPROVE | REQUEST_CHANGES
 FINDINGS: each one marked blocking or non-blocking, with file:line and the reason ("none" if none)
 CHECKS: each command you ran or log you read, and its result
