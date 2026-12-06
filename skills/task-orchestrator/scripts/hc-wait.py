@@ -52,10 +52,19 @@ def finish(code, name, info, started):
 
 
 def main():
+    usage = "usage: hc-wait.py <name> <after-turn>"
     if len(sys.argv) != 3:
-        print("usage: hc-wait.py <name> <after-turn>", file=sys.stderr)
+        print(usage, file=sys.stderr)
         return 64
-    name, after = sys.argv[1], int(sys.argv[2])
+    try:
+        after = int(sys.argv[2])
+    except ValueError:
+        print(usage, file=sys.stderr)
+        return 64
+    if after < 0:
+        print(usage, file=sys.stderr)
+        return 64
+    name = sys.argv[1]
     started = time.monotonic()
     while True:
         info = get(name)

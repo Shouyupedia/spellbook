@@ -57,7 +57,7 @@ run_case() {
   local scenario="$tmp/$1.jsonl" after="$2"
   shift 2
   printf '%s\n' "$@" > "$scenario"
-  out=$(HC_SCENARIO="$scenario" PATH="$tmp/bin:$PATH" python3 -I "$script" worker "$after")
+  out=$(HC_SCENARIO="$scenario" PATH="$tmp/bin:$PATH" timeout 20 python3 -I "$script" worker "$after" 2>/dev/null)
   code=$?
 }
 
@@ -88,15 +88,26 @@ check "blocked: printed msg" "$(field msg)" "Allow edit of main.py?"
 run_case error 0 \
   '{"state":"live","status":{"app":"pi","state":"error"},"turn":0}'
 check "status error: exit code" "$code" 3
+check "status error: status field" "$(field status)" error
 
 run_case finished 0 \
   '{"state":"finished","status":null,"turn":1}'
 check "state finished: exit code" "$code" 3
+check "state finished: state field" "$(field state)" finished
 
 run_case gone 0 gone
 check "hc get fails: exit code" "$code" 3
+check "hc get fails: state field" "$(field state)" gone
 
-PATH="$tmp/bin:$PATH" python3 -I "$script" worker > /dev/null 2>&1
+run_case bad-after abc \
+  '{"state":"live","status":{"app":"pi","state":"idle"},"turn":0}'
+check "non-integer after-turn: exit code" "$code" 64
+
+run_case negative-after -1 \
+  '{"state":"live","status":{"app":"pi","state":"idle"},"turn":0}'
+check "negative after-turn: exit code" "$code" 64
+
+PATH="$tmp/bin:$PATH" timeout 20 python3 -I "$script" worker > /dev/null 2>&1
 check "wrong argument count: exit code" "$?" 64
 
 exit "$failed"
