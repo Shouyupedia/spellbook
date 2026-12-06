@@ -6,7 +6,7 @@
 
 | 技能 | 用途 | 分组 |
 | :--- | :--- | :--- |
-| [task-orchestrator](skills/task-orchestrator/SKILL.md) | 多步开发任务按类型拆分，分派给子代理，带检查台账和独立评审；只在显式调用时加载 | `task-orchestrator` |
+| [task-orchestrator](skills/task-orchestrator/SKILL.md) | 主代理做计划，改代码交给子代理，最后做一次独立评审；只在显式调用时加载 | `task-orchestrator` |
 | [right-sized-work](skills/right-sized-work/SKILL.md) | 控制产出规模：不过度防御、不滥建测试和文件，如实报告阻塞 | `general-skills` |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 | `general-skills` |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR | `general-skills` |
@@ -19,7 +19,7 @@
 技能之间的关系：
 
 - `science-coding` 的 3 个技能是对 `right-sized-work` 的领域补充，冲突时以科学规则为准。它们需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
-- 不能假设 `task-orchestrator` 的子代理会加载技能。通用规则由它自带的标准 CONSTRAINTS 块逐字带进每个子代理的 prompt；科学代码再按 `lean-sci-verification` 的 `references/orchestration.md` 追加一块。
+- 不能假设 `task-orchestrator` 的子代理会加载技能。通用规则写在它的子代理定义（`agents/work.md` 和 `agents/review.md`）里；宿主没有加载这些定义时，prompt 里加一行让子代理先读对应文件。科学代码再按 `lean-sci-verification` 的 `references/orchestration.md` 让子代理读取科学规则块。
 - 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责，最终报告的顺序由 `right-sized-work` 的 `Communication` 小节负责。
 
 ## 安装
@@ -47,7 +47,7 @@ claude plugin install science-coding@spellbook
 ```
 
 - 从本地克隆安装时，把第一行的仓库名换成克隆目录的路径。
-- `task-orchestrator` 插件同时安装 6 个子代理定义，名称带插件前缀，例如 `task-orchestrator:review`。
+- `task-orchestrator` 插件同时安装 2 个子代理定义 `work` 和 `review`，名称带插件前缀，例如 `task-orchestrator:review`。
 - 更新：`claude plugin marketplace update spellbook`。
 
 不用插件时，把技能目录复制到 `~/.claude/skills/`，并另外复制子代理定义，因为 Claude Code 不会把技能目录里的 `agents/` 当作子代理：
@@ -59,7 +59,7 @@ cp -r ~/spellbook/skills/* ~/.claude/skills/
 cp ~/spellbook/skills/task-orchestrator/agents/*.md ~/.claude/agents/
 ```
 
-没有安装这 6 个子代理时，`task-orchestrator` 改用 `general-purpose`。opencode 也读取 `~/.claude/skills/`，所以这种复制方式不要和下面的共享目录同时用。
+没有安装这 2 个子代理时，`task-orchestrator` 改用 `general-purpose`，并让它先读对应的定义文件。opencode 也读取 `~/.claude/skills/`，所以这种复制方式不要和下面的共享目录同时用。
 
 ### Codex、opencode 和 pi：共享目录
 
@@ -73,7 +73,9 @@ cp -r ~/spellbook/skills/* ~/.agents/skills/
 
 - 只装一部分时，把 `skills/*` 换成要装的技能目录。
 - 只给某个项目用时，把目标换成该项目根目录下的 `.agents/skills/`。
-- 更新：`git -C ~/spellbook pull`，然后重新执行 `cp` 那一行。`cp` 不会删除仓库里已经移除的技能：以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `lean-sci-verification`。
+- 更新：`git -C ~/spellbook pull`，然后重新执行 `cp` 那一行。`cp` 不会删除仓库里已经移除的文件：
+  - 以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `lean-sci-verification`。
+  - `task-orchestrator` 已删除 `scripts/` 目录和 `brainstorming`、`planning`、`implementation`、`testing`、`debugging` 这 5 个子代理定义。以前复制过的，手动删掉目标目录里的这些文件，包括 `~/.claude/agents/` 和 opencode 的 `agents/task-orchestrator/` 下的旧定义。
 
 ### Codex
 
@@ -90,7 +92,7 @@ cp -r ~/spellbook/skills/* ~/.agents/skills/
 }
 ```
 
-使用 `task-orchestrator` 时，另外安装 OpenCode V2 格式的 6 个子代理。它们放在单独的 `task-orchestrator/` 子目录里，代理名因此带上目录前缀，例如 `task-orchestrator/review`，不会和其他同名代理冲突：
+使用 `task-orchestrator` 时，另外安装 OpenCode V2 格式的 2 个子代理。它们放在单独的 `task-orchestrator/` 子目录里，代理名因此带上目录前缀，例如 `task-orchestrator/review`，不会和其他同名代理冲突：
 
 ```bash
 mkdir -p ~/.config/opencode/agents/task-orchestrator
@@ -99,11 +101,11 @@ cp ~/spellbook/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/
 
 - 只给某个项目用时，把复制目标换成该项目根目录下的 `.opencode/agents/task-orchestrator/`。
 - 更新：重新执行 `cp` 那一行。
-- 复制后运行 `opencode reload`，几秒后用 `opencode debug agents` 确认列表里有这 6 个代理。`reload` 刚返回时列表可能还没更新。
+- 复制后运行 `opencode reload`，几秒后用 `opencode debug agents` 确认列表里有这 2 个代理。`reload` 刚返回时列表可能还没更新。
 
-装好后，`task-orchestrator` 按任务类型选用 `task-orchestrator/brainstorming`、`task-orchestrator/planning`、`task-orchestrator/implementation`、`task-orchestrator/testing`、`task-orchestrator/debugging` 或 `task-orchestrator/review`；未安装时使用内置的 `general`。三个只读代理（`brainstorming`、`planning`、`review`）禁用 `edit` 权限，涵盖编辑、写入和补丁工具；仍保留 shell 来写任务报告，因此仓库未被修改还需由编排器的基线对比确认。所有代理都禁止继续派发子代理和直接向用户提问。
+装好后，`task-orchestrator` 按任务类型选用 `task-orchestrator/work` 或 `task-orchestrator/review`；未安装时使用内置的 `general`，并让它先读对应的定义文件。`review` 是只读代理，禁用 `edit` 权限，涵盖编辑、写入和补丁工具；它仍保留 shell 来运行验收检查，所以这项权限不能保证仓库未被修改。两个代理都禁止继续派发子代理和直接向用户提问。
 
-代理定义和调用都不指定 `model`，未配置外部路由器时继承父会话的模型。配置了路由器时，仍将 `TASK_TYPE: <TYPE>` 放在每个任务 prompt 的首行，并在网关确认实际选中的模型。维护代理正文时，同步修改 `agents/` 和 `agents-opencode/`；`bash tests/task-orchestrator-scripts.sh` 会检查两份的 `description` 和正文一致。
+代理定义和调用都不指定 `model`，未配置外部路由器时继承父会话的模型。配置了路由器时，将 `TASK_TYPE: WORK` 或 `TASK_TYPE: REVIEW` 放在每个任务 prompt 的首行，并在网关确认实际选中的模型。任务类型从 6 种减到了 2 种，按旧类型名匹配的网关规则需要改成这两个名称。维护代理正文时，同步修改 `agents/` 和 `agents-opencode/`；`bash tests/task-orchestrator-sync.sh` 会检查两份的 `description` 和正文一致。
 
 ### pi
 
@@ -140,7 +142,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这个技能设为
 
 ## 运行要求
 
-- `task-orchestrator` 的脚本需要 `bash` 和 `git`。Windows 上用 Git Bash。shell 是 PowerShell 的工具（如 opencode）里，`bash` 可能指向 WSL，脚本会在 Linux 里运行；这时按 [references/platforms.md](skills/task-orchestrator/references/platforms.md) 用 Git Bash 的完整路径调用。
+- `task-orchestrator` 用 `git status` 核对子代理改动的范围，不带脚本。不在 Git 仓库里时，改为核对子代理报告的文件列表。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
 

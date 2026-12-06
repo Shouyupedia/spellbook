@@ -5,20 +5,20 @@ Read this before writing the first subagent prompt when `task-orchestrator` disp
 ## Before dispatching
 
 - **Context:** Resolve the target run and stage once. Name the neighboring script to match, the producer/consumer fields, and the relevant physical conventions (dimensions, vertical sign, grid points, mask, units, EOS, and time reference). Distinguish file metadata from assumptions.
-- **Progress records:** Keep them in the orchestrator's run directory outside the project. For products versus scratch files, see the [verification skill](../SKILL.md).
+- **Progress records:** Keep them out of the project: the orchestrator's task list holds progress, and logs go in system temp. For products versus scratch files, see the [verification skill](../SKILL.md).
 
 ## How the science rules map onto the orchestrator
 
 | Orchestrator element | Science-code adaptation |
 | :--- | :--- |
-| **TESTING task** | Dispatch only for requested tests or an existing relevant suite. Otherwise give IMPLEMENTATION/DEBUGGING one real-slice or build check in EXPECTED_OUTPUT. |
-| **BUDGET** | Default to `new tests: 0` and `new files: deliverables only`. List requested test files in SCOPE and BUDGET. In SCOPE name existing stage products to preserve and any intermediate output, stage-interface change, output-frequency change, or HPC job action the user asked for; the addendum exempts exactly what SCOPE names. |
-| **Layer 1 gate** | The worker's physical check needs a passing line in `checks.tsv`. If MATLAB/compiler/HPC data is unavailable, the worker returns `STATUS: blocked` or `partial` with `"not run"` + reason in BLOCKERS; do not accept a mock substitute. |
-| **REVIEW tasks** | Check the stage interface, target grid and mask, units/EOS, weighting of physical means, and the evidence for the changed result. Unrequested test/debug/data files in the diff are blocking; the experiment's established stage products are not. |
+| **Tests** | Ask a `WORK` task for tests only when the user requested them or an existing relevant suite covers the change. Otherwise name one real-slice or build check in GOAL as the acceptance check. |
+| **SCOPE** | Default limits are `new tests: 0` and `new files: deliverables only`. List requested test files. Name existing stage products to preserve and any intermediate output, stage-interface change, output-frequency change, or HPC job action the user asked for; the science rules exempt exactly what SCOPE names. |
+| **Gate** | The worker's physical check must appear in CHECKS with its command and result. If MATLAB/compiler/HPC data is unavailable, the worker returns `STATUS: blocked` or `partial` with `"not run"` + reason in BLOCKERS; do not accept a mock substitute. |
+| **REVIEW** | Check the stage interface, target grid and mask, units/EOS, weighting of physical means, and the evidence for the changed result. The acceptance check is the same real-slice or build check, never a new test; when it is slow, pass the log of one run as "Final REVIEW" in the orchestrator describes. Unrequested test/debug/data files in the diff are blocking; the experiment's established stage products are not. |
 
-## Science CONSTRAINTS addendum
+## Science rules for workers
 
-Paste this after the orchestrator's standard CONSTRAINTS block in every subagent prompt, verbatim:
+Make this block reach every `WORK` and `REVIEW` subagent. Add a CONTEXT line `Also read <absolute path of this file>, "Science rules for workers", and follow it.` If the worker cannot read files outside the project, paste the block into the prompt instead, verbatim:
 
 ```text
 - Scientific code (Python/MATLAB/Fortran): create NO test/check/debug scripts in the
@@ -42,6 +42,6 @@ Paste this after the orchestrator's standard CONSTRAINTS block in every subagent
 - If MATLAB, the compiler or the data is unavailable, set STATUS to blocked or partial
   and report it in BLOCKERS as "not run". Never replace it with mocks, random data or
   a port to another language.
-- Report the chosen record, grid/shape and relevant mask/value comparison in FINDINGS;
+- Report the chosen record, grid/shape and relevant mask/value comparison in CHECKS;
   for a build or syntax check only, report the command and compiler result.
 ```

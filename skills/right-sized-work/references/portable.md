@@ -2,7 +2,7 @@
 
 For harnesses without skill support. Paste the block into AGENTS.md, CLAUDE.md, .cursorrules, GEMINI.md or a system prompt. Naming the principle explicitly works better than generic "keep it simple" rules.
 
-This is the same rule set as the block under "Standard CONSTRAINTS block" in `task-orchestrator`, worded without that skill's prompt fields. When you change a rule in one, change it in the other.
+This is the same rule set as the `Rules` list in `task-orchestrator`'s `agents/work.md`, worded without that skill's prompt fields. When you change a rule in one, change it in the other.
 
 ```
 Apply Occam's razor to effort (right-sized work):

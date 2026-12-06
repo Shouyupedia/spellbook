@@ -5,16 +5,12 @@
   "plugins": [
     {
       "name": "task-orchestrator",
-      "description": "Split multi-step development work by task type and delegate each type to its own subagent, with a check ledger and independent review.",
+      "description": "Plan development work in the main agent, delegate the code changes to work subagents, and finish with one independent review.",
       "source": "./",
       "strict": false,
       "skills": ["./skills/task-orchestrator"],
       "agents": [
-        "./skills/task-orchestrator/agents/brainstorming.md",
-        "./skills/task-orchestrator/agents/planning.md",
-        "./skills/task-orchestrator/agents/implementation.md",
-        "./skills/task-orchestrator/agents/testing.md",
-        "./skills/task-orchestrator/agents/debugging.md",
+        "./skills/task-orchestrator/agents/work.md",
         "./skills/task-orchestrator/agents/review.md"
       ]
     },
