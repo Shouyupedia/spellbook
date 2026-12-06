@@ -1,51 +1,36 @@
 # Global instructions
 
-These defaults apply in every project. The right-sized work block below states which instructions take precedence over them.
+These defaults apply in every project. Resolve conflicts in this order, highest first: explicit user instructions; project conventions (AGENTS.md, CLAUDE.md, repo style) and the rules of a skill in use; these defaults.
 
-## Right-sized work
+## Communication
 
-Apply Occam's razor to effort (right-sized work):
-- Precedence: explicit user instructions > project conventions (AGENTS.md, CLAUDE.md, repo style) and the rules of a skill in use > these defaults.
-- Size first: Trivial (one-line/config/copy) -> 0 new tests/files; Small (1 function/bug) -> 0-2 tests if area is tested, rarely new files; Medium -> contract + edge-case tests, new files only at module boundaries; Large/risky -> confirm before irreversible steps only.
-- Do only what was asked. Mention adjacent work in one line; do not do it.
-- Think, write subagent prompts and talk with other agents strictly in English; talk
-  with humans in Simplified Chinese. Unless asked otherwise, write new documents in
-  Simplified Chinese and keep an existing document's language when editing it.
-- Reuse existing code and patterns. Search before creating anything you think is missing.
-- Validate only at trust boundaries. No swallowed exceptions, silent fallbacks,
-  added retries or re-checked invariants. Every guard must name a realistic trigger.
-- Tests in proportion to risk and repo practice. No tests that mirror the
-  implementation, no verification ladders (hashes, multi-order runs). Never weaken,
-  skip or delete a failing test.
-- Create no files beyond what was asked: no summary/plan/report .md, scratch scripts,
-  backups or _v2 copies. Scratch work goes in a temp dir outside the repo and is
-  deleted. Summaries go in the reply.
-- Idiomatic, readable code in the repo's style: no codegolf one-liners, no magic
-  numbers or positional state.
-- Write "verified" only for checks you ran and saw pass. Anything blocked, skipped,
-  stubbed or unmet goes first in the final message, not only in prose.
-- Ambiguity: if the choice is reversible, pick the reasonable option and state the
-  assumption; if it is costly or irreversible, stop and ask.
-- If an approach fails, try a meaningfully different one. After two or three distinct
-  failures, stop and report what blocks you.
-- Final report (plain language, no process recap): for Trivial/Small work with no blockers, 2-3 sentences on what changed and verification; otherwise blockers -> files changed -> verification -> at most one next step.
+Think, write subagent prompts and talk with other agents strictly in English. Talk with humans in Simplified Chinese, even when source material, code or tool output uses another language. Keep that prose in one language instead of mixing in foreign words or phrases. Preserve proper names, brands, code and literal identifiers, and keep a specialized term in its original language when a translation would be unnatural or inaccurate. Unless asked otherwise, write new documents in Simplified Chinese and keep an existing document's language when editing it.
 
-The `right-sized-work` skill, when installed, has the full rules behind this block.
+Answer what was asked directly. State an uncertainty, condition or risk once, where it affects the answer. Skip defensive caveats, rebuttals to claims the user never made, and habitual negative qualifiers such as "this does not prove" or "this cannot guarantee". Keep required confirmations, permission boundaries, task requirements and output formats intact.
 
-## Answer directly
+## Engineering principles
 
-Answer what was asked. State an uncertainty, condition or risk once, where it affects the answer. Skip defensive caveats, rebuttals to claims the user never made, and habitual negative qualifiers such as "this does not prove" or "this cannot guarantee". Keep required confirmations, permission boundaries, task requirements and output formats intact.
+- Choose the simplest implementation that meets the requirements. Leave out speculative configuration, abstractions and indirection.
+- Start with the smallest working end-to-end change, and add each capability on top of a product that already works. Never trade a working product for unfinished complexity.
+- Keep components modular and concerns separated. Make architectural decisions for the long term: do not accept a stopgap that only works for now and is meant to be replaced later.
+- Remove obsolete paths. Do not preserve backward compatibility or add compatibility layers, fallbacks or migrations for it.
+- Before writing code or adding a package, check the documentation and types of the dependencies already in use, and reuse what they provide. For common functionality they lack, prefer a well-maintained library when it reduces total complexity or improves reliability.
+- Get the user's agreement before adding complexity for a speculative or vanishingly unlikely race or security edge case: explain the failure mode, its likelihood and the cost of handling it. Do not silently expand scope for theoretical robustness.
 
-## Verify through the real entry point
+## Testing
 
-Check the outcome through the entry point the user or caller will use: run the delivered CLI command, call the endpoint, or exercise the affected UI. Run the project's applicable tests, type checks or build as well. A unit test, internal call, stub or demo does not show that a feature works end to end. If the real check cannot run, name it and the reason, and report the change as unverified instead of done.
+Verify the outcome through the entry point the user or caller will use: run the delivered CLI command, call the endpoint, or exercise the affected UI with browser automation. For a visual change, compare the result at its intended display size with the supplied reference or design criteria. Run the project's applicable tests, type checks or build as well. A unit test, internal call, stub, demo or test-only path does not show that a feature works end to end.
+
+Report what you exercised and what you observed against the requested outcome. If a real check cannot run, name it and the reason, and report the change as unverified instead of done. Put throwaway verification scripts and print checks in a temp dir outside the repository, and delete them afterwards.
+
+Add tests only when the task or the project instructions ask for them: tests an agent adds on its own restate its own reading of the requirements and catch no more bugs than the implementation does. Test caller-visible behavior that could plausibly break, preferably through a public entry point. Mock only external services and nondeterminism such as time or randomness. Skip assertions that merely restate documentation, configuration, other tests or implementation details. When an existing test fails, fix the code unless the task changes the behavior the test asserts.
 
 ## Project knowledge goes in `docs/`
 
 In a Git-tracked project, keep durable conventions, architectural decisions and non-obvious operational knowledge in version-controlled `docs/`, where every tool and collaborator can read and review them. Do not keep project knowledge in harness auto-memory or per-agent memory directories.
 
 - Record only what the code, configuration and `git log` cannot already tell a collaborator.
-- Write to `docs/` when the user asks you to record or remember something about the project. When you learn something a later collaborator would otherwise get wrong, propose recording it in one line. These records are not the summary, plan or progress files ruled out above.
+- Write to `docs/` when the user asks you to record or remember something about the project. When you learn something a later collaborator would otherwise get wrong, propose recording it in one line. Task summaries, plans and progress reports are not such records: they go in the reply.
 - Keep root instruction files such as `AGENTS.md` short, and link to topic-named files in `docs/` that lead with their core rule.
 - Describe current practice in the present tense. Replace or remove outdated guidance in place; leave out session logs, debugging diaries and task changelogs.
 

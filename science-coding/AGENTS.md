@@ -30,5 +30,5 @@ Judge files by **purpose, not name or extension** (`check_*.py`, `verify_*.m`, `
 3. Verification: command -> result, or `"未运行"` + reason. Never claim verified/通过 for unexecuted checks.
 
 ## 5. Coexistence with Generic Skills
-- Generic scope, defensive-code, readability, and momentum rules come from `right-sized-work`; on conflict in scientific Python/MATLAB/Fortran, these rules win: zero new test files unless asked, and no progress/plan files inside the project tree even if git-ignored.
+- When `right-sized-work` rules apply (the user invoked that skill, or a `delegated-work` WORK subagent follows them), these rules win on conflict in scientific Python/MATLAB/Fortran: zero new test files unless asked, and no progress/plan files inside the project tree even if git-ignored.
 - When using `delegated-work` on science code, read `references/delegated-work.md` in the installed `lean-sci-verification` skill before writing the first subagent prompt (workers cannot be assumed to load skills).

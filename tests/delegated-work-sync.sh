@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks that text kept in two places for delegated-work stays in sync: the
-# worker rules shared with right-sized-work and the global instructions, the
-# Claude Code and opencode agent files, and the agent list in the plugin manifest.
+# worker rules shared with right-sized-work, the Claude Code and opencode agent
+# files, and the agent list in the plugin manifest.
 #
 # Usage: bash tests/delegated-work-sync.sh
 # Prints one ok or FAIL line per check, and exits 1 if any check failed.
@@ -55,14 +55,6 @@ do
   short_label=$(printf '%s' "$phrase" | cut -c1-36)
   check "dual-rule sync: $short_label..." "$in_both" yes
 done
-
-# The global instructions carry the portable block word for word.
-global_text=$(tr '\n' ' ' < "$here/../instructions/instructions.md" | tr -s ' ')
-case "$global_text" in
-  *"$port_block"*) has_block=yes ;;
-  *) has_block=no ;;
-esac
-check "instructions.md contains the portable block" "$has_block" yes
 
 # The Claude Code and opencode agent files share the description and the body;
 # only the other frontmatter fields differ.

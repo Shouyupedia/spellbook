@@ -8,20 +8,20 @@
 | :--- | :--- | :--- |
 | [delegated-work](skills/delegated-work/SKILL.md) | 主代理做计划，改代码交给子代理，最后做一次独立评审（单模型，或你选的多模型评审）；只在显式调用时加载 | `delegated-work` |
 | [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 | `multi-model-review` |
-| [right-sized-work](skills/right-sized-work/SKILL.md) | 控制产出规模：不过度防御、不滥建测试和文件，如实报告阻塞 | `general-skills` |
+| [right-sized-work](skills/right-sized-work/SKILL.md) | 控制产出规模：不过度防御、不滥建测试和文件，如实报告阻塞；只在显式调用时加载，`delegated-work` 的 `WORK` 子代理自动遵守它的规则 | `general-skills` |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 | `general-skills` |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR | `general-skills` |
 | [design-guidelines](skills/design-guidelines/SKILL.md) | 页面、界面和版面的设计与可用性评审 | `general-skills` |
 | [docs-style](skills/docs-style/SKILL.md) | 按 Google 开发者文档风格写作、评审和检查文档 | `general-skills` |
 | [intent-crystallizer](skills/intent-crystallizer/SKILL.md) | 科学代码：动笔前探查约定，给出微契约 | `science-coding` |
 | [lean-sci-verification](skills/lean-sci-verification/SKILL.md) | 科学代码：单次物理量检查，禁止备份副本、过程文档和未要求的中间数据落盘 | `science-coding` |
-| [ocean-code-idioms](skills/ocean-code-idioms/SKILL.md) | 科学代码：按作者的脚本风格写数据处理和画图代码；海洋和大气模式数据另加物理海洋学不变量 | `science-coding` |
+| [ocean-code-idioms](skills/ocean-code-idioms/SKILL.md) | 科学代码：按作者的脚本风格写数据处理和画图代码 | `science-coding` |
 
 技能之间的关系：
 
 - `science-coding` 的 3 个技能是对 `right-sized-work` 的领域补充，冲突时以科学规则为准。它们需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
 - 不能假设 `delegated-work` 的子代理会加载技能。通用规则写在它的子代理定义（`agents/work.md` 和 `agents/review.md`）里；宿主没有加载这些定义时，prompt 里加一行让子代理先读对应文件。科学代码再按 `lean-sci-verification` 的 `references/delegated-work.md` 让子代理读取科学规则块。
-- 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责，最终报告的顺序由 `right-sized-work` 的 `Communication` 小节负责。
+- 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责；调用了 `right-sized-work` 时，最终报告的顺序由它的 `Communication` 小节负责。
 
 ## 安装
 
@@ -122,15 +122,15 @@ pi install git:github.com/Shouyupedia/spellbook
 
 ### 全局指令
 
-技能要等模型判断用得上才加载，`right-sized-work` 这类每次都该遵守的规则因此常被漏掉。[instructions/instructions.md](instructions/instructions.md) 是一份常驻的全局指令，每个会话都会读入：
+[instructions/instructions.md](instructions/instructions.md) 是一份常驻的全局指令，每个会话都会读入：
 
-- `right-sized-work` 的精简规则，以及中文回复、英文与其他代理交流的语言约定。
-- 直接回答，不加防御性的保留语。
-- 从用户实际使用的入口验证结果。
+- 沟通：用中文回复、用英文与其他代理交流的语言约定，直接回答，不加防御性的保留语。
+- 工程原则：选最简单的实现，在已能用的产品上逐步加功能，删掉过时的路径而不留兼容层，先复用已有依赖。
+- 测试：从用户实际使用的入口验证结果，如实报告没验证的部分；任务或项目要求时才加测试。
 - 项目知识写进版本库的 `docs/`，不放代理的自动记忆。
 - 外部仓库浅克隆到 `/tmp/repos/<owner>/<repo>` 并复用。
 
-它约 5 KB，每个会话都要占用这部分上下文。按工具引用它，路径以克隆在 `~/spellbook` 为例：
+它不含 `right-sized-work` 的规则，那个技能只在显式调用时加载。文件约 6 KB，每个会话都要占用这部分上下文。按工具引用它，路径以克隆在 `~/spellbook` 为例：
 
 - **Claude Code**：在 `~/.claude/CLAUDE.md` 里加一行 `@~/spellbook/instructions/instructions.md`。之后 `git -C ~/spellbook pull` 就会更新。
 - **Codex**：Codex 的文档只说明按目录拼接 `AGENTS.md`，没有提到引用其他文件，所以要把内容复制进 `~/.codex/AGENTS.md`。这个文件已有内容时手动合并，不要整个覆盖。每次更新仓库后重新复制。
@@ -138,14 +138,14 @@ pi install git:github.com/Shouyupedia/spellbook
 
 ## 使用
 
-多数技能由模型按请求自动加载。`delegated-work` 和 `multi-model-review` 只在你显式调用时加载，用法见：
+多数技能由模型按请求自动加载。`delegated-work`、`multi-model-review` 和 `right-sized-work` 只在你显式调用时加载。前两个的用法见：
 
 - [delegated-work 使用说明](docs/delegated-work.md)：选择模型和评审方式、各模型在哪里运行、经 herdr-core 运行的要求。
 - [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审提交范围或 PR、核实和修复。
 
 ### 显式调用
 
-模型不会因为请求看起来合适就自己加载这两个技能。下表以 `delegated-work` 为例，`multi-model-review` 把名称替换掉即可：
+模型不会因为请求看起来合适就自己加载这三个技能。下表以 `delegated-work` 为例，其他两个把技能名替换掉即可；插件安装时斜杠前是所在插件名，例如 `/general-skills:right-sized-work`：
 
 | 工具 | 禁止自动加载的设置 | 调用方式 |
 | :--- | :--- | :--- |
@@ -156,13 +156,15 @@ pi install git:github.com/Shouyupedia/spellbook
 
 在 `delegated-work` 里选多模型评审，也算显式调用 `multi-model-review`。禁止自动加载的设置会挡住模型自己加载技能，所以主代理直接读取它的 `SKILL.md`。
 
-opencode 要再加一道保险时，在 `opencode.json` 里把这个技能设为加载前询问，模型每次尝试加载都需要你确认：
+`right-sized-work` 的规则已写进 `delegated-work` 的 `WORK` 子代理定义（`agents/work.md`），所以委派出去的改动自动遵守，不需要加载这个技能。`delegated-work` 的主代理和其他场景只在你显式调用时才用它。
+
+opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为加载前询问，模型每次尝试加载都需要你确认：
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
   "permission": {
-    "skill": { "delegated-work": "ask", "multi-model-review": "ask" }
+    "skill": { "delegated-work": "ask", "multi-model-review": "ask", "right-sized-work": "ask" }
   }
 }
 ```
@@ -174,7 +176,6 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这个技能设为
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
 
-## 声明与致谢
+## 致谢
 
-`docs-style`、`design-guidelines`、`create-commit`、`conversation-style` 和 `multi-model-review` 参考了 [ZeroClover/Skills](https://github.com/ZeroClover/Skills)。
-感谢作者分享这些技能。
+本仓库参考了 [ZeroClover/Skills](https://github.com/ZeroClover/Skills)，感谢原作者的开源分享。

@@ -2,9 +2,7 @@
 
 For subagent prompts and harnesses without skill support. Paste the block into a prompt, AGENTS.md, CLAUDE.md, .cursorrules or GEMINI.md. Naming the principle explicitly works better than generic "keep it simple" rules.
 
-For an always-on setup, the spellbook repository's `instructions/instructions.md` holds this block verbatim together with a few more global defaults; import that file instead of pasting the block.
-
-This is the same rule set as the `Rules` list in `delegated-work`'s `agents/work.md`, worded without that skill's prompt fields. When you change a rule in one, change it in the other, and in `instructions/instructions.md`.
+This is the same rule set as the `Rules` list in `delegated-work`'s `agents/work.md`, worded without that skill's prompt fields. When you change a rule in one, change it in the other.
 
 ```
 Apply Occam's razor to effort (right-sized work):

@@ -32,7 +32,6 @@ Several texts exist in two places so that each skill can be installed alone. Cha
 | Subagent `description` and body | `skills/delegated-work/agents/*.md` and the same file in `agents-opencode/` | `tests/delegated-work-sync.sh` |
 | Subagent file list | `skills/delegated-work/agents/` and the `agents` list in `marketplace.json` | `tests/delegated-work-sync.sh` |
 | Worker rules | `skills/delegated-work/agents/work.md` and the block in `skills/right-sized-work/references/portable.md` | `tests/delegated-work-sync.sh`, by phrase |
-| Right-sized work block | `skills/right-sized-work/references/portable.md` and `instructions/instructions.md`, word for word | `tests/delegated-work-sync.sh` |
 | `scripts/hc-wait.py` | `delegated-work` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
 | Headings that `delegated-work` cites as `multi-model-review's "<heading>"` | `skills/multi-model-review/SKILL.md` | `tests/multi-model-review-sync.sh` |
 | `hc` launch commands, model IDs, blocked agents, requirements | `references/herdr.md` in `delegated-work` and in `multi-model-review`, equal once worker and reviewer wording is evened out | `tests/multi-model-review-sync.sh` |

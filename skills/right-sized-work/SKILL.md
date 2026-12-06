@@ -1,6 +1,7 @@
 ---
 name: "right-sized-work"
-description: "Use for coding and knowledge work to size scope, files, tests, verification, and reporting to the request."
+description: "Explicit invocation only: load this skill only when the user invokes it by name (such as /right-sized-work, $right-sized-work, /skill:right-sized-work, or asking to use right-sized-work), never on your own judgment, however well the request seems to fit. delegated-work's WORK subagents follow its rules through their agent definition without loading it. Sizes scope, files, tests, verification and reporting to the request in coding and knowledge work."
+disable-model-invocation: true
 ---
 
 # Right-Sized Work

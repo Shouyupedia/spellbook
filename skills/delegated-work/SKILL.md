@@ -11,7 +11,7 @@ The main agent plans the work, hands code changes to `WORK` subagents, and close
 **Keep these even after conversation compaction:**
 1. When the run starts, create the task list with `Final REVIEW` as its last item. Once the user picks the review mode, write it into that item (`Final REVIEW (multi-model)`). Keep the item open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
 2. Write the final summary only after that item is closed.
-3. Think and talk with other agents strictly in English. Follow `right-sized-work` in the main agent when it is installed.
+3. Think and talk with other agents strictly in English.
 
 ## Roles
 
