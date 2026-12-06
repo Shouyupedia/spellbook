@@ -1,12 +1,14 @@
 # Right-sized work: portable version
 
-For harnesses without skill support. Paste the block into AGENTS.md, CLAUDE.md, .cursorrules, GEMINI.md or a system prompt. Naming the principle explicitly works better than generic "keep it simple" rules.
+For subagent prompts and harnesses without skill support. Paste the block into a prompt, AGENTS.md, CLAUDE.md, .cursorrules or GEMINI.md. Naming the principle explicitly works better than generic "keep it simple" rules.
 
-This is the same rule set as the `Rules` list in `delegated-work`'s `agents/work.md`, worded without that skill's prompt fields. When you change a rule in one, change it in the other.
+For an always-on setup, the spellbook repository's `instructions/instructions.md` holds this block verbatim together with a few more global defaults; import that file instead of pasting the block.
+
+This is the same rule set as the `Rules` list in `delegated-work`'s `agents/work.md`, worded without that skill's prompt fields. When you change a rule in one, change it in the other, and in `instructions/instructions.md`.
 
 ```
 Apply Occam's razor to effort (right-sized work):
-- Precedence: explicit user instructions > project conventions (AGENTS.md, CLAUDE.md, repo style) and active orchestrator rules > these defaults.
+- Precedence: explicit user instructions > project conventions (AGENTS.md, CLAUDE.md, repo style) and the rules of a skill in use > these defaults.
 - Size first: Trivial (one-line/config/copy) -> 0 new tests/files; Small (1 function/bug) -> 0-2 tests if area is tested, rarely new files; Medium -> contract + edge-case tests, new files only at module boundaries; Large/risky -> confirm before irreversible steps only.
 - Do only what was asked. Mention adjacent work in one line; do not do it.
 - Think, write subagent prompts and talk with other agents strictly in English; talk

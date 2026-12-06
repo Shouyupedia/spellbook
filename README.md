@@ -120,6 +120,22 @@ pi install git:github.com/Shouyupedia/spellbook
 - 用了 `pi install` 就不要再往 `~/.agents/skills/` 复制；同名技能只保留先发现的那个。
 - pi 不带子代理。没有安装提供子代理的扩展时，`delegated-work` 在 pi 里直接完成工作，并在最终总结里说明没有做独立评审。
 
+### 全局指令
+
+技能要等模型判断用得上才加载，`right-sized-work` 这类每次都该遵守的规则因此常被漏掉。[instructions/instructions.md](instructions/instructions.md) 是一份常驻的全局指令，每个会话都会读入：
+
+- `right-sized-work` 的精简规则，以及中文回复、英文与其他代理交流的语言约定。
+- 直接回答，不加防御性的保留语。
+- 从用户实际使用的入口验证结果。
+- 项目知识写进版本库的 `docs/`，不放代理的自动记忆。
+- 外部仓库浅克隆到 `/tmp/repos/<owner>/<repo>` 并复用。
+
+它约 5 KB，每个会话都要占用这部分上下文。按工具引用它，路径以克隆在 `~/spellbook` 为例：
+
+- **Claude Code**：在 `~/.claude/CLAUDE.md` 里加一行 `@~/spellbook/instructions/instructions.md`。之后 `git -C ~/spellbook pull` 就会更新。
+- **Codex**：Codex 的文档只说明按目录拼接 `AGENTS.md`，没有提到引用其他文件，所以要把内容复制进 `~/.codex/AGENTS.md`。这个文件已有内容时手动合并，不要整个覆盖。每次更新仓库后重新复制。
+- **其他工具**：把文件内容放进它的全局规则文件。
+
 ## 使用
 
 多数技能由模型按请求自动加载。`delegated-work` 和 `multi-model-review` 只在你显式调用时加载，用法见：
