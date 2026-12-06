@@ -156,3 +156,14 @@
 第 3 轮定向复查（评审代理 1 和 3）：指纹前后一致，都通过。评审代理 3 指出 `gh pr view` 写成“调用一次”又和第 3 步的重新解析矛盾，改为“一次调用取齐字段，第 3 步重新解析时再调用”，由评审代理 3 第 4 轮确认。
 
 未验证：以克隆为评审对象的真实评审（包括从远端拉取 PR）；修改后的提问流程在真实调用里的表现；指纹命令只在临时仓库里验证过权限位和暂存区两种情况。
+
+## 8. `task-orchestrator` 的最终评审可选多模型（已完成，未实测）
+
+2026-12-06 完成。`Choose models` 改为先在一次提问里问 `WORK` 的模型、强度和评审方式，评审方式的选项是“单模型”和“多模型 2、3、4 个评审代理”（可填更多），把评审代理数目并进同一个问题，省掉一次提问。之后单模型再问 `REVIEW` 的模型和强度，选项从和 `WORK` 所选模型不同的系列开始（分成两次提问后才做得到）；多模型则按 `multi-model-review` 的 `Ask for the reviewers` 问每个评审代理，所有问题都在第一次派发前问完。
+
+- 只有装了 `hc`，并且 `<skill-dir>/../multi-model-review/SKILL.md` 存在时才问评审方式。插件的 `source` 是 `./`，插件缓存里有整个仓库，所以只装 `task-orchestrator` 插件也满足。
+- `multi-model-review` 设了 `disable-model-invocation: true`，Claude Code 的 `Skill` 工具加载不了它，所以主代理直接读它的 `SKILL.md`；它的 `description` 加上“在 task-orchestrator 里选多模型评审”也算显式调用。
+- 新增 `Multi-model review` 小节，写明沿用本次编排已定下的内容：评审对象是本次改动，验收由 `multi-model-review` 自己跑，评审代理不再重问，它的 `Cleanup` 放在 `Final REVIEW` 之前，确认的阻塞问题照 `Fix rounds` 交给做改动的代理修、不问用户修哪些，最后只写一份编排总结。
+- `tests/multi-model-review-sync.sh` 新增检查：`task-orchestrator` 以 `multi-model-review's "<小节>"` 形式引用的小节名，都是 `multi-model-review` 的 `##` 标题。
+
+未验证：没有用多模型评审跑过一次完整编排。

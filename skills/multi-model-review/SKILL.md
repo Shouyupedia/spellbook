@@ -1,6 +1,6 @@
 ---
 name: multi-model-review
-description: "Explicit invocation only: load this skill only when the user invokes it by name (such as /multi-model-review, $multi-model-review, /skill:multi-model-review, or asking to use multi-model-review), never on your own judgment, however well the request seems to fit. Runs an independent review of finished work by two or more reviewers on models the user picks, each in its own terminal through herdr-core, then verifies every finding and reports."
+description: "Explicit invocation only: load this skill only when the user invokes it by name (such as /multi-model-review, $multi-model-review, /skill:multi-model-review, asking to use multi-model-review, or choosing a multi-model review in task-orchestrator), never on your own judgment, however well the request seems to fit. Runs an independent review of finished work by two or more reviewers on models the user picks, each in its own terminal through herdr-core, then verifies every finding and reports."
 disable-model-invocation: true
 ---
 

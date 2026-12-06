@@ -1,15 +1,15 @@
 ---
 name: task-orchestrator
-description: "Explicit invocation only: load this skill only when the user invokes it by name (such as /task-orchestrator, $task-orchestrator, /skill:task-orchestrator, or asking to use task-orchestrator), never on your own judgment, however well the request seems to fit. Orchestrates development work: the main agent plans, fresh WORK subagents change the code, and one independent REVIEW subagent checks the result."
+description: "Explicit invocation only: load this skill only when the user invokes it by name (such as /task-orchestrator, $task-orchestrator, /skill:task-orchestrator, or asking to use task-orchestrator), never on your own judgment, however well the request seems to fit. Orchestrates development work: the main agent plans, fresh WORK subagents change the code, and one independent REVIEW subagent, or a multi-model review when the user picks one, checks the result."
 disable-model-invocation: true
 ---
 
 # Task Orchestrator
 
-The main agent plans the work, hands code changes to `WORK` subagents, and closes with one independent `REVIEW` in a fresh context. Every subagent starts cold and has to learn the code again, so use as few as the work needs.
+The main agent plans the work, hands code changes to `WORK` subagents, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. Every subagent starts cold and has to learn the code again, so use as few as the work needs.
 
 **Keep these even after conversation compaction:**
-1. When orchestration starts, create the task list with `Final REVIEW` as its last item. Keep that item open until a `REVIEW` subagent returns its verdict or a skip reason under `"Final REVIEW"` applies.
+1. When orchestration starts, create the task list with `Final REVIEW` as its last item. Once the user picks the review mode, write it into that item (`Final REVIEW (multi-model)`). Keep the item open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
 2. Write the final summary only after that item is closed.
 3. Think and talk with other agents strictly in English. Follow `right-sized-work` in the main agent when it is installed.
 
@@ -25,18 +25,21 @@ Design and planning have no subagent type. The main agent holds the conversation
 ## Flow
 
 1. **Plan.** Settle the design, the open questions and the acceptance criteria (the command that proves the work, where one exists) yourself. Tell the user the plan before dispatching: steps, files, and how it will be checked. Stop for an answer only when the request leaves a decision open that is costly to reverse.
-2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it. Before the first dispatch, ask which models to use (`"Choose models"`). Then dispatch one `WORK` subagent for the whole change, or several when `"Parallel dispatch"` applies. Do not split by phase: the agent that writes the code also writes its tests and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
+2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it. Before the first dispatch, ask which models to use and how to review (`"Choose models"`). Then dispatch one `WORK` subagent for the whole change, or several when `"Parallel dispatch"` applies. Do not split by phase: the agent that writes the code also writes its tests and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
 3. **Gate each result.** Read the reply, then run `git status --short` and confirm that every changed path is inside `SCOPE`. If the tree was dirty before dispatch, compare with the status you saw then; outside Git, check the files listed in `CHANGES`. On `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
-4. **Final REVIEW**, then **fix rounds** if it asks for changes, then the **final summary**. Each has a section below.
+4. **Final REVIEW** (or the **multi-model review** the user chose), then **fix rounds** if it asks for changes, then the **final summary**. Each has a section below.
 
 ## Choose models
 
-Before the first dispatch, ask the user which model and reasoning effort `WORK` and `REVIEW` use. Skip a type you will not dispatch, such as `WORK` when you make the change yourself. Ask once, in one question call (`AskUserQuestion` in Claude Code; a numbered list where there is no question tool), and keep the answers for the whole run, fix rounds included.
+Before the first dispatch, ask the user which model and reasoning effort `WORK` uses, and whether the final review runs on a single model or as a multi-model review. Skip `WORK` when you make the change yourself. Use the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none) within its limits (`AskUserQuestion` takes four questions per call and four options per question), ask everything here, and keep the answers for the whole run, fix rounds included.
 
-- Model options: the session's own model; Codex's configured model (`model` in `~/.codex/config.toml`) when `codex` is installed; the Gemini models from `pi --list-models gemini` when `pi` is installed. The user can name any other. Start the `REVIEW` options with a different model family than the `WORK` options, since a review on another model is more independent.
+1. First call: the `WORK` model, the `WORK` effort and the review mode. Review mode options: `Single model` (one `REVIEW`), then a multi-model review with `2`, `3` or `4` reviewers; the user can type a larger number. Ask the review mode only when `hc` is installed and multi-model-review's `SKILL.md` sits next to this skill (`<skill-dir>/../multi-model-review/SKILL.md`); otherwise use a single model, and say why in the plan.
+2. Then, for a single model, ask the `REVIEW` model and effort in one call. Start its model options with a different family than the `WORK` model chosen, since a review on another model is more independent. For a multi-model review, read multi-model-review's `SKILL.md` now and ask for each reviewer's model and effort as multi-model-review's "Ask for the reviewers" describes, with the count already answered. Those reviewers follow its routing, not the table below.
+
+- Model options: the session's own model; Codex's configured model (`model` in `~/.codex/config.toml`) when `codex` is installed; the Gemini models from `pi --list-models gemini` when `pi` is installed. The user can name any other.
 - Effort options: `low`, `medium`, `high`, `xhigh`. The user can name another.
 
-Route each type by its model's name:
+Route `WORK` and a single-model `REVIEW` by the model's name:
 
 | Model | Runs in | How |
 |---|---|---|
@@ -83,6 +86,19 @@ After the last change, dispatch one fresh `REVIEW` subagent over the whole chang
 When the acceptance check takes minutes or more, run it once yourself after the last change, save its output to a log file outside the repository, and give the reviewer the log path instead of the command.
 
 Skip the final `REVIEW` only when no file changed or the user explicitly declined it, and say so in the summary. Dispatch an earlier `REVIEW`, such as one of the plan, only when the user asks for it.
+
+When the user chose a multi-model review, it takes the place of the `REVIEW` subagent: see `"Multi-model review"`.
+
+## Multi-model review
+
+Read multi-model-review's `SKILL.md` and follow it from its start. The user's choice under `"Choose models"` is the explicit invocation that skill requires, so read the file directly instead of loading it as a skill. Carry over what this run already settled:
+
+- **Target**: the change this run made, normally its uncommitted changes, with the paths your gates saw as the changed files.
+- **Request and acceptance**: the user's original request and the acceptance check from the plan. The skill runs that check itself, so do not run it separately.
+- **Reviewers**: the answers from `"Choose models"`. Do not ask again.
+- **Task list**: put its `Cleanup` item just before `Final REVIEW`.
+- **Fixes**: when fixing is part of the request, the confirmed blocking issues are the `blocking` findings of `"Fix rounds"` below. Send them to the agent that made the change without asking the user which to fix. Then rerun the acceptance check, record a new fingerprint and ask for the re-check as multi-model-review's "Fix rounds" describes.
+- **Summary**: after its cleanup, write one report under `"Final summary"` that also covers what multi-model-review's "Report and clean up" lists.
 
 ## Fix rounds
 

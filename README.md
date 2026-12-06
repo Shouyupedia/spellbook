@@ -6,7 +6,7 @@
 
 | 技能 | 用途 | 分组 |
 | :--- | :--- | :--- |
-| [task-orchestrator](skills/task-orchestrator/SKILL.md) | 主代理做计划，改代码交给子代理，最后做一次独立评审；只在显式调用时加载 | `task-orchestrator` |
+| [task-orchestrator](skills/task-orchestrator/SKILL.md) | 主代理做计划，改代码交给子代理，最后做一次独立评审（单模型，或你选的多模型评审）；只在显式调用时加载 | `task-orchestrator` |
 | [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 | `multi-model-review` |
 | [right-sized-work](skills/right-sized-work/SKILL.md) | 控制产出规模：不过度防御、不滥建测试和文件，如实报告阻塞 | `general-skills` |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 | `general-skills` |
@@ -111,7 +111,13 @@ cp ~/spellbook/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/
 
 ### 按模型分派到 Codex、Pi 或本地子代理
 
-每次编排第一次派发前，主代理一次性询问 `WORK` 和 `REVIEW` 各用哪个模型和推理强度，整次编排（包括修复轮次）沿用这个回答。运行位置按模型名决定：
+每次编排第一次派发前，主代理先问 `WORK` 用哪个模型和推理强度，以及最终评审用单模型还是多模型，整次编排（包括修复轮次）沿用这些回答：
+
+- 单模型：再问 `REVIEW` 的模型和推理强度，由一个 `REVIEW` 代理评审。
+- 多模型：在同一个问题里选评审代理的数目（2 到 4 个，也可以填更多），再按 `multi-model-review` 的方式问每个评审代理的模型和推理强度。最终评审按下文 `multi-model-review` 一节的流程进行。
+- 只有装了 herdr-core，并且 `multi-model-review` 和 `task-orchestrator` 在同一个技能目录里时，主代理才问评审方式（插件安装，或整体复制 `skills/*`，都满足）；否则用单模型，并在计划里说明原因。
+
+`WORK` 和单模型 `REVIEW` 的运行位置按模型名决定：
 
 | 模型 | 运行位置 |
 | :--- | :--- |
@@ -148,7 +154,9 @@ cp ~/spellbook/skills/task-orchestrator/agents-opencode/*.md ~/.config/opencode/
 - 主代理逐条核实所有意见，不按提出意见的代理数量决定取舍，报告中列出确认、驳回和待定的意见及证据。
 - 只要求评审时不改代码。请求里包含修复时，主代理修复确认的问题，重跑验收检查，再请原评审代理复查，每条意见最多两轮。评审代理已经清理掉时，用同样的模型重新开一次评审。
 
-`scripts/hc-wait.py` 和 `task-orchestrator` 的同名脚本是同一份，以便单独安装其中一个技能；`bash tests/multi-model-review-sync.sh` 检查两份一致。
+在 `task-orchestrator` 里选多模型评审时，最终评审也按本节进行，区别是：评审对象是这次编排的改动；评审代理的数目、模型和强度在编排开始时就已问好；确认的阻塞问题交给做改动的代理修复，不再问你修哪些；最后只出一份编排总结。
+
+`scripts/hc-wait.py` 和 `task-orchestrator` 的同名脚本是同一份，以便单独安装其中一个技能；`bash tests/multi-model-review-sync.sh` 检查两份一致，并检查 `task-orchestrator` 引用的 `multi-model-review` 小节名都存在。
 
 ### pi
 
@@ -172,6 +180,8 @@ pi install git:github.com/Shouyupedia/spellbook
 | pi | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/skill:task-orchestrator` |
 | opencode | 没有对应的元数据，只靠 `description` 里“仅显式调用”的说明 | 在消息里写明“用 task-orchestrator” |
 
+在 `task-orchestrator` 里选多模型评审，也算显式调用 `multi-model-review`。禁止自动加载的设置会挡住模型自己加载技能，所以主代理直接读取它的 `SKILL.md`。
+
 opencode 要再加一道保险时，在 `opencode.json` 里把这个技能设为加载前询问，模型每次尝试加载都需要你确认：
 
 ```json
@@ -185,7 +195,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这个技能设为
 
 ## 运行要求
 
-- `task-orchestrator` 用 `git status` 核对子代理改动的范围，不带脚本。不在 Git 仓库里时，改为核对子代理报告的文件列表。
+- `task-orchestrator` 用 `git status` 核对子代理改动的范围，不带脚本。不在 Git 仓库里时，改为核对子代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
 - `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `codex`、`pi`（带 pi-auto-mode 扩展）或 `claude`；评审 PR 时还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
