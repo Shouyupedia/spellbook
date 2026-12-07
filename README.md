@@ -140,7 +140,7 @@ pi install git:github.com/Shouyupedia/spellbook
 
 多数技能由模型按请求自动加载。`delegated-work`、`multi-model-review` 和 `right-sized-work` 只在你显式调用时加载。前两个的用法见：
 
-- [delegated-work 使用说明](docs/delegated-work.md)：选择模型和评审方式、各模型在哪里运行、经 herdr-core 运行的要求。
+- [delegated-work 使用说明](docs/delegated-work.md)：选择模型、运行环境和评审方式，经 herdr-core 运行的要求。
 - [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审提交范围或 PR、核实和修复。
 
 ### 显式调用
@@ -171,7 +171,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 ## 运行要求
 
-- `delegated-work` 用 `git status` 核对子代理改动的范围。不在 Git 仓库里时，改为核对子代理报告的文件列表。把任务派给 GPT、Gemini 或其他非 Claude 模型时，需要 herdr-core（`hc`）、Python 3，以及对应的 `codex`、`pi`（带 pi-auto-mode 扩展）或 `claude`。最终评审选多模型时，要求同 `multi-model-review`。
+- `delegated-work` 用 `git status` 核对子代理改动的范围。不在 Git 仓库里时，改为核对子代理报告的文件列表。选 Codex、Pi 或新开的 Claude Code 作为运行环境时，需要 herdr-core（`hc`）、Python 3，以及对应的 `codex`、`pi`（带 pi-auto-mode 扩展）或 `claude`。最终评审选多模型时，要求同 `multi-model-review`。
 - `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `codex`、`pi`（带 pi-auto-mode 扩展）或 `claude`；评审 PR 时还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。

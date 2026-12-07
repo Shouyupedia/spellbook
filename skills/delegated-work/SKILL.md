@@ -31,24 +31,23 @@ Design and planning have no subagent type. The main agent holds the conversation
 
 ## Choose models
 
-Before the first dispatch, ask the user which model and reasoning effort `WORK` uses, and whether the final review runs on a single model or as a multi-model review. Skip `WORK` when you make the change yourself. Use the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none) within its limits (`AskUserQuestion` takes four questions per call and four options per question), ask everything here, and keep the answers for the whole run, fix rounds included.
+Before the first dispatch, ask the user which model, reasoning effort and harness `WORK` uses, and whether the final review runs on a single model or as a multi-model review. Skip `WORK` when you make the change yourself. Use the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none) within its limits (`AskUserQuestion` takes four questions per call and four options per question), ask everything here, and keep the answers for the whole run, fix rounds included.
 
-1. First call: the `WORK` model, the `WORK` effort and the review mode. Review mode options: `Single model` (one `REVIEW`), then a multi-model review with `2`, `3` or `4` reviewers; the user can type a larger number. When `$HOME/.cache/multi-model-review/reviewers.json` holds a saved set (a JSON list of at least two `{"model": ..., "effort": ...}` objects), offer a multi-model review with that set as the second option, labelled with every model and effort in it, in place of `4`. Ask the review mode only when `hc` is installed and multi-model-review's `SKILL.md` sits next to this skill (`<skill-dir>/../multi-model-review/SKILL.md`); otherwise use a single model, and say why in the plan.
-2. Then, for a single model, ask the `REVIEW` model and effort in one call. Start its model options with a different family than the `WORK` model chosen, since a review on another model is more independent. For a multi-model review, read multi-model-review's `SKILL.md` now and follow multi-model-review's "Ask for the reviewers" with the count already answered: it asks for each reviewer's model and effort, or for nothing more when the user picked the saved set. Those reviewers follow its routing, not the table below.
+1. First call: the `WORK` model, the `WORK` effort, the `WORK` harness and the review mode. Review mode options: `Single model` (one `REVIEW`), then a multi-model review with `2`, `3` or `4` reviewers; the user can type a larger number. When `$HOME/.cache/multi-model-review/reviewers.json` holds a saved set (a JSON list of at least two `{"model": ..., "effort": ..., "harness": ...}` objects), offer a multi-model review with that set as the second option, labelled with every model, effort and harness in it, in place of `4`. Ask the review mode only when `hc` is installed and multi-model-review's `SKILL.md` sits next to this skill (`<skill-dir>/../multi-model-review/SKILL.md`); otherwise use a single model, and say why in the plan.
+2. Then, for a single model, ask the `REVIEW` model, effort and harness in one call. Start its model options with a different family than the `WORK` model chosen, since a review on another model is more independent. For a multi-model review, read multi-model-review's `SKILL.md` now and follow multi-model-review's "Ask for the reviewers" with the count already answered: it asks for each reviewer's model, effort and harness, or for nothing more when the user picked the saved set. Those reviewers run in its harnesses, not the table below.
 
 - Model options: the session's own model; Codex's configured model (`model` in `~/.codex/config.toml`) when `codex` is installed; the Gemini models from `pi --list-models gemini` when `pi` is installed. The user can name any other.
 - Effort options: `low`, `medium`, `high`, `xhigh`. The user can name another.
+- Harness options: those in the table below whose tools are installed, in its order. When only one is, use it without asking and say so in the plan.
 
-Route `WORK` and a single-model `REVIEW` by the model's name:
+| Harness | Runs the task in | Needs | How |
+|---|---|---|---|
+| `Subagent` | A local subagent of this host | The host's subagent tool | `"Platform integration"` |
+| `Codex` | Codex, through herdr-core | `hc`, `codex` | [references/herdr.md](references/herdr.md) |
+| `Pi` | Pi, through herdr-core | `hc`, `pi` with its `pi-auto-mode` extension | [references/herdr.md](references/herdr.md) |
+| `Claude Code` | A new Claude Code, through herdr-core | `hc`, `claude` | [references/herdr.md](references/herdr.md) |
 
-| Model | Runs in | How |
-|---|---|---|
-| GPT (`gpt` in the name) | Codex, through herdr-core | [references/herdr.md](references/herdr.md) |
-| Gemini (`gemini` in the name) | Pi, through herdr-core | [references/herdr.md](references/herdr.md) |
-| Claude | A local subagent | `"Platform integration"` |
-| Any other | A new Claude Code, through herdr-core | [references/herdr.md](references/herdr.md) |
-
-If a route's tools are missing (`hc` for every herdr-core route, plus `codex`, `pi` with its `pi-auto-mode` extension, or `claude`), tell the user and ask for another model.
+Run the chosen model in the chosen harness as given, under the ID that harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)); never swap either on your own. If the chosen harness's tools are missing, or it cannot serve the model (the worker exits at launch and its screen names the model), tell the user and ask for another harness or model.
 
 ## Prompt format
 
@@ -119,7 +118,7 @@ Fan out only when the pieces are independent, each is large enough to justify a 
 - Make line 1 of every delegated prompt exactly `TASK_TYPE: WORK` or `TASK_TYPE: REVIEW`, with nothing before it and nothing else on the line. An external router, where one is configured, may match that line literally. Choose a model only from the user's answer under `"Choose models"`.
 - **Claude Code**: call `Agent` with `subagent_type` `work` or `review`, including any plugin prefix such as `delegated-work:review`. If those agents are not installed, use `general-purpose` with the `Read ... first` line from `"Prompt format"`. Never use the built-in `Explore` or `Plan`. Prefix `description` with `[WORK]` or `[REVIEW]`.
   - For a Claude model, set `model` to its alias (`opus`, `sonnet`, `haiku` or `fable`) and `effort` to the chosen effort.
-  - `Agent` cannot pin a non-Claude model. When `hc` is missing and the user still wants a local subagent for one, set only `effort`, and tell the user it runs on the session's default model or the router's choice.
+  - `Agent` cannot pin a non-Claude model. When the user picks the `Subagent` harness for one, set only `effort`, and tell the user it runs on the session's default model or the router's choice.
 - Outside Claude Code (`Codex`, `opencode`, `pi`), or when a router sends tasks to models from several vendors, read [references/platforms.md](references/platforms.md).
 
 ## Final summary

@@ -2,7 +2,7 @@
 
 Read this before launching the reviewers. It belongs to "Write the brief and dispatch" in `SKILL.md`.
 
-herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal, routed by the table in "Ask for the reviewers" in `SKILL.md`: Codex for GPT models and the model configured in Codex, Pi for Gemini models, and a new Claude Code for any other model, which the Claude Code gateway must serve. The user can watch or take over any reviewer with `hc attach <name>`. Reviewers write their reports to files because their screens are not reliable to parse.
+herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal, in the harness the user chose under "Ask for the reviewers" in `SKILL.md`: Codex, Pi, or a new Claude Code. The user can watch or take over any reviewer with `hc attach <name>`. Reviewers write their reports to files because their screens are not reliable to parse.
 
 ## Launch
 
@@ -10,18 +10,18 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 2. Launch every reviewer before waiting on any, with the task line as its first message. Use the exact model ID, and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node. `MMR_ROLE=reviewer` marks the session for the role guard in `SKILL.md`.
 
    ```sh
-   # GPT model, or the model configured in Codex: Codex. Its sandbox can write the repository and the exchange directory.
+   # Codex. Its sandbox can write the repository and the exchange directory.
    hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      codex --no-daemon -m <model> -c model_reasoning_effort=<effort> \
      -s workspace-write -a never --add-dir "$HOME/.cache/multi-model-review" \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
-   # Gemini model: Pi, with the pi-auto-mode extension approving routine actions.
+   # Pi, with the pi-auto-mode extension approving routine actions.
    hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      pi --model <model> --thinking <effort> --auto-mode auto \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
-   # Any other model: Claude Code in auto mode. --add-dir takes several values,
+   # Claude Code in auto mode. --add-dir takes several values,
    # so the -- before the task line keeps it from being read as a directory.
    hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      claude --model <model> --effort <effort> --permission-mode auto \
@@ -33,7 +33,7 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 3. Wait on each reviewer in turn with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. A reviewer that has already finished returns at once. The script waits up to nine minutes, prints one JSON line with the reviewer's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read this round's report, `<dir>/<name>.r<round>.md`; if it is missing, read the screen with `hc read <name> --lines 80`.
    - `2`: blocked. See "Blocked reviewers".
-   - `3`: error, or the program exited. Read the screen, then fix the cause and launch again, or ask the user for another model.
+   - `3`: error, or the program exited. Read the screen, then fix the cause and launch again, or ask the user for another harness or model.
    - `4`: still working. Run the same command again.
    - `5`: no status and no progress. Read the screen: usually a startup question (see "Blocked reviewers").
 
@@ -68,7 +68,7 @@ When no follow-up round remains (see "Report and clean up" in `SKILL.md`), run `
 ## Requirements and limits
 
 - Codex needs `--no-daemon`, or its commands run outside hc. In the `workspace-write` sandbox it has no network, so a check that needs it ends up in `UNVERIFIED`.
-- Pi has no sandbox and no approvals of its own. Launch it only with the pi-auto-mode extension: `pi --help` lists `--auto-mode` when it is installed. If it is missing, tell the user and ask for another model; do not run Pi without it unless the user explicitly accepts that.
+- Pi has no sandbox and no approvals of its own. Launch it only with the pi-auto-mode extension: `pi --help` lists `--auto-mode` when it is installed. If it is missing, tell the user and ask for another harness; do not run Pi without it unless the user explicitly accepts that.
 - Claude Code reads the gateway settings from its own `~/.claude/settings.json`, so a new instance reaches the same gateway as you. Its auto mode lets a classifier approve or block each action.
 - Every harness can write the repository. The reviewer rules forbid that, and the gate in "Gate the reports" in `SKILL.md` catches it, within the limits listed under "Worktree fingerprint" in `SKILL.md`.
 - Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. Claude Code accepts `low`, `medium`, `high`, `xhigh` and `max`. Which efforts Codex accepts depends on the model. If a reviewer exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.
