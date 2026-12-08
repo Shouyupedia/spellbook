@@ -42,7 +42,7 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal, 
    - `5`: no status and no progress. Read the screen: usually a startup question (see "Blocked workers").
 5. Gate the result as in "Flow" in `SKILL.md`.
 
-For parallel workers, launch each with its own name, then wait on each in turn. A worker that has already finished returns at once.
+For parallel workers, launch each with its own name and the same model, effort and harness as the rest of the wave, then wait on each in turn. A worker that has already finished returns at once.
 
 ## Blocked workers
 

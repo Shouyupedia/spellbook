@@ -51,6 +51,24 @@ check "marketplace.json lists the agents in agents/" \
   "$(grep -o 'delegated-work/agents/[a-z]*\.md' "$here/../.claude-plugin/marketplace.json" | xargs -n 1 basename | LC_ALL=C sort | tr '\n' ' ')" \
   "$(ls "$skill/agents" | grep '\.md$' | LC_ALL=C sort | tr '\n' ' ')"
 
+# Every relative link inside the skill resolves from the file that holds it.
+# External URLs and same-file anchors are skipped; a fragment or title after
+# the path is dropped. The count guards against a pattern that matches nothing.
+broken=""
+links=0
+while IFS= read -r md; do
+  dir=$(dirname "$md")
+  while IFS= read -r target; do
+    target=${target%% *}
+    target=${target%%#*}
+    case "$target" in ''|*://*|mailto:*) continue ;; esac
+    links=$((links + 1))
+    [ -e "$dir/$target" ] || broken="$broken $md->$target"
+  done < <(grep -oE '\]\([^)]+\)' "$md" | sed 's/^](//; s/)$//')
+done < <(find "$skill" -name '*.md')
+check "relative links inside the skill resolve" "${broken:-none}" none
+check "relative link check found links" "$([ "$links" -gt 0 ] && echo yes || echo no)" yes
+
 # docs/archive/ holds old notes that are no longer updated.
 sec_refs=$(grep -rnE '§ ?[0-9]+|[Ss]ection [0-9]+' --include='*.md' --exclude-dir=archive \
   "$here/../skills" "$here/../science-coding" "$here/../docs" "$here/../README.md" | wc -l | tr -d ' ')
