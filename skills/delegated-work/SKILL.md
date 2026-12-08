@@ -44,7 +44,7 @@ Before the first dispatch, ask the user which model, reasoning effort and harnes
 |---|---|---|---|
 | `Subagent` | A local subagent of this host | The host's subagent tool | `"Platform integration"` |
 | `Codex` | Codex, through herdr-core | `hc`, `codex` | [references/herdr.md](references/herdr.md) |
-| `Pi` | Pi, through herdr-core | `hc`, `pi` with its `pi-auto-mode` extension | [references/herdr.md](references/herdr.md) |
+| `Pi` | Pi, through herdr-core | `hc`, `pi` | [references/herdr.md](references/herdr.md) |
 | `Claude Code` | A new Claude Code, through herdr-core | `hc`, `claude` | [references/herdr.md](references/herdr.md) |
 
 Run the chosen model in the chosen harness as given, under the ID that harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)); never swap either on your own. If the chosen harness's tools are missing, or it cannot serve the model (the worker exits at launch and its screen names the model), tell the user and ask for another harness or model.

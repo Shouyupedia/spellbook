@@ -32,7 +32,7 @@ Codex、Pi 和新开的 Claude Code 这三条路线都经 herdr-core 运行：
 
 - 安装 [herdr-core](https://herdr.dev)（命令 `hc`）。每个代理跑在自己的终端里，可以用 `hc attach <名称>` 旁观或接手。主代理用 `skills/delegated-work/scripts/hc-wait.py` 等待结果，需要 Python 3。
 - Codex 用 `-s workspace-write -a never` 在沙箱里运行，不会询问，但沙箱内没有网络。第一次在某个仓库派发时，Codex 会询问是否信任这个文件夹；主代理会把问题转给你，不会自己回答。
-- Pi 自己没有沙箱和审批，必须装 pi-auto-mode 扩展（`pi install git:github.com/Shouyupedia/pi-auto-mode`），以 `--auto-mode auto` 运行：常规开发操作自动放行，高风险操作拦截。没装时主代理会请你换一个运行环境。模型名称用 `pi --list-models` 列出的 `provider/id`。
+- Pi 没有沙箱和审批，所有操作都直接执行，不会询问。模型名称用 `pi --list-models` 列出的 `provider/id`。
 - 新开的 Claude Code 以 `--permission-mode auto` 运行，并用 `--add-dir` 读写交换目录。新会话可能会问是否信任这个目录，主代理会转问你；想免掉这一问，在 `~/.cache/delegated-work/herdr` 里启动一次 Claude Code 并选信任。
 - 提示词和报告放在 `~/.cache/delegated-work/herdr/` 下的临时目录里，运行结束后删除。
 

@@ -55,11 +55,11 @@ Every harness runs through herdr-core (`hc`):
 | Harness | Runs the reviewer in | Needs |
 |---|---|---|
 | `Codex` (`codex` in `reviewers.json`) | Codex | `codex` |
-| `Pi` (`pi`) | Pi, with the pi-auto-mode extension | `pi` with `--auto-mode` in `pi --help` |
+| `Pi` (`pi`) | Pi | `pi` |
 | `Claude Code` (`claude`) | A new Claude Code, with the model its gateway serves | `claude` |
 
 - Run each reviewer's model in its harness as given, under the ID that harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)).
-- If a harness's tool is missing, or it cannot serve the model (the reviewer exits at launch and its screen names the model), tell the user and ask for another harness or model for that reviewer. This applies to a saved set too. If `pi --help` itself fails, show its error: a failed probe does not prove the extension is missing.
+- If a harness's tool is missing, or it cannot serve the model (the reviewer exits at launch and its screen names the model), tell the user and ask for another harness or model for that reviewer. This applies to a saved set too.
 - Never swap a model or harness, or lower an effort, on your own.
 - Once every reviewer has a model, an effort and a harness, write the set to `reviewers.json`, replacing what it held (`mkdir -p` its directory first).
 

@@ -169,8 +169,8 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 ## 运行要求
 
-- `delegated-work` 用 `git status` 核对子代理改动的范围。不在 Git 仓库里时，改为核对子代理报告的文件列表。选 Codex、Pi 或新开的 Claude Code 作为运行环境时，需要 herdr-core（`hc`）、Python 3，以及对应的 `codex`、`pi`（带 pi-auto-mode 扩展）或 `claude`。最终评审选多模型时，要求同 `multi-model-review`。
-- `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `codex`、`pi`（带 pi-auto-mode 扩展）或 `claude`；评审 PR 时还需要已登录的 `gh`。
+- `delegated-work` 用 `git status` 核对子代理改动的范围。不在 Git 仓库里时，改为核对子代理报告的文件列表。选 Codex、Pi 或新开的 Claude Code 作为运行环境时，需要 herdr-core（`hc`）、Python 3，以及对应的 `codex`、`pi`或 `claude`。最终评审选多模型时，要求同 `multi-model-review`。
+- `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `codex`、`pi`或 `claude`；评审 PR 时还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
 

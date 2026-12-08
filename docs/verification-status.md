@@ -8,7 +8,7 @@
 
 | 流程 | 实测内容 |
 | :--- | :--- |
-| `delegated-work` 经 Pi 派发 | `WORK` 用 Gemini 模型，改代码、跑测试、写报告，没有被拦或询问 |
+| `delegated-work` 经 Pi 派发 | `WORK` 用 Gemini 模型，改代码、跑测试、写报告；当时带 pi-auto-mode 扩展启动 |
 | `delegated-work` 经 Codex 派发 | `REVIEW` 用 GPT 模型，在隔离的 hc core 上返回结论；同一个终端里用 `hc send` 做了一轮复查 |
 | `delegated-work` 本地子代理 | `WORK` 用 Claude 模型和指定的推理强度 |
 | `delegated-work` 经新开的 Claude Code 派发 | `WORK` 和 `REVIEW` 用 DeepSeek 和 GLM 模型；对话记录里每条回复的模型和强度都与所选一致 |
@@ -21,6 +21,7 @@
 
 `delegated-work`：
 
+- 经 Pi 派发时不带 pi-auto-mode 扩展启动。
 - 用现在的流程（两种任务类型、一次最终评审）完整跑一次，包括并行派发和多轮修复。
 - 最终评审选多模型。
 - 分别询问模型、强度和运行环境，以及模型与运行环境的其他组合，例如在 Pi 里跑 GPT 模型。
@@ -31,6 +32,7 @@
 `multi-model-review`：
 
 - 以克隆为评审对象的真实评审，包括从远端拉取 PR。
+- 经 Pi 评审时不带 pi-auto-mode 扩展启动。
 - 沿用上次的评审组合：带 `harness` 字段的 `reviewers.json` 的读写和对应的提问。
 - 角色守卫：`MMR_ROLE=reviewer` 是否传到 Codex、Pi 和 Claude Code 里执行命令的 shell。
 - 指纹对权限位和暂存区以外的变化的反应。

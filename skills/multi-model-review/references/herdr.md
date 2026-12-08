@@ -16,9 +16,9 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
      -s workspace-write -a never --add-dir "$HOME/.cache/multi-model-review" \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
-   # Pi, with the pi-auto-mode extension approving routine actions.
+   # Pi. It has no sandbox or approvals: every action runs without asking.
    hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
-     pi --model <model> --thinking <effort> --auto-mode auto \
+     pi --model <model> --thinking <effort> \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
    # Claude Code in auto mode. --add-dir takes several values,
@@ -46,7 +46,6 @@ A reviewer that needs a person shows a question on its screen. `msg` in the wait
 - **Folder trust**: these questions report no status (exit `5`), and the answer is the user's decision. Ask them; if they agree, pick the trusting option, and check the screen first for which option the cursor is on.
   - Codex asks once per repository; its first option trusts it (`hc keys <name> enter`).
   - Claude Code may ask in a new session whether to trust the exchange directory added with `--add-dir`; its cursor starts on "No, exit" (`hc keys <name> down enter` trusts it). The user can stop this question for good by starting Claude Code once in `~/.cache/multi-model-review` and trusting that directory.
-- **Approvals**: pi-auto-mode blocks risky actions and tells the reviewer why; after too many denials it asks the person instead. Relay that question to the user, or tell them to answer in the terminal with `hc attach <name>`.
 
 A question can also appear while a reviewer sits idle between rounds, such as Claude Code offering to turn on a newly installed plugin. Then `hc send` refuses with `blocked`: read the screen and relay the question the same way.
 
@@ -68,7 +67,6 @@ When no follow-up round remains (see "Report and clean up" in `SKILL.md`), run `
 ## Requirements and limits
 
 - Codex needs `--no-daemon`, or its commands run outside hc. In the `workspace-write` sandbox it has no network, so a check that needs it ends up in `UNVERIFIED`.
-- Pi has no sandbox and no approvals of its own. Launch it only with the pi-auto-mode extension: `pi --help` lists `--auto-mode` when it is installed. If it is missing, tell the user and ask for another harness; do not run Pi without it unless the user explicitly accepts that.
 - Claude Code reads the gateway settings from its own `~/.claude/settings.json`, so a new instance reaches the same gateway as you. Its auto mode lets a classifier approve or block each action.
 - Every harness can write the repository. The reviewer rules forbid that, and the gate in "Gate the reports" in `SKILL.md` catches it, within the limits listed under "Worktree fingerprint" in `SKILL.md`.
 - Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. Claude Code accepts `low`, `medium`, `high`, `xhigh` and `max`. Which efforts Codex accepts depends on the model. If a reviewer exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.
