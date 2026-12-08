@@ -5,7 +5,7 @@ This repository is a library of agent skills. Each skill is `skills/<name>/SKILL
 ## Layout
 
 - `skills/`: the skills. Users install this directory through the plugin marketplace, `pi install`, or by copying it, so everything in it ships.
-- `.claude-plugin/marketplace.json`: groups the skills into Claude Code plugins. `package.json` makes the repository a pi package that takes every skill in `skills/`.
+- `.claude-plugin/marketplace.json`: publishes every skill and the `delegated-work` subagents as one Claude Code plugin, `shouyu-spellbook`. `package.json` makes the repository a pi package that takes every skill in `skills/`.
 - `instructions/instructions.md`: global defaults that users import into their user-level `CLAUDE.md` or `AGENTS.md`, so they load in every session. It is written for agents, in English. Keep it short: every session pays for it. Keep `SKILL.md` files out of `instructions/`, and do not name a file there `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`, so that no tool loads it as a skill or as this directory's rules.
 - `science-coding/`: a standing-rule template (`AGENTS.md`) that users copy into a scientific project, and its README. It is not the `science-coding` skill, which is `skills/science-coding/`, and its rules do not govern work in this repository.
 - `tests/`: the checks under "Checks". `evals/`: trigger evals for `claude plugin eval`, described in [evals/README.md](evals/README.md).
@@ -39,7 +39,7 @@ Several texts exist in two places so that each skill can be installed alone. Cha
 
 ## Add or remove a skill
 
-- Add the skill to a plugin's `skills` list in `marketplace.json` and to the table in `README.md`. A new plugin also needs its install command in `README.md`.
+- Add the skill to the plugin's `skills` list in `marketplace.json` and to the table in `README.md`.
 - A skill that loads only on explicit invocation needs all of: `disable-model-invocation: true` in the frontmatter, `agents/openai.yaml` with `policy.allow_implicit_invocation: false`, a `description` that starts with `Explicit invocation only`, and its name in the explicit-invocation section of `README.md`.
 - Users who installed by copying keep files that the repository later removes. When you delete or rename a shipped file, add it to the update notes in `README.md`.
 

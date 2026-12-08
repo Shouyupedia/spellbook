@@ -116,7 +116,7 @@ Fan out only when the pieces are independent, each is large enough to justify a 
 ## Platform integration
 
 - Make line 1 of every delegated prompt exactly `TASK_TYPE: WORK` or `TASK_TYPE: REVIEW`, with nothing before it and nothing else on the line. An external router, where one is configured, may match that line literally. Choose a model only from the user's answer under `"Choose models"`.
-- **Claude Code**: call `Agent` with `subagent_type` `work` or `review`, including any plugin prefix such as `delegated-work:review`. If those agents are not installed, use `general-purpose` with the `Read ... first` line from `"Prompt format"`. Never use the built-in `Explore` or `Plan`. Prefix `description` with `[WORK]` or `[REVIEW]`.
+- **Claude Code**: call `Agent` with `subagent_type` `work` or `review`, including any plugin prefix such as `shouyu-spellbook:review`. If those agents are not installed, use `general-purpose` with the `Read ... first` line from `"Prompt format"`. Never use the built-in `Explore` or `Plan`. Prefix `description` with `[WORK]` or `[REVIEW]`.
   - For a Claude model, set `model` to its alias (`opus`, `sonnet`, `haiku` or `fable`) and `effort` to the chosen effort.
   - `Agent` cannot pin a non-Claude model. When the user picks the `Subagent` harness for one, set only `effort`, and tell the user it runs on the session's default model or the router's choice.
 - Outside Claude Code (`Codex`, `opencode`, `pi`), or when a router sends tasks to models from several vendors, read [references/platforms.md](references/platforms.md).

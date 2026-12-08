@@ -11,7 +11,7 @@ The agent definitions carry the rules workers follow and their reply format. Whe
 A local subagent takes the user's model and effort where the host's subagent tool accepts them. Where it does not, tell the user the subagent runs on the host's default model.
 
 - **Claude Code**: use the native `Agent` tool, setting `model` and `effort` as "Platform integration" in `SKILL.md` describes.
-  - Set `subagent_type` to `work` or `review`, with the plugin prefix (`delegated-work:review`) when installed as a plugin, matching the available agent list. If those agents are not installed, use `general-purpose` with the `Read ... first` line. Never use the built-in `Explore` or `Plan`: their model rules can bypass the router.
+  - Set `subagent_type` to `work` or `review`, with the plugin prefix (`shouyu-spellbook:review`) when installed as a plugin, matching the available agent list. If those agents are not installed, use `general-purpose` with the `Read ... first` line. Never use the built-in `Explore` or `Plan`: their model rules can bypass the router.
   - Prefix `description` with `[WORK]` or `[REVIEW]`, for example `[WORK] Add login timeout`, so the type is visible in transcripts even under `general-purpose`.
   - To continue an agent in a fix round, use `SendMessage` with its name or ID.
   - On the wire the prompt need not start the message: in one captured subagent request it was the third content block of the first user message (`messages[0].content[2]`, a text block beginning with the `TASK_TYPE` line). A router rule should test the first line of each text block in `messages[0]`, not the first line of the message and not a fixed block index.

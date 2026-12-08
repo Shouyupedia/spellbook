@@ -1,44 +1,26 @@
 {
-  "name": "spellbook",
+  "name": "shouyu-spellbook",
   "description": "Agent skills for delegated work with independent review, multi-model review, writing and design style, and scientific coding.",
   "owner": { "name": "Spellbook" },
   "plugins": [
     {
-      "name": "delegated-work",
-      "description": "Plan development work in the main agent, delegate the code changes to work subagents, and finish with one independent review.",
+      "name": "shouyu-spellbook",
+      "description": "Agent skills for delegated work with independent review, multi-model review, writing and design style, and scientific coding.",
       "source": "./",
       "strict": false,
-      "skills": ["./skills/delegated-work"],
+      "skills": [
+        "./skills/delegated-work",
+        "./skills/multi-model-review",
+        "./skills/conversation-style",
+        "./skills/create-commit",
+        "./skills/design-guidelines",
+        "./skills/docs-style",
+        "./skills/science-coding"
+      ],
       "agents": [
         "./skills/delegated-work/agents/work.md",
         "./skills/delegated-work/agents/review.md"
       ]
-    },
-    {
-      "name": "multi-model-review",
-      "description": "Independent review of finished work by two or more reviewers on user-chosen models, dispatched through herdr-core.",
-      "source": "./",
-      "strict": false,
-      "skills": ["./skills/multi-model-review"]
-    },
-    {
-      "name": "general-skills",
-      "description": "Conversation style, commit creation, design guidelines and developer-documentation style.",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./skills/conversation-style",
-        "./skills/create-commit",
-        "./skills/design-guidelines",
-        "./skills/docs-style"
-      ]
-    },
-    {
-      "name": "science-coding",
-      "description": "Physical oceanography and scientific computing guardrails for Python, MATLAB and Fortran. Pair with science-coding/AGENTS.md.",
-      "source": "./",
-      "strict": false,
-      "skills": ["./skills/science-coding"]
     }
   ]
 }

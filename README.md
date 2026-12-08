@@ -4,15 +4,15 @@
 
 ## 技能清单
 
-| 技能 | 用途 | 分组 |
-| :--- | :--- | :--- |
-| [delegated-work](skills/delegated-work/SKILL.md) | 主代理做计划，改代码交给子代理，最后做一次独立评审（单模型，或你选的多模型评审）；只在显式调用时加载 | `delegated-work` |
-| [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 | `multi-model-review` |
-| [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 | `general-skills` |
-| [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR | `general-skills` |
-| [design-guidelines](skills/design-guidelines/SKILL.md) | 页面、界面和版面的设计与可用性评审 | `general-skills` |
-| [docs-style](skills/docs-style/SKILL.md) | 按 Google 开发者文档风格写作、评审和检查文档 | `general-skills` |
-| [science-coding](skills/science-coding/SKILL.md) | 科学代码：动笔前确认目标和约定，按作者的脚本风格写数据处理和画图代码，用一次真实切片检查结果，不留备份副本、过程文档和未要求的中间数据 | `science-coding` |
+| 技能 | 用途 |
+| :--- | :--- |
+| [delegated-work](skills/delegated-work/SKILL.md) | 主代理做计划，改代码交给子代理，最后做一次独立评审（单模型，或你选的多模型评审）；只在显式调用时加载 |
+| [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 |
+| [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 |
+| [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR |
+| [design-guidelines](skills/design-guidelines/SKILL.md) | 页面、界面和版面的设计与可用性评审 |
+| [docs-style](skills/docs-style/SKILL.md) | 按 Google 开发者文档风格写作、评审和检查文档 |
+| [science-coding](skills/science-coding/SKILL.md) | 科学代码：动笔前确认目标和约定，按作者的脚本风格写数据处理和画图代码，用一次真实切片检查结果，不留备份副本、过程文档和未要求的中间数据 |
 
 技能之间的关系：
 
@@ -35,21 +35,17 @@
 
 ### Claude Code
 
-`.claude-plugin/marketplace.json` 把技能分成四个插件：
+`.claude-plugin/marketplace.json` 把所有技能打包成一个插件 `shouyu-spellbook`：
 
 ```bash
 claude plugin marketplace add Shouyupedia/spellbook
-claude plugin install delegated-work@spellbook
-claude plugin install multi-model-review@spellbook
-claude plugin install general-skills@spellbook
-claude plugin install science-coding@spellbook
+claude plugin install shouyu-spellbook@shouyu-spellbook
 ```
 
 - 从本地克隆安装时，把第一行的仓库名换成克隆目录的路径。
-- `delegated-work` 插件同时安装 2 个子代理定义 `work` 和 `review`，名称带插件前缀，例如 `delegated-work:review`。
-- 更新：先运行 `claude plugin marketplace update spellbook` 刷新市场缓存，再运行 `claude plugin update <插件名>@spellbook` 更新已安装的插件（如 `general-skills@spellbook`），然后重启 Claude Code 生效。
-- 以前装过 `task-orchestrator` 插件的，它已改名为 `delegated-work`：先 `claude plugin uninstall task-orchestrator@spellbook`，再安装 `delegated-work@spellbook`。
-- `science-coding` 插件原来的 3 个技能已合并为一个 `science-coding`，`general-skills` 里的 `right-sized-work` 已删除：更新这两个插件即可。项目里按旧模板写的 `AGENTS.md` 还指向旧技能名，按新的 [science-coding/AGENTS.md](science-coding/AGENTS.md) 更新。
+- 技能和子代理的名称都带插件前缀，例如技能 `shouyu-spellbook:docs-style`、子代理 `shouyu-spellbook:review`。插件同时安装 `delegated-work` 的 2 个子代理定义 `work` 和 `review`。
+- 更新：先运行 `claude plugin marketplace update shouyu-spellbook` 刷新市场缓存，再运行 `claude plugin update shouyu-spellbook@shouyu-spellbook`，然后重启 Claude Code 生效。
+- 以前从 `spellbook` 市场装过 `delegated-work`、`multi-model-review`、`general-skills`、`science-coding` 或 `task-orchestrator` 插件的，这些插件已合并为 `shouyu-spellbook`，市场也改名为 `shouyu-spellbook`：先对装过的每个插件运行 `claude plugin uninstall <插件名>@spellbook`，再运行 `claude plugin marketplace remove spellbook`，然后按上面的命令重新添加市场并安装。项目里按旧模板写的 `AGENTS.md` 还指向 `science-coding` 合并前的旧技能名，按新的 [science-coding/AGENTS.md](science-coding/AGENTS.md) 更新。
 
 不用插件时，把技能目录复制到 `~/.claude/skills/`，并另外复制子代理定义，因为 Claude Code 不会把技能目录里的 `agents/` 当作子代理：
 
@@ -149,7 +145,7 @@ pi install git:github.com/Shouyupedia/spellbook
 
 | 工具 | 禁止自动加载的设置 | 调用方式 |
 | :--- | :--- | :--- |
-| Claude Code | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/delegated-work`；插件安装时为 `/delegated-work:delegated-work` |
+| Claude Code | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/delegated-work`；插件安装时为 `/shouyu-spellbook:delegated-work` |
 | Codex | `agents/openai.yaml` 的 `policy.allow_implicit_invocation: false` | `$delegated-work`，或在 `/skills` 里选择 |
 | pi | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/skill:delegated-work` |
 | opencode | 没有对应的元数据，只靠 `description` 里“仅显式调用”的说明 | 在消息里写明“用 delegated-work” |
@@ -169,8 +165,8 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 ## 运行要求
 
-- `delegated-work` 用 `git status` 核对子代理改动的范围。不在 Git 仓库里时，改为核对子代理报告的文件列表。选 Codex、Pi 或新开的 Claude Code 作为运行环境时，需要 herdr-core（`hc`）、Python 3，以及对应的 `codex`、`pi`或 `claude`。最终评审选多模型时，要求同 `multi-model-review`。
-- `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `codex`、`pi`或 `claude`；评审 PR 时还需要已登录的 `gh`。
+- `delegated-work` 用 `git status` 核对子代理改动的范围。不在 Git 仓库里时，改为核对子代理报告的文件列表。选 Codex、Pi 或新开的 Claude Code 作为运行环境时，需要 herdr-core（`hc`）、Python 3，以及对应的 `codex`、`pi` 或 `claude`。最终评审选多模型时，要求同 `multi-model-review`。
+- `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `codex`、`pi` 或 `claude`；评审 PR 时还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
 

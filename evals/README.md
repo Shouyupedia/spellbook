@@ -61,5 +61,5 @@ claude plugin eval . --case implicit-phases --runs 3 --ablation none --no-publis
 ## 读取结果
 
 - 仓库根目录只有市场清单，没有 `plugin.json`，CLI 认不出它是插件。所以每条用例的 `prompt.md` 都写了 `plugins: ["../../.."]`，把仓库根目录指定为被测插件。新增用例时要带上这一行。
-- 这样加载的是一个以仓库目录名命名的插件，包含 `skills/` 下的全部技能，技能名带这个前缀，例如 `skills:delegated-work`。它不等同于从市场安装的四个插件，`skills/delegated-work/agents/` 里的专用子代理不会加载。
+- 这样加载的是一个以仓库目录名命名的插件，包含 `skills/` 下的全部技能，技能名带这个前缀，例如 `skills:delegated-work`。它不等同于从市场安装的 `shouyu-spellbook` 插件，`skills/delegated-work/agents/` 里的专用子代理不会加载。
 - 每条 3 次只能看出明显的差异。被中断的会话（`partial: true` 的批次里报 `interrupted` 的那些）不计入调用率。
