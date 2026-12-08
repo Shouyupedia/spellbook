@@ -113,11 +113,29 @@ class LintDocsTest(unittest.TestCase):
         )
         self.assertEqual(self.findings(text), [("GDG-001", 3)])
 
+    def test_indented_fence_marker_outside_a_list_is_not_a_fence(self):
+        self.assertEqual(self.findings("    ```\n\nUse a whitelist.\n"), [("GDG-010", 3)])
+
+    def test_fence_indented_inside_a_list_item_is_skipped(self):
+        text = "- Step:\n\n    ```text\n    whitelist\n    ```\n\nUse a whitelist.\n"
+        self.assertEqual(self.findings(text), [("GDG-010", 7)])
+
+    def test_fence_marker_four_columns_past_list_content_is_not_a_fence(self):
+        self.assertEqual(self.findings("- Step:\n\n      ```\n\nUse a whitelist.\n"), [("GDG-010", 5)])
+
+    def test_list_ends_at_a_line_left_of_its_content(self):
+        text = "- item\n\n# Heading\n\n    ```\n\nUse a whitelist.\n"
+        self.assertEqual(self.findings(text), [("GDG-010", 7)])
+
+    def test_inline_code_does_not_cross_a_line_break(self):
+        self.assertEqual(self.findings("The `whitelist\nand `x`.\n"), [("GDG-010", 1)])
+
     def test_indented_code_comment_is_not_a_heading(self):
         self.assertEqual(self.findings("    # set the port:\n"), [])
 
     def test_link_destination_is_skipped_but_generic_link_text_is_reported(self):
         self.assertEqual(self.findings("See the [setup guide](https://example.com/easy/master).\n"), [])
+        self.assertEqual(self.findings("See [Guide](https://example.com/a(b(c))/blacklist).\n"), [])
         self.assertEqual(self.findings("Read more [here](https://example.com/guide).\n"), [("GDG-030", 1)])
 
     def test_directory_is_searched_for_markdown_files_only(self):

@@ -13,7 +13,7 @@ import json
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Set, Tuple
 
 RULES = [
     {
@@ -99,13 +99,14 @@ RULES = [
 
 BACKTICK_RUN = re.compile(r"`+")
 # An opening backtick fence has no backtick after the marker; "```code``` text" is inline code.
-FENCE_OPEN = re.compile(r"^\s*(`{3,}(?!.*`)|~{3,})")
+FENCE_OPEN = re.compile(r"^(\s*)(`{3,}(?!.*`)|~{3,})")
 # A closing fence has nothing after the marker; "```python" inside a block is content.
 FENCE_CLOSE = re.compile(r"^\s*(`{3,}|~{3,})\s*$")
 BLOCKQUOTE = re.compile(r"^\s*(?:> ?)+")
 # Four or more leading spaces make an indented code line, where "# text" is a comment.
 HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.+?)\s*$")
-LINK_DESTINATION = re.compile(r"\]\([^)]*\)")
+# A list marker with the spaces after it, in group 2.
+LIST_ITEM = re.compile(r"^(\s*)(?:[-*+]|\d+[.)])( +)")
 
 
 def strip_inline_code(line: str) -> str:
@@ -128,6 +129,36 @@ def strip_inline_code(line: str) -> str:
         kept.append(" ")
         position = runs[closer].end()
         opener = closer + 1
+    kept.append(line[position:])
+    return "".join(kept)
+
+
+def strip_link_destinations(line: str) -> str:
+    """Replace each inline link destination, "](...)", with "]()".
+
+    Parentheses inside a destination nest, so "](a(b(c)))" is one destination.
+    An unclosed destination is left as it is.
+    """
+    kept: List[str] = []
+    position = 0
+    start = line.find("](")
+    while start != -1:
+        depth = 0
+        end = -1
+        for index in range(start + 1, len(line)):
+            if line[index] == "(":
+                depth += 1
+            elif line[index] == ")":
+                depth -= 1
+                if depth == 0:
+                    end = index
+                    break
+        if end == -1:
+            break
+        kept.append(line[position:start])
+        kept.append("]()")
+        position = end + 1
+        start = line.find("](", position)
     kept.append(line[position:])
     return "".join(kept)
 
@@ -183,50 +214,78 @@ def lint_file(path: Path, ignored: Set[str]) -> List[Dict[str, Any]]:
         return [path_error(path, "File encoding", f"Save the file as UTF-8. The decoder returned: {exc}")]
 
     issues: List[Dict[str, Any]] = []
+    lines = content.splitlines()
+    for line_num, line in prose_lines(lines, frontmatter_length(lines)):
+        for issue in check_heading(line, line_num, ignored):
+            issue["file"] = str(path)
+            issues.append(issue)
+        issues.extend(check_prose(strip_inline_code(line), line_num, path, ignored))
+
+    return issues
+
+
+def prose_lines(lines: List[str], skip: int) -> List[Tuple[int, str]]:
+    """Return the numbered lines outside frontmatter and fenced code.
+
+    A fence marker opens a fence when it is indented at most three columns past
+    the content of the list item it sits in, or past the margin outside a list.
+    Deeper, it is a line of indented code, and the lines after it stay prose.
+    """
+    kept: List[Tuple[int, str]] = []
     fence_char = ""
     fence_len = 0
-    lines = content.splitlines()
-    frontmatter_lines = frontmatter_length(lines)
+    # Content columns of the open list items, innermost last.
+    items: List[int] = []
 
     for line_num, line in enumerate(lines, start=1):
-        if line_num <= frontmatter_lines:
+        if line_num <= skip:
             continue
-
         # A fence can sit inside a blockquote, behind its "> " markers.
-        unquoted = BLOCKQUOTE.sub("", line)
+        unquoted = BLOCKQUOTE.sub("", line).expandtabs(4)
         if fence_char:
             closing = FENCE_CLOSE.match(unquoted)
             if closing and closing.group(1)[0] == fence_char and len(closing.group(1)) >= fence_len:
                 fence_char, fence_len = "", 0
             continue
-        opening = FENCE_OPEN.match(unquoted)
-        if opening:
-            fence_char, fence_len = opening.group(1)[0], len(opening.group(1))
+        if not unquoted.strip():
             continue
+        indent = len(unquoted) - len(unquoted.lstrip())
+        # A line that starts left of an item's content is outside that item.
+        while items and indent < items[-1]:
+            items.pop()
+        margin = items[-1] if items else 0
+        opening = FENCE_OPEN.match(unquoted)
+        if opening and indent - margin <= 3:
+            fence_char, fence_len = opening.group(2)[0], len(opening.group(2))
+            continue
+        item = LIST_ITEM.match(unquoted)
+        if item and indent - margin <= 3:
+            # Content starts after the marker and its spaces; five or more spaces
+            # start indented code one column after the marker instead.
+            spaces = len(item.group(2))
+            items.append(item.end() if spaces <= 4 else item.end() - spaces + 1)
+        kept.append((line_num, line))
+    return kept
 
-        for issue in check_heading(line, line_num, ignored):
-            issue["file"] = str(path)
-            issues.append(issue)
 
-        with_destinations = strip_inline_code(line)
-        # A link destination is an address, not wording the writer can change.
-        prose = LINK_DESTINATION.sub("]()", with_destinations)
-        for rule in RULES:
-            if rule["id"] in ignored:
-                continue
-            text = with_destinations if rule.get("keep_link_destinations") else prose
-            for match in re.finditer(rule["regex"], text, re.IGNORECASE):
-                matched = match.group(0)
-                issues.append({
-                    "rule_id": rule["id"],
-                    "rule_name": rule["name"],
-                    "severity": rule["severity"],
-                    "file": str(path),
-                    "line_number": line_num,
-                    "matched_text": matched,
-                    "guidance": rule["guidance"],
-                })
-
+def check_prose(with_destinations: str, line_num: int, path: Path, ignored: Set[str]) -> List[Dict[str, Any]]:
+    issues: List[Dict[str, Any]] = []
+    # A link destination is an address, not wording the writer can change.
+    prose = strip_link_destinations(with_destinations)
+    for rule in RULES:
+        if rule["id"] in ignored:
+            continue
+        text = with_destinations if rule.get("keep_link_destinations") else prose
+        for match in re.finditer(rule["regex"], text, re.IGNORECASE):
+            issues.append({
+                "rule_id": rule["id"],
+                "rule_name": rule["name"],
+                "severity": rule["severity"],
+                "file": str(path),
+                "line_number": line_num,
+                "matched_text": match.group(0),
+                "guidance": rule["guidance"],
+            })
     return issues
 
 
