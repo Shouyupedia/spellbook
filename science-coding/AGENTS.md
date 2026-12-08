@@ -30,4 +30,4 @@ Judge files by **purpose, not name or extension** (`check_*.py`, `verify_*.m`, `
 3. Verification: command -> result, or `"未运行"` + reason. Never claim verified/通过 for unexecuted checks.
 
 ## 5. Delegated Work
-When using `delegated-work` on science code, read `references/delegated-work.md` in the installed `science-coding` skill before writing the first subagent prompt (workers cannot be assumed to load skills).
+When using `delegated-work` on science code, read `references/delegated-work.md` in the installed `science-coding` skill before writing the first worker prompt (workers cannot be assumed to load skills).

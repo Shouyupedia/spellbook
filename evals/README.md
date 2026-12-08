@@ -21,7 +21,7 @@
 
 评分器都是确定性的 `tool_used`，不需要评审模型，每条用例都要求一次都不用 `Skill` 工具加载 `delegated-work`。“符合条件”的 3 条在改为显式调用之前是正例，现在用来确认符合条件的请求也不会自动加载；显式调用（`/delegated-work`）不在评测范围内。
 
-每个会话从空目录开始，所以题目自带所需的代码。会话最多 10 轮、300 秒（`implicit-phases` 是 5 轮）。所有用例都移除了 `Agent`，不会派发子代理，也不评价任务做得怎么样。
+每个会话从空目录开始，所以题目自带所需的代码。会话最多 10 轮、300 秒（`implicit-phases` 是 5 轮）。用例只检查技能是否被加载，不评价任务做得怎么样。
 
 ## 运行
 
@@ -48,7 +48,7 @@ claude plugin eval . --tag delegated-work --ablation none --no-publish --keep-te
 
 ## 可写工具
 
-除 `implicit-phases` 外，用例只允许只读工具和 `Skill`。`implicit-phases` 另外声明了 `Write`、`Edit` 和 `Bash`，用来检验只读环境是否让模型跳过技能。这三个工具受 CLI 管控，必须在命令行授权，否则用例里的声明不生效：
+除 `implicit-phases` 外，用例只允许只读工具和 `Skill`，执行不了 `hc`，所以即使技能被加载也派发不了代理。`implicit-phases` 另外声明了 `Write`、`Edit` 和 `Bash`，用来检验只读环境是否让模型跳过技能。这三个工具受 CLI 管控，必须在命令行授权，否则用例里的声明不生效：
 
 ```bash
 claude plugin eval . --case implicit-phases --runs 3 --ablation none --no-publish --keep-temp --max-cost-usd 3 --allow-tools Write Edit
@@ -61,5 +61,5 @@ claude plugin eval . --case implicit-phases --runs 3 --ablation none --no-publis
 ## 读取结果
 
 - 仓库根目录只有市场清单，没有 `plugin.json`，CLI 认不出它是插件。所以每条用例的 `prompt.md` 都写了 `plugins: ["../../.."]`，把仓库根目录指定为被测插件。新增用例时要带上这一行。
-- 这样加载的是一个以仓库目录名命名的插件，包含 `skills/` 下的全部技能，技能名带这个前缀，例如 `skills:delegated-work`。它不等同于从市场安装的 `shouyu-spellbook` 插件，`skills/delegated-work/agents/` 里的专用子代理不会加载。
+- 这样加载的是一个以仓库目录名命名的插件，包含 `skills/` 下的全部技能，技能名带这个前缀，例如克隆在 `~/spellbook` 时为 `spellbook:delegated-work`。它不等同于从市场安装的 `shouyu-spellbook` 插件。
 - 每条 3 次只能看出明显的差异。被中断的会话（`partial: true` 的批次里报 `interrupted` 的那些）不计入调用率。

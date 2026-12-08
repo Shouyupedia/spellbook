@@ -1,7 +1,7 @@
 ---
 name: create-commit
 description: "Use to draft or create Git commits, select their scope, confirm messages interactively, or push and open a PR as part of committing."
-allowed-tools: Bash(git status) Bash(git status *) Bash(git diff) Bash(git diff *) Bash(git log) Bash(git log *) Bash(git add *) Bash(git commit *)
+allowed-tools: Bash(git status) Bash(git status *) Bash(git diff) Bash(git diff *) Bash(git log) Bash(git log *) Bash(git add *) Bash(git commit *) Bash(git switch -c *)
 ---
 
 # Create Commit
@@ -63,3 +63,5 @@ If the user chose a PR option and HEAD is on a branch, ask whether to push under
 ## Report
 
 After committing, state which file-selection rule applied, each final commit message, and the stats from `git log --stat --oneline -n <number of commits>`. If a commit fails, give the raw error and a concrete next step.
+
+`allowed-tools` pre-approves only local Git commands. `git push` and `gh pr create` reach outside the machine, so they stay under the harness's own permission check. If it denies them, report the commits as made and the push or PR as not done, with the denial, and do not retry another way.

@@ -15,8 +15,8 @@ Exit codes:
   2  blocked: a question for a person is on its screen (see "msg")
   3  error, or the program exited
   4  still working after about nine minutes: run this again
-  5  no status for 90 seconds and no turn yet: read its screen, usually a
-     startup question such as Codex's folder trust
+  5  no status for 90 seconds in a row and no new turn: read its screen,
+     usually a startup question such as Codex's folder trust
 """
 import json
 import subprocess
@@ -66,6 +66,8 @@ def main():
         return 64
     name = sys.argv[1]
     started = time.monotonic()
+    # When the worker last started showing no status; None while it shows one.
+    silent_since = None
     while True:
         info = get(name)
         if info is None or info.get("state") == "finished":
@@ -78,16 +80,27 @@ def main():
             return finish(3, name, info, started)
         if status in ("done", "idle") and turn > after:
             return finish(0, name, info, started)
-        elapsed = time.monotonic() - started
-        if elapsed >= LIMIT_S:
+        now = time.monotonic()
+        left = LIMIT_S - (now - started)
+        if left <= 0:
             return finish(4, name, info, started)
-        if status is None and turn <= after and elapsed >= SILENT_LIMIT_S:
-            return finish(5, name, info, started)
+        if status is None:
+            if silent_since is None:
+                silent_since = now
+            if turn <= after and now - silent_since >= SILENT_LIMIT_S:
+                return finish(5, name, info, started)
+        else:
+            silent_since = None
         if status in ("done", "idle"):
             time.sleep(PAUSE_S)
             continue
-        limit = LIMIT_S if status == "working" else SILENT_LIMIT_S
-        subprocess.run(["hc", "wait", name, "--timeout", str(max(1, int(limit - elapsed)))],
+        if status == "working":
+            timeout = left
+        elif status is None:
+            timeout = min(left, SILENT_LIMIT_S - (now - silent_since))
+        else:
+            timeout = min(left, SILENT_LIMIT_S)
+        subprocess.run(["hc", "wait", name, "--timeout", str(max(1, int(timeout)))],
                        capture_output=True)
 
 

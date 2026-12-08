@@ -66,15 +66,14 @@ shared_herdr() {
       -e 's#~/[.]cache/multi-model-review#<cache>#g' \
       -e 's#~/[.]cache/delegated-work/herdr#<cache>#g' \
       -e 's/<repo-root>/<root>/g' \
-      -e 's/`UNVERIFIED`/`BLOCKERS`/' \
-      -e 's/, or an alias such as `opus`[.]$/./' "$1" |
+      -e 's/`UNVERIFIED`/`BLOCKERS`/' "$1" |
   awk '
     /^   ```sh/ { in_commands = 1; next }
     /^   ```/ { in_commands = 0; next }
     in_commands { if ($0 !~ /^ *#/ && $0 !~ /"Read <dir>\//) print; next }
-    /^   Model IDs:/ || /^   - `[34]`:/ { print; next }
+    /^   - `[34]`:/ { print; next }
     /^## / { section = $0; next }
-    section == "## Blocked workers" { print }
+    section == "## Model IDs" || section == "## Blocked workers" { print }
     section == "## Requirements and limits" && !/^- Every harness can write the repository/ { print }
   '
 }

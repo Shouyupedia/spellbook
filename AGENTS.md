@@ -5,7 +5,7 @@ This repository is a library of agent skills. Each skill is `skills/<name>/SKILL
 ## Layout
 
 - `skills/`: the skills. Users install this directory through the plugin marketplace, `pi install`, or by copying it, so everything in it ships.
-- `.claude-plugin/marketplace.json`: publishes every skill and the `delegated-work` subagents as one Claude Code plugin, `shouyu-spellbook`. `package.json` makes the repository a pi package that takes every skill in `skills/`.
+- `.claude-plugin/marketplace.json`: publishes every skill as one Claude Code plugin, `shouyu-spellbook`. `package.json` makes the repository a pi package that takes every skill in `skills/`.
 - `instructions/instructions.md`: global defaults that users import into their user-level `CLAUDE.md` or `AGENTS.md`, so they load in every session. It is written for agents, in English. Keep it short: every session pays for it. Keep `SKILL.md` files out of `instructions/`, and do not name a file there `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`, so that no tool loads it as a skill or as this directory's rules.
 - `science-coding/`: a standing-rule template (`AGENTS.md`) that users copy into a scientific project, and its README. It is not the `science-coding` skill, which is `skills/science-coding/`, and its rules do not govern work in this repository.
 - `tests/`: the checks under "Checks". `evals/`: trigger evals for `claude plugin eval`, described in [evals/README.md](evals/README.md).
@@ -13,7 +13,7 @@ This repository is a library of agent skills. Each skill is `skills/<name>/SKILL
 
 ## Language
 
-- Write text that agents read in English: `SKILL.md`, `references/`, agent definitions, `instructions/`, script comments, and this file.
+- Write text that agents read in English: `SKILL.md`, `references/`, `instructions/`, script comments, and this file.
 - Write documents for people in Simplified Chinese: `README.md`, `docs/`, `evals/README.md` and `science-coding/README.md`.
 
 ## Writing skills
@@ -29,8 +29,6 @@ Several texts exist in two places so that each skill can be installed alone. Cha
 
 | Text | Copies | Checked by |
 | :--- | :--- | :--- |
-| Subagent `description` and body | `skills/delegated-work/agents/*.md` and the same file in `agents-opencode/` | `tests/delegated-work-sync.sh` |
-| Subagent file list | `skills/delegated-work/agents/` and the `agents` list in `marketplace.json` | `tests/delegated-work-sync.sh` |
 | `scripts/hc-wait.py` | `delegated-work` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
 | Headings that `delegated-work` cites as `multi-model-review's "<heading>"` | `skills/multi-model-review/SKILL.md` | `tests/multi-model-review-sync.sh` |
 | `hc` launch commands, model IDs, blocked agents, requirements | `references/herdr.md` in `delegated-work` and in `multi-model-review`, equal once worker and reviewer wording is evened out | `tests/multi-model-review-sync.sh` |
@@ -45,11 +43,13 @@ Several texts exist in two places so that each skill can be installed alone. Cha
 
 ## Checks
 
-Run all of these after any change. The shell scripts print one `ok` or `FAIL` line per check and exit 1 on a failure.
+Run all of these after any change. The shell scripts print one `ok` or `FAIL` line per check and exit 1 on a failure; the command exits 1 if any of them failed.
 
 ```bash
-for t in tests/*.sh; do bash "$t"; done
-python3 tests/docs-style-lint.py
+status=0
+for t in tests/*.sh; do bash "$t" || status=1; done
+python3 tests/docs-style-lint.py || status=1
+[ "$status" = 0 ]
 ```
 
 `.github/workflows/tests.yml` runs the same commands on every push to `master` and on pull requests. The trigger evals start paid model sessions and are not part of these checks; run them as [evals/README.md](evals/README.md) describes when you change how `delegated-work` is invoked.

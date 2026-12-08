@@ -7,7 +7,7 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 ## Launch
 
 1. Pick a name per reviewer that is unique among live terminals (`hc ls`): 1-32 characters of `a-z 0-9 - _`, such as `mmr-1`, `mmr-2`.
-2. Launch every reviewer before waiting on any, with the task line as its first message. Use the exact model ID, and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node. `MMR_ROLE=reviewer` marks the session for the role guard in `SKILL.md`.
+2. Launch every reviewer before waiting on any, with the task line as its first message. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node. `MMR_ROLE=reviewer` marks the session for the role guard in `SKILL.md`.
 
    ```sh
    # Codex. Its sandbox can write the repository and the exchange directory.
@@ -28,8 +28,6 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
      --add-dir "$HOME/.cache/multi-model-review" \
      -- "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
    ```
-
-   Model IDs: for Codex, the ID its provider expects, such as `model` in `~/.codex/config.toml`; for Pi, the `provider/id` from `pi --list-models <name>`; for Claude Code, the name the gateway serves, which is Pi's ID without the provider prefix when both use the same gateway (`workbuddy/glm-5.4` for Pi's `magpie/workbuddy/glm-5.4`), or an alias such as `opus`.
 3. Wait on each reviewer in turn with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. A reviewer that has already finished returns at once. The script waits up to nine minutes, prints one JSON line with the reviewer's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read this round's report, `<dir>/<name>.r<round>.md`; if it is missing, read the screen with `hc read <name> --lines 80`.
    - `2`: blocked. See "Blocked reviewers".
@@ -38,6 +36,10 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
    - `5`: no status and no progress. Read the screen: usually a startup question (see "Blocked reviewers").
 
    Keep the `turn` each wait prints: the next wait on that reviewer passes it.
+
+## Model IDs
+
+For Codex, the ID its provider expects, such as `model` in `~/.codex/config.toml`; for Pi, the `provider/id` from `pi --list-models <name>`; for Claude Code, the name the gateway serves, which is Pi's ID without the provider prefix when both use the same gateway (`workbuddy/glm-5.4` for Pi's `magpie/workbuddy/glm-5.4`), or an alias such as `opus`.
 
 ## Blocked reviewers
 

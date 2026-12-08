@@ -26,4 +26,4 @@
 技能按需加载，需要搭配常驻的 `AGENTS.md`：面对简短指令时，由它拦住新建测试和乱存中间文件的习惯，并引导加载技能。把本目录的 `AGENTS.md` 放到目标项目根目录；已有规则文件时合并相关段落，不要覆盖。Codex、opencode 和 pi 直接读取项目根目录的 `AGENTS.md`；Claude Code 需要在 `CLAUDE.md` 中写一行 `@AGENTS.md`。
 
 - 对话中的明确要求优先于这些规则。请求若明确要求新增测试、缓存、图件或中间文件，按要求交付。
-- 用 `delegated-work` 处理科学代码时，派发前先读[科研代码的委派约定](../skills/science-coding/references/delegated-work.md)，并在每个子代理的 prompt 里让它读取其中的科学规则块；子代理读不到项目外的文件时，把这一块贴进 prompt。
+- 用 `delegated-work` 处理科学代码时，派发前先读[科研代码的委派约定](../skills/science-coding/references/delegated-work.md)，并在每个代理的 prompt 里让它读取其中的科学规则块；代理读不到项目外的文件时，把这一块贴进 prompt。

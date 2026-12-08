@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Checks that text kept in two places for delegated-work stays in sync: the
-# Claude Code and opencode agent files, and the agent list in the plugin manifest.
+# Checks delegated-work's shipped files: its explicit-invocation settings, every
+# relative link inside the skill, and that no shipped document cites a section
+# by its number.
 #
 # Usage: bash tests/delegated-work-sync.sh
 # Prints one ok or FAIL line per check, and exits 1 if any check failed.
@@ -19,37 +20,15 @@ check() {
   fi
 }
 
-# Everything after the frontmatter. A --- line inside the body is body text.
-agent_body() {
-  awk 'fences >= 2 { print } /^---$/ { fences++ }' "$1"
-}
-
-# The description line and the body.
-agent_text() {
-  grep '^description:' "$1"
-  agent_body "$1"
-}
-
-# The Claude Code and opencode agent files share the description and the body;
-# only the other frontmatter fields differ.
-for claude_agent in "$skill"/agents/*.md; do
-  name=$(basename "$claude_agent")
-  opencode_agent="$skill/agents-opencode/$name"
-  if [ -f "$opencode_agent" ] && [ "$(agent_text "$claude_agent")" = "$(agent_text "$opencode_agent")" ]; then
-    same=yes
-  else
-    same=no
-  fi
-  check "agent description and body sync: $name" "$same" yes
-done
-check "agents-opencode/ has the same agents" \
-  "$(ls "$skill/agents-opencode" | tr '\n' ' ')" \
-  "$(ls "$skill/agents" | grep '\.md$' | tr '\n' ' ')"
-
-# The plugin manifest lists exactly the agent files that exist.
-check "marketplace.json lists the agents in agents/" \
-  "$(grep -o 'delegated-work/agents/[a-z]*\.md' "$here/../.claude-plugin/marketplace.json" | xargs -n 1 basename | LC_ALL=C sort | tr '\n' ' ')" \
-  "$(ls "$skill/agents" | grep '\.md$' | LC_ALL=C sort | tr '\n' ' ')"
+# The skill loads only on explicit invocation (AGENTS.md, "Add or remove a skill").
+check "marketplace.json lists the skill" \
+  "$(grep -c '"./skills/delegated-work"' "$here/../.claude-plugin/marketplace.json")" 1
+check "SKILL.md disables model invocation" \
+  "$(awk '/^---$/ { n++; next } n == 1' "$skill/SKILL.md" | grep -cx 'disable-model-invocation: true')" 1
+check "SKILL.md description starts with Explicit invocation only" \
+  "$(grep -c '^description: "Explicit invocation only' "$skill/SKILL.md")" 1
+check "Codex policy disables implicit invocation" \
+  "$(grep -c 'allow_implicit_invocation: false' "$skill/agents/openai.yaml")" 1
 
 # Every relative link inside the skill resolves from the file that holds it.
 # External URLs and same-file anchors are skipped; a fragment or title after

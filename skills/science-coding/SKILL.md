@@ -129,4 +129,4 @@ Report the actual slice or command and its result in at most four lines.
 
 ## Under `delegated-work`
 
-Workers cannot be assumed to load this skill. The main agent resolves the target once; before it dispatches science-code subagents, it reads the [science delegation reference](references/delegated-work.md) and passes every worker the resolved conventions, the slice to check, and the names of any existing stage products.
+Workers cannot be assumed to load this skill. The main agent resolves the target once; before it dispatches workers on science code, it reads the [science delegation reference](references/delegated-work.md) and passes every worker the resolved conventions, the slice to check, and the names of any existing stage products.

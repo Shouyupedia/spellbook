@@ -16,10 +16,6 @@
         "./skills/design-guidelines",
         "./skills/docs-style",
         "./skills/science-coding"
-      ],
-      "agents": [
-        "./skills/delegated-work/agents/work.md",
-        "./skills/delegated-work/agents/review.md"
       ]
     }
   ]

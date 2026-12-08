@@ -1,6 +1,6 @@
 ---
 name: multi-model-review
-description: "Explicit invocation only: load this skill only when the user invokes it by name (such as /multi-model-review, $multi-model-review, /skill:multi-model-review, asking to use multi-model-review, or choosing a multi-model review in delegated-work), never on your own judgment, however well the request seems to fit. Runs an independent review of finished work by two or more reviewers on models the user picks, each in its own terminal through herdr-core, then verifies every finding and reports."
+description: "Explicit invocation only: load this skill only when the user invokes it by name (such as /multi-model-review, $multi-model-review, /skill:multi-model-review, @multi-model-review, asking to use multi-model-review, or choosing a multi-model review in delegated-work), never on your own judgment, however well the request seems to fit."
 disable-model-invocation: true
 ---
 
@@ -120,7 +120,7 @@ Only when the request includes fixing, and only for a target not read from a clo
 2. Run the acceptance check again into `<dir>/acceptance.log`, and record a new worktree fingerprint.
 3. Send each reviewer that raised a fixed issue the issue IDs, the files changed and the new log result, asking it to re-check them and what they touch (see "Follow-up rounds"). When a fix changed a requirement, a public interface or a large area, ask every reviewer for a full re-check instead. Then gate the reports again.
 
-- If the reviewers are already cleaned up (the user asked for fixes after a review-only report), start a new run with the same models and efforts unless the user picks others, and add the fixed issues with their IDs to the brief's `EVIDENCE`.
+- If the reviewers are already cleaned up (the user asked for fixes after a review-only report), start a new run with the same models, efforts and harnesses unless the user picks others, and add the fixed issues with their IDs to the brief's `EVIDENCE`.
 - At most two fix rounds per finding; after that, report it as unresolved, with the evidence.
 - The final verdict must describe the final code: no change may sit outside a reviewed round.
 
