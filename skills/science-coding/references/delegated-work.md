@@ -1,11 +1,11 @@
 # Science code under `delegated-work`
 
-Read this before writing the first subagent prompt when `delegated-work` dispatches work on scientific Python, MATLAB, or Fortran code. Workers cannot be assumed to load the science skills; give them the resolved conventions in the prompt.
+Read this before writing the first subagent prompt when `delegated-work` dispatches work on scientific Python, MATLAB, or Fortran code. Workers cannot be assumed to load the `science-coding` skill; give them the resolved conventions in the prompt.
 
 ## Before dispatching
 
 - **Context:** Resolve the target run and stage once. Name the neighboring script to match, the producer/consumer fields, and the relevant physical conventions (dimensions, vertical sign, grid points, mask, units, EOS, and time reference). Distinguish file metadata from assumptions.
-- **Progress records:** Keep them out of the project: the main agent's task list holds progress, and logs go in system temp. For products versus scratch files, see the [verification skill](../SKILL.md).
+- **Progress records:** Keep them out of the project: the main agent's task list holds progress, and logs go in system temp. For products versus scratch files, see `"Preserve stage products, add no dumps"` in [SKILL.md](../SKILL.md).
 
 ## How the science rules map onto delegated-work
 

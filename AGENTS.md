@@ -7,7 +7,7 @@ This repository is a library of agent skills. Each skill is `skills/<name>/SKILL
 - `skills/`: the skills. Users install this directory through the plugin marketplace, `pi install`, or by copying it, so everything in it ships.
 - `.claude-plugin/marketplace.json`: groups the skills into Claude Code plugins. `package.json` makes the repository a pi package that takes every skill in `skills/`.
 - `instructions/instructions.md`: global defaults that users import into their user-level `CLAUDE.md` or `AGENTS.md`, so they load in every session. It is written for agents, in English. Keep it short: every session pays for it. Keep `SKILL.md` files out of `instructions/`, and do not name a file there `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`, so that no tool loads it as a skill or as this directory's rules.
-- `science-coding/`: a standing-rule template (`AGENTS.md`) that users copy into a scientific project, and its README. It is not a skill, and its rules do not govern work in this repository.
+- `science-coding/`: a standing-rule template (`AGENTS.md`) that users copy into a scientific project, and its README. It is not the `science-coding` skill, which is `skills/science-coding/`, and its rules do not govern work in this repository.
 - `tests/`: the checks under "Checks". `evals/`: trigger evals for `claude plugin eval`, described in [evals/README.md](evals/README.md).
 - `docs/`: usage of `delegated-work` and `multi-model-review` for people, and `verification-status.md`, which lists the flows that were run for real and those that were not. Update that list when you change or test a flow. `docs/archive/` holds old plans and reviews that name files and flows since removed: do not update it or take it as current.
 
@@ -31,7 +31,6 @@ Several texts exist in two places so that each skill can be installed alone. Cha
 | :--- | :--- | :--- |
 | Subagent `description` and body | `skills/delegated-work/agents/*.md` and the same file in `agents-opencode/` | `tests/delegated-work-sync.sh` |
 | Subagent file list | `skills/delegated-work/agents/` and the `agents` list in `marketplace.json` | `tests/delegated-work-sync.sh` |
-| Worker rules | `skills/delegated-work/agents/work.md` and the block in `skills/right-sized-work/references/portable.md` | `tests/delegated-work-sync.sh`, by phrase |
 | `scripts/hc-wait.py` | `delegated-work` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
 | Headings that `delegated-work` cites as `multi-model-review's "<heading>"` | `skills/multi-model-review/SKILL.md` | `tests/multi-model-review-sync.sh` |
 | `hc` launch commands, model IDs, blocked agents, requirements | `references/herdr.md` in `delegated-work` and in `multi-model-review`, equal once worker and reviewer wording is evened out | `tests/multi-model-review-sync.sh` |

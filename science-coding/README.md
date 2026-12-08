@@ -1,14 +1,14 @@
 # 科研编程技能：按作者的风格写科学代码
 
-本套件包含三个按需加载的技能和一份常驻规则 [AGENTS.md](AGENTS.md)，用于科学数据处理和画图代码。目标是让 agent 写出像作者自己写的脚本，而不是另起一套结构。
+本套件包含一个按需加载的技能 [science-coding](../skills/science-coding/SKILL.md) 和一份常驻规则 [AGENTS.md](AGENTS.md)，用于科学数据处理和画图代码。目标是让 agent 写出像作者自己写的脚本，而不是另起一套结构。
 
-## 选择技能
+## 技能内容
 
-| 任务 | 技能 | 它帮助你决定什么 |
+| 任务 | 技能里的小节 | 它帮助你决定什么 |
 | :--- | :--- | :--- |
-| 指令很短，没说哪次实验、哪个阶段或哪种定义 | [intent-crystallizer](../skills/intent-crystallizer/SKILL.md) | 从同一项目里写入和读取该变量的脚本确认目标。有证据就直接做，有会改变结果的歧义才问。 |
-| 编写或修改数据处理、诊断、画图脚本 | [ocean-code-idioms](../skills/ocean-code-idioms/SKILL.md) | 脚本结构、循环和保存的写法、图的样式，以及海洋和大气数据的物理约束。 |
-| 验证数值、修改文件读写、处理长任务 | [lean-sci-verification](../skills/lean-sci-verification/SKILL.md) | 选一个能看出错误的真实切片或读回检查，区分下游需要的产物与临时文件。 |
+| 指令很短，没说哪次实验、哪个阶段或哪种定义 | `Resolve the target` | 从同一项目里写入和读取该变量的脚本确认目标。有证据就直接做，有会改变结果的歧义才问。 |
+| 编写或修改数据处理、诊断、画图脚本 | `Write like the author` | 脚本结构和循环的写法、图的样式，以及海洋和大气数据的物理约束。 |
+| 验证数值、修改文件读写、处理长任务 | `Verify the changed result`、`Preserve stage products, add no dumps` | 选一个能看出错误的真实切片或读回检查，区分下游需要的产物与临时文件。 |
 
 ## 风格依据
 
@@ -21,10 +21,9 @@
 
 ## 配置和使用
 
-三个技能在仓库根目录的 `skills/` 下，安装方法见[根目录 README](../README.md)。只复制部分技能时，保留 `lean-sci-verification/references/`。`science-coding/` 是说明和规则模板，不是第四个技能。
+技能在仓库根目录的 `skills/science-coding/` 下，安装方法见[根目录 README](../README.md)。本目录 `science-coding/` 是说明和规则模板，不是技能本身。
 
-技能按需加载，需要搭配常驻的 `AGENTS.md`：面对简短指令时，由它拦住新建测试和乱存中间文件的习惯，并引导加载对应技能。把本目录的 `AGENTS.md` 放到目标项目根目录；已有规则文件时合并相关段落，不要覆盖。Codex、opencode 和 pi 直接读取项目根目录的 `AGENTS.md`；Claude Code 需要在 `CLAUDE.md` 中写一行 `@AGENTS.md`。
+技能按需加载，需要搭配常驻的 `AGENTS.md`：面对简短指令时，由它拦住新建测试和乱存中间文件的习惯，并引导加载技能。把本目录的 `AGENTS.md` 放到目标项目根目录；已有规则文件时合并相关段落，不要覆盖。Codex、opencode 和 pi 直接读取项目根目录的 `AGENTS.md`；Claude Code 需要在 `CLAUDE.md` 中写一行 `@AGENTS.md`。
 
 - 对话中的明确要求优先于这些规则。请求若明确要求新增测试、缓存、图件或中间文件，按要求交付。
-- 与 `right-sized-work` 冲突时以科学规则为准：未要求时不新建测试文件，进度记录不放在项目目录内。
-- 用 `delegated-work` 处理科学代码时，派发前先读[科研代码的委派约定](../skills/lean-sci-verification/references/delegated-work.md)，并在每个子代理的 prompt 里让它读取其中的科学规则块；子代理读不到项目外的文件时，把这一块贴进 prompt。
+- 用 `delegated-work` 处理科学代码时，派发前先读[科研代码的委派约定](../skills/science-coding/references/delegated-work.md)，并在每个子代理的 prompt 里让它读取其中的科学规则块；子代理读不到项目外的文件时，把这一块贴进 prompt。

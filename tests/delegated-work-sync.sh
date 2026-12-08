@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Checks that text kept in two places for delegated-work stays in sync: the
-# worker rules shared with right-sized-work, the Claude Code and opencode agent
-# files, and the agent list in the plugin manifest.
+# Claude Code and opencode agent files, and the agent list in the plugin manifest.
 #
 # Usage: bash tests/delegated-work-sync.sh
 # Prints one ok or FAIL line per check, and exits 1 if any check failed.
@@ -30,31 +29,6 @@ agent_text() {
   grep '^description:' "$1"
   agent_body "$1"
 }
-
-# The WORK agent's rules are the same rule set as the portable block in right-sized-work.
-work_rules=$(agent_text "$skill/agents/work.md" | tr '\n' ' ' | tr -s ' ')
-port_block=$(awk '
-  /^```/ { if (in_fence) exit; in_fence=1; next }
-  in_fence { print }
-' "$here/../skills/right-sized-work/references/portable.md" | tr '\n' ' ' | tr -s ' ')
-check "portable block extracted" "$([ -n "$port_block" ] && echo yes || echo no)" yes
-for phrase in \
-  "Unless asked otherwise, write new documents in Simplified Chinese and keep an existing document's language when editing it." \
-  "Reuse existing code and patterns. Search before creating anything you think is missing." \
-  "Validate only at trust boundaries. No swallowed exceptions, silent fallbacks, added retries or re-checked invariants. Every guard must name a realistic trigger." \
-  "No tests that mirror the implementation, no verification ladders (hashes, multi-order runs). Never weaken, skip or delete a failing test." \
-  "Scratch work goes in a temp dir outside the repo and is deleted." \
-  "Idiomatic, readable code in the repo's style: no codegolf one-liners, no magic numbers or positional state." \
-  "Write \"verified\" only for checks you ran and saw pass." \
-  "Ambiguity: if the choice is reversible, pick the reasonable option" \
-  "If an approach fails, try a meaningfully different one. After two or three distinct failures, stop and report what blocks you."
-do
-  in_both=yes
-  case "$work_rules" in *"$phrase"*) ;; *) in_both="missing-in-work-agent" ;; esac
-  case "$port_block" in *"$phrase"*) ;; *) in_both="${in_both}-missing-in-portable" ;; esac
-  short_label=$(printf '%s' "$phrase" | cut -c1-36)
-  check "dual-rule sync: $short_label..." "$in_both" yes
-done
 
 # The Claude Code and opencode agent files share the description and the body;
 # only the other frontmatter fields differ.

@@ -8,20 +8,17 @@
 | :--- | :--- | :--- |
 | [delegated-work](skills/delegated-work/SKILL.md) | 主代理做计划，改代码交给子代理，最后做一次独立评审（单模型，或你选的多模型评审）；只在显式调用时加载 | `delegated-work` |
 | [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 | `multi-model-review` |
-| [right-sized-work](skills/right-sized-work/SKILL.md) | 控制产出规模：不过度防御、不滥建测试和文件，如实报告阻塞；只在显式调用时加载，`delegated-work` 的 `WORK` 子代理自动遵守它的规则 | `general-skills` |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 | `general-skills` |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR | `general-skills` |
 | [design-guidelines](skills/design-guidelines/SKILL.md) | 页面、界面和版面的设计与可用性评审 | `general-skills` |
 | [docs-style](skills/docs-style/SKILL.md) | 按 Google 开发者文档风格写作、评审和检查文档 | `general-skills` |
-| [intent-crystallizer](skills/intent-crystallizer/SKILL.md) | 科学代码：动笔前探查约定，给出微契约 | `science-coding` |
-| [lean-sci-verification](skills/lean-sci-verification/SKILL.md) | 科学代码：单次物理量检查，禁止备份副本、过程文档和未要求的中间数据落盘 | `science-coding` |
-| [ocean-code-idioms](skills/ocean-code-idioms/SKILL.md) | 科学代码：按作者的脚本风格写数据处理和画图代码 | `science-coding` |
+| [science-coding](skills/science-coding/SKILL.md) | 科学代码：动笔前确认目标和约定，按作者的脚本风格写数据处理和画图代码，用一次真实切片检查结果，不留备份副本、过程文档和未要求的中间数据 | `science-coding` |
 
 技能之间的关系：
 
-- `science-coding` 的 3 个技能是对 `right-sized-work` 的领域补充，冲突时以科学规则为准。它们需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
-- 不能假设 `delegated-work` 的子代理会加载技能。通用规则写在它的子代理定义（`agents/work.md` 和 `agents/review.md`）里；宿主没有加载这些定义时，prompt 里加一行让子代理先读对应文件。科学代码再按 `lean-sci-verification` 的 `references/delegated-work.md` 让子代理读取科学规则块。
-- 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责；调用了 `right-sized-work` 时，最终报告的顺序由它的 `Communication` 小节负责。
+- `science-coding` 需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
+- 不能假设 `delegated-work` 的子代理会加载技能。子代理的职责和回复格式写在它的子代理定义（`agents/work.md` 和 `agents/review.md`）里；宿主没有加载这些定义时，prompt 里加一行让子代理先读对应文件。科学代码再按 `science-coding` 的 `references/delegated-work.md` 让子代理读取科学规则块。
+- 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责。
 
 ## 安装
 
@@ -52,6 +49,7 @@ claude plugin install science-coding@spellbook
 - `delegated-work` 插件同时安装 2 个子代理定义 `work` 和 `review`，名称带插件前缀，例如 `delegated-work:review`。
 - 更新：先运行 `claude plugin marketplace update spellbook` 刷新市场缓存，再运行 `claude plugin update <插件名>@spellbook` 更新已安装的插件（如 `general-skills@spellbook`），然后重启 Claude Code 生效。
 - 以前装过 `task-orchestrator` 插件的，它已改名为 `delegated-work`：先 `claude plugin uninstall task-orchestrator@spellbook`，再安装 `delegated-work@spellbook`。
+- `science-coding` 插件原来的 3 个技能已合并为一个 `science-coding`，`general-skills` 里的 `right-sized-work` 已删除：更新这两个插件即可。项目里按旧模板写的 `AGENTS.md` 还指向旧技能名，按新的 [science-coding/AGENTS.md](science-coding/AGENTS.md) 更新。
 
 不用插件时，把技能目录复制到 `~/.claude/skills/`，并另外复制子代理定义，因为 Claude Code 不会把技能目录里的 `agents/` 当作子代理：
 
@@ -77,7 +75,9 @@ cp -r ~/spellbook/skills/* ~/.agents/skills/
 - 只装一部分时，把 `skills/*` 换成要装的技能目录。
 - 只给某个项目用时，把目标换成该项目根目录下的 `.agents/skills/`。
 - 更新：`git -C ~/spellbook pull`，然后重新执行 `cp` 那一行。`cp` 不会删除仓库里已经移除的文件：
-  - 以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `lean-sci-verification`。
+  - `right-sized-work` 已删除。以前复制过的，手动删掉目标目录里的这个文件夹。
+  - `intent-crystallizer`、`lean-sci-verification` 和 `ocean-code-idioms` 已合并为 `science-coding`。以前复制过的，手动删掉目标目录里的这 3 个文件夹；项目里按旧模板写的 `AGENTS.md` 还指向旧技能名，按新的 [science-coding/AGENTS.md](science-coding/AGENTS.md) 更新。
+  - 以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `science-coding`。
   - `task-orchestrator` 已改名为 `delegated-work`。以前复制过的，手动删掉目标目录里的 `task-orchestrator` 文件夹，以及 opencode 的 `agents/task-orchestrator/` 文件夹，再按本节和 opencode 一节重新复制。`~/.claude/agents/` 里的 `work.md` 和 `review.md` 文件名不变，重新复制即可覆盖。
   - 还要删掉 `~/.claude/agents/` 里旧的 `brainstorming.md`、`planning.md`、`implementation.md`、`testing.md` 和 `debugging.md`：这 5 个子代理定义已经删除。
 
@@ -130,7 +130,7 @@ pi install git:github.com/Shouyupedia/spellbook
 - 项目知识写进版本库的 `docs/`，不放代理的自动记忆。
 - 外部仓库浅克隆到 `/tmp/repos/<owner>/<repo>` 并复用。
 
-它不含 `right-sized-work` 的规则，那个技能只在显式调用时加载。文件约 6 KB，每个会话都要占用这部分上下文。按工具引用它，路径以克隆在 `~/spellbook` 为例：
+文件约 6 KB，每个会话都要占用这部分上下文。按工具引用它，路径以克隆在 `~/spellbook` 为例：
 
 - **Claude Code**：在 `~/.claude/CLAUDE.md` 里加一行 `@~/spellbook/instructions/instructions.md`。之后 `git -C ~/spellbook pull` 就会更新。
 - **Codex**：Codex 的文档只说明按目录拼接 `AGENTS.md`，没有提到引用其他文件，所以要把内容复制进 `~/.codex/AGENTS.md`。这个文件已有内容时手动合并，不要整个覆盖。每次更新仓库后重新复制。
@@ -138,14 +138,14 @@ pi install git:github.com/Shouyupedia/spellbook
 
 ## 使用
 
-多数技能由模型按请求自动加载。`delegated-work`、`multi-model-review` 和 `right-sized-work` 只在你显式调用时加载。前两个的用法见：
+多数技能由模型按请求自动加载。`delegated-work` 和 `multi-model-review` 只在你显式调用时加载，用法见：
 
 - [delegated-work 使用说明](docs/delegated-work.md)：选择模型、运行环境和评审方式，经 herdr-core 运行的要求。
 - [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审提交范围或 PR、核实和修复。
 
 ### 显式调用
 
-模型不会因为请求看起来合适就自己加载这三个技能。下表以 `delegated-work` 为例，其他两个把技能名替换掉即可；插件安装时斜杠前是所在插件名，例如 `/general-skills:right-sized-work`：
+模型不会因为请求看起来合适就自己加载这两个技能。下表以 `delegated-work` 为例，`multi-model-review` 把技能名替换掉即可：
 
 | 工具 | 禁止自动加载的设置 | 调用方式 |
 | :--- | :--- | :--- |
@@ -156,15 +156,13 @@ pi install git:github.com/Shouyupedia/spellbook
 
 在 `delegated-work` 里选多模型评审，也算显式调用 `multi-model-review`。禁止自动加载的设置会挡住模型自己加载技能，所以主代理直接读取它的 `SKILL.md`。
 
-`right-sized-work` 的规则已写进 `delegated-work` 的 `WORK` 子代理定义（`agents/work.md`），所以委派出去的改动自动遵守，不需要加载这个技能。`delegated-work` 的主代理和其他场景只在你显式调用时才用它。
-
 opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为加载前询问，模型每次尝试加载都需要你确认：
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
   "permission": {
-    "skill": { "delegated-work": "ask", "multi-model-review": "ask", "right-sized-work": "ask" }
+    "skill": { "delegated-work": "ask", "multi-model-review": "ask" }
   }
 }
 ```

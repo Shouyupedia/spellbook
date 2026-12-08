@@ -1,6 +1,6 @@
 {
   "name": "spellbook",
-  "description": "Agent skills for right-sized agentic work, delegated work with independent review, multi-model review, writing and design style, and scientific coding.",
+  "description": "Agent skills for delegated work with independent review, multi-model review, writing and design style, and scientific coding.",
   "owner": { "name": "Spellbook" },
   "plugins": [
     {
@@ -23,11 +23,10 @@
     },
     {
       "name": "general-skills",
-      "description": "Right-sized work, conversation style, commit creation, design guidelines and developer-documentation style.",
+      "description": "Conversation style, commit creation, design guidelines and developer-documentation style.",
       "source": "./",
       "strict": false,
       "skills": [
-        "./skills/right-sized-work",
         "./skills/conversation-style",
         "./skills/create-commit",
         "./skills/design-guidelines",
@@ -39,11 +38,7 @@
       "description": "Physical oceanography and scientific computing guardrails for Python, MATLAB and Fortran. Pair with science-coding/AGENTS.md.",
       "source": "./",
       "strict": false,
-      "skills": [
-        "./skills/intent-crystallizer",
-        "./skills/lean-sci-verification",
-        "./skills/ocean-code-idioms"
-      ]
+      "skills": ["./skills/science-coding"]
     }
   ]
 }
