@@ -15,7 +15,8 @@ Run `echo "${MMR_ROLE:-}"` first. If it prints anything, a multi-model review la
 **Keep these even after conversation compaction:**
 1. When the run starts, create a task list whose last item is `Cleanup`, and note the exchange directory and every reviewer's terminal name in it.
 2. Never answer a question a reviewer shows on its screen yourself; relay it to the user.
-3. Think and talk with reviewers strictly in English. Write the final report in Simplified Chinese unless asked otherwise.
+3. After each review round that leaves confirmed blocking issues, send the user a round report with your fix plan and change no file until they answer, unless they asked you to fix autonomously, which runs at most 3 fix rounds in a row ("Fix rounds").
+4. Think and talk with reviewers strictly in English. Write the round reports and the final report in Simplified Chinese unless asked otherwise.
 
 ## Settle the target
 
@@ -114,14 +115,27 @@ Then launch every reviewer and wait for each: [references/herdr.md](references/h
 
 ## Fix rounds
 
-Only when the request includes fixing, and only for a target not read from a clone. A review-only request ends at the report: do not fix anything. For a target read in a clone, report the findings and suggest checking out the branch and running the review on it, since fixes made in the clone would be lost at cleanup. When the user asks for fixes:
+A fix round fixes confirmed blocking issues, then has the reviewers re-check them. Run one only when the user asks for it, and only for a target not read from a clone: fixes made in a clone would be lost at cleanup. For a target read in a clone, go to "Report and clean up" and suggest checking out the branch and running the review on it.
 
-1. Fix the confirmed issues the user wants fixed.
+When a round leaves no confirmed blocking issue, go to "Report and clean up". Otherwise:
+
+- Stop and send the user a round report. Change no file and keep the reviewers open until they answer, then do what they pick:
+  - **Fix**: one fix round on the issues they chose, as planned or adjusted.
+  - **Fix autonomously**: fix rounds in a row with no round report between them, under the limit below.
+  - **Stop**: go to "Report and clean up", with the remaining issues as open items.
+- When the user's request already asks you to fix what the review finds (for example "review and fix the issues" or "iterate until the reviewers approve"), skip the round report and fix autonomously. A request to review is not one.
+
+A round report, in plain language, gives the open items first (unresolved disputes, missing reviewers with their errors, anything unverified); each confirmed blocking issue with `file:line` and its evidence; the fix plan, saying for each issue what changes in which files, with an issue against the design or the requirements given as a decision with options; the non-blocking and rejected findings in brief, left alone unless the user asks; and the three choices above.
+
+Autonomous fixing runs at most 3 fix rounds in a row. Stop sooner when no confirmed blocking issue remains or what remains needs the user: an issue against the design or the requirements, or a blocker only they can settle. If confirmed blocking issues remain at the stop, send a round report. A new request to fix autonomously starts a new count.
+
+In each fix round:
+
+1. Fix the confirmed issues chosen for this round.
 2. Run the acceptance check again into `<dir>/acceptance.log`, and record a new worktree fingerprint.
-3. Send each reviewer that raised a fixed issue the issue IDs, the files changed and the new log result, asking it to re-check them and what they touch (see "Follow-up rounds"). When a fix changed a requirement, a public interface or a large area, ask every reviewer for a full re-check instead. Then gate the reports again.
+3. Send each reviewer that raised a fixed issue the issue IDs, the files changed and the new log result, asking it to re-check them and what they touch (see "Follow-up rounds"). When a fix changed a requirement, a public interface or a large area, ask every reviewer for a full re-check instead. Then gate the reports again and verify every new finding as in "Verify every finding".
 
-- If the reviewers are already cleaned up (the user asked for fixes after a review-only report), start a new run with the same models, efforts and harnesses unless the user picks others, and add the fixed issues with their IDs to the brief's `EVIDENCE`.
-- At most two fix rounds per finding; after that, report it as unresolved, with the evidence.
+- If the reviewers are already cleaned up (the user asked for fixes after the final report), start a new run with the same models, efforts and harnesses unless the user picks others, and add the fixed issues with their IDs to the brief's `EVIDENCE`.
 - The final verdict must describe the final code: no change may sit outside a reviewed round.
 
 ## Report and clean up
@@ -130,6 +144,6 @@ Once no follow-up round remains, and if the target was read from a clone, comput
 
 - Open items and decisions for the user: unresolved disputes, missing reviewers with their errors, anything unverified (always first)
 - What was reviewed (target, HEAD) and each reviewer: model, effort, where it ran, verdict or missing
-- Confirmed issues, blocking first, each with `file:line` and evidence; for fixed ones, the check that shows the fix
+- Confirmed issues, blocking first, each with `file:line` and evidence; for fixed ones, the check that shows the fix; for the rest, the fix plan
 - Rejected findings with the evidence for rejecting them, and non-blocking findings
 - The overall verdict: whether the work meets the request and its acceptance criteria

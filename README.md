@@ -125,8 +125,8 @@ pi install git:github.com/Shouyupedia/spellbook
 
 多数技能由模型按请求自动加载。`delegated-work` 和 `multi-model-review` 只在你显式调用时加载，用法见：
 
-- [delegated-work 使用说明](docs/delegated-work.md)：启动前的 herdr-core 检查，选择模型、运行环境和评审方式，并行派发和改动范围的核对。
-- [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审提交范围或 PR、核实和修复。
+- [delegated-work 使用说明](docs/delegated-work.md)：启动前的 herdr-core 检查，选择模型、运行环境和评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
+- [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审提交范围或 PR、核实、汇报和修复。
 
 ### 显式调用
 

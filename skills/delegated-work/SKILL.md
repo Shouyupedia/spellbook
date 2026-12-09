@@ -11,7 +11,8 @@ The main agent plans the work, hands code changes to `WORK` workers, and closes 
 **Keep these even after conversation compaction:**
 1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory and every worker's terminal name in `Cleanup workers`. Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
 2. Write the final summary only after both items are closed.
-3. Think and talk with other agents strictly in English.
+3. After each review round that asks for changes, send the user a round report with your fix plan and change no file until they answer, unless they asked you to fix autonomously, which runs at most 3 fix rounds in a row (`"Fix rounds"`).
+4. Think and talk with other agents strictly in English.
 
 ## Check herdr-core first
 
@@ -40,7 +41,7 @@ Design and planning have no worker type. The main agent holds the conversation a
    ```
 
    When the worker finishes (for a parallel wave, once the whole wave has), record all three again and list what changed with `git -C <root> diff --name-status <before> <after>`, once for the two staged trees and once for the two working trees. Every listed path must sit inside the `SCOPE` of a worker in that dispatch, a `REVIEW` must leave the list empty apart from output its acceptance check wrote, and `HEAD` may move only when `SCOPE` allows commits. In a repository with no commit yet, the first hash is `unborn`; it stays so unless a worker committed. The snapshot does not cover files matched by `.gitignore`, edits inside submodules, or line-ending-only changes Git normalizes. Outside Git, check the files listed in `CHANGES` instead. Then read the report: on `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
-4. **Final REVIEW** (or the **multi-model review** the user chose), then **fix rounds** if it asks for changes, then the **final summary**. Each has a section below.
+4. **Final REVIEW** (or the **multi-model review** the user chose), then, if it asks for changes, a round report and the **fix rounds** the user asks for, then the **final summary**. Each has a section below.
 
 ## Choose models
 
@@ -110,20 +111,32 @@ Read multi-model-review's `SKILL.md` and follow it from its start. The user's ch
 - **Request and acceptance**: the user's original request and the acceptance check from the plan. The skill runs that check itself, so do not run it separately.
 - **Reviewers**: the answers from `"Choose models"`. Do not ask again.
 - **Task list**: put its `Cleanup` item just before `Final REVIEW`.
-- **Fixes**: when fixing is part of the request, the confirmed blocking issues are the `blocking` findings of `"Fix rounds"` below, routed to the agents that own them. Send them without asking the user which to fix. Then rerun the acceptance check, record a new fingerprint and ask for the re-check as multi-model-review's "Fix rounds" describes.
-- **Summary**: after its cleanup, and after the last item of `"Fix rounds"` has cleaned up your own workers, write one report under `"Final summary"` that also covers what multi-model-review's "Report and clean up" lists.
+- **Fixes**: once multi-model-review's "Verify every finding" is done, the confirmed blocking issues are the `blocking` findings of `"Fix rounds"` below, and any one left counts as `REQUEST_CHANGES`. `"Fix rounds"` below decides when to send a round report and when to fix, in place of the same rules in multi-model-review's "Fix rounds"; add the open items and rejected findings to its round report. In each fix round, route the fixes as `"Fix rounds"` below does, then rerun the acceptance check, record a new fingerprint and ask for the re-check as multi-model-review's "Fix rounds" describes.
+- **Summary**: after its cleanup, and after the cleanup under `"Fix rounds"` has closed your own workers, write one report under `"Final summary"` that also covers what multi-model-review's "Report and clean up" lists.
 
 ## Fix rounds
 
+A fix round sends `blocking` findings to the agents that fix them, then has the reviewer re-check. Run one only when the user asks for it.
+
 - `APPROVE`: list `non-blocking` findings in the summary; do not fix them by default.
-- `REQUEST_CHANGES` on a review-only request: report the findings; do not fix them.
-- `REQUEST_CHANGES` when fixing is part of the request: send the `blocking` findings to the worker that made the change by continuing it with `hc send`, as "Fix rounds" in [references/herdr.md](references/herdr.md) describes. It already holds the context. If you made the change yourself, fix it yourself. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
+- `REQUEST_CHANGES`: stop and send the user a round report. Change no file and keep every worker open until they answer, then do what they pick:
+  - **Fix**: one fix round on the findings they chose, as planned or adjusted.
+  - **Fix autonomously**: fix rounds in a row with no round report between them, under the limit below.
+  - **Stop**: the remaining findings go into the summary as unresolved.
+- When the user's request already asks you to fix what the review finds (for example "fix whatever the review finds" or "iterate until the review passes"), skip the round report and fix autonomously. A request to make a change is not one.
+
+A round report, in Simplified Chinese unless asked otherwise and in plain language, gives this round's verdict and acceptance check result; each `blocking` finding with `file:line`, its evidence, and your view where you disagree; the fix plan, saying for each finding what changes in which files and who makes it (the `WORK` worker that owns the files, or you), with a finding against the design given as a decision with options; the `non-blocking` findings, left alone unless the user asks; and the three choices above.
+
+Autonomous fixing runs at most 3 fix rounds in a row. Stop sooner when the review approves or when what remains needs the user: a finding against the design, or a blocker only they can settle. If `blocking` findings remain at the stop, send a round report. A new request to fix autonomously starts a new count.
+
+In each fix round:
+
+- Send the `blocking` findings to the worker that made the change by continuing it with `hc send`, as "Fix rounds" in [references/herdr.md](references/herdr.md) describes. It already holds the context. If you made the change yourself, fix it yourself. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
 - After a parallel wave, send each of those `blocking` findings to the `WORK` that owns the files it names. A finding that spans several write sets goes to one of those workers, with its `SCOPE` widened to the files involved, and no other worker edits those files in the same round.
 - Where a worker's terminal is gone, or you lost track of it after compaction, launch a fresh one under a new name with the findings and the changed paths.
-- A finding against the design itself goes to the user, not to a worker.
-- At most 2 fix rounds per finding. After that, stop and report it as unresolved, with the evidence.
 - If you notice you are re-reading the same files or re-running a command without new information, act or dispatch.
-- When no fix round remains, run "Cleanup" in [references/herdr.md](references/herdr.md), close `Cleanup workers`, and only then write the summary.
+
+When the review approves or the user stops, run "Cleanup" in [references/herdr.md](references/herdr.md), close `Cleanup workers`, and only then write the summary.
 
 ## Parallel dispatch
 
