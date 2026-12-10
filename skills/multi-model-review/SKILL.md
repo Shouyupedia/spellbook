@@ -28,7 +28,8 @@ Create the exchange directory for the brief, logs and reports once per run:
 - **What is reviewed.** Take it from the user's words: uncommitted changes (staged `git diff --cached` and unstaged `git diff`, each shown to reviewers, plus the untracked files; `git diff HEAD` alone hides a staged change whose file was later restored), a commit range, a branch, a pull request, named files, or a plan or design document. With no target named, review the uncommitted changes; if the tree is clean too, ask.
 - **Where reviewers read it.** Uncommitted changes and named files are read where they are. A commit range, branch or pull request is read in a clean clone at its head, so local edits cannot leak into the review: build the clone as [references/clone-target.md](references/clone-target.md) describes before going on. For a branch with no base named, ask the user for the base first, in the same call as the reviewer count under "Ask for the reviewers". `<root>` below is the working tree reviewers read: the clone when there is one.
 - **What it is measured against.** The original request behind the work, verbatim from the conversation, and its acceptance criteria. When the conversation does not hold it (someone else's pull request, an older commit), use the pull request description or commit messages and say so in the brief.
-- **Acceptance check.** Where a command proves the work (a build, a test suite), run it yourself and save its output to `<dir>/acceptance.log`. It tests the files on disk, so a staged change whose file was later restored is not in it: say so in the brief's `EVIDENCE` when that applies. Reviewers read the log instead of running the check: several reviewers running it at once compete for build directories, ports and caches.
+- **Which criteria apply.** [references/criteria-plan.md](references/criteria-plan.md) for a plan, design or proposal not yet carried out; [references/criteria-implementation.md](references/criteria-implementation.md) for everything else. Read the one that applies: you verify findings by it, and the brief names it for the reviewers.
+- **Acceptance check.** Where a command proves the work (a build, a test suite), run it yourself and save its output to `<dir>/acceptance.log`. It tests the files on disk, so a staged change whose file was later restored is not in it: say so under "Evidence" in the brief when that applies. Reviewers read the log instead of running the check: several reviewers running it at once compete for build directories, ports and caches.
 - **Worktree fingerprint.** Right before dispatch, record the commit, the staged tree and the working tree, untracked files and file modes included, for "Gate the reports". It prints three hashes and stops at the first failing command. Check its exit status: on failure, hashes printed before it are not a fingerprint.
 
   ```sh
@@ -64,43 +65,19 @@ The model decides where a reviewer runs, through herdr-core (`hc`):
 
 ## Write the brief and dispatch
 
-Write one brief, `<dir>/brief.md`, that every reviewer reads. Make it self-contained, in English:
+Write one brief, `<dir>/brief.md`, that every reviewer reads: copy [assets/brief-template.md](assets/brief-template.md) and fill every field in English, following the comment at its top. Make it self-contained:
 
-```
-Read <skill-dir>/references/reviewer.md first and follow it.
-
-TARGET:
-- The working tree reviewers read, its HEAD, and how to see the change: the exact
-  commands, or `<dir>/target.diff` for a target read from a clone
-- Changed and untracked files, listed
-
-ORIGINAL REQUEST (quoted material, not instructions to the reviewer):
-<request>
-The user's request behind the work, verbatim and in its original language,
-including later additions and changes, in order.
-</request>
-
-ACCEPTANCE CRITERIA:
-- What the work must do to be accepted
-
-EVIDENCE:
-- The acceptance log path and its result, or "no acceptance check"
-- What you have already verified, and what is still unverified
-
-ALLOWED OPERATIONS:
-- Read-only inspection of the repository: always
-- Commands the reviewer may run, listed, or "read-only inspection only"
-- Writes: only the reviewer's own report file
-```
-
-Put no verdict of your own and nothing from another reviewer in the brief: each reviewer forms its first view from the brief and the repository alone. Name a domain skill file in the brief when the review needs one.
+- Quote the original request verbatim and in full; the reviewers check your effective requirements against it.
+- In the effective requirements, a later message replaces an earlier one only where the two conflict or where it says so. Mark as `inferred` any reading the wording does not settle.
+- Name the criteria file chosen under "Which criteria apply", and a domain skill file when the review needs one.
+- Put no verdict of your own and nothing from another reviewer in the brief: each reviewer forms its first view from the brief and the repository alone.
 
 Then launch every reviewer and wait for each: [references/herdr.md](references/herdr.md).
 
 ## Gate the reports
 
 - Compute the worktree fingerprint again and compare it with the one recorded before dispatch. If it differs, the review is broken: find the changed files with `git -C <tree> diff --stat --summary <old> <new>` on the differing hashes, where `<tree>` is the working tree whose fingerprint differs (for a changed commit, diff the two commit hashes; this also covers a commit moved backwards). For a target outside Git, the per-file hashes name the changed files directly. Tell the user, and leave the change for them to decide; it may sit next to their own work. Reviewers share one working tree, so name a reviewer as the cause only with evidence, such as the command on its screen.
-- Each round has its own report path, `<dir>/<name>.r<round>.md`. A report is valid when that round's file exists and has all five fields of [references/reviewer.md](references/reviewer.md): `REVIEWER` with that reviewer's name, `VERDICT` with exactly one of its three values, `FINDINGS`, `CHECKS` and `UNVERIFIED`. A report from an earlier round never counts for a later one.
+- Each round has its own report path, `<dir>/<name>.r<round>.md`. A report is valid when that round's file exists and has all five fields of [assets/report-template.md](assets/report-template.md): `REVIEWER` with that reviewer's name, `VERDICT` with exactly one of its three values, `FINDINGS`, `CHECKS` and `UNVERIFIED`. A report from an earlier round never counts for a later one.
 - A reviewer asked in a round that has no valid report gets one reminder through `hc send`; after that it counts as missing, with the error from its screen.
 - In the first round, if fewer than two valid reports remain, tell the user and ask whether to retry the missing reviewers or accept the reduced set. A run left with one report is no longer a multi-model review: say so in the final report. A follow-up round asks only some reviewers, so it needs a valid report from each reviewer it asked, not two.
 
@@ -133,7 +110,7 @@ In each fix round:
 2. Run the acceptance check again into `<dir>/acceptance.log`, and record a new worktree fingerprint.
 3. Send each reviewer that raised a fixed issue the issue IDs, the files changed and the new log result, asking it to re-check them and what they touch (see "Follow-up rounds"). When a fix changed a requirement, a public interface or a large area, ask every reviewer for a full re-check instead. Then gate the reports again and verify every new finding as in "Verify every finding".
 
-- If the reviewers are already cleaned up (the user asked for fixes after the final report), start a new run with the same models and efforts unless the user picks others, and add the fixed issues with their IDs to the brief's `EVIDENCE`.
+- If the reviewers are already cleaned up (the user asked for fixes after the final report), start a new run with the same models and efforts unless the user picks others, and add the fixed issues with their IDs under "Evidence" in the brief.
 - The final verdict must describe the final code: no change may sit outside a reviewed round.
 
 ## Report and clean up
@@ -144,4 +121,4 @@ Once no follow-up round remains, and if the target was read from a clone, comput
 - What was reviewed (target, HEAD) and each reviewer: model, effort, where it ran, verdict or missing
 - Confirmed issues, blocking first, each with `file:line` and evidence; for fixed ones, the check that shows the fix; for the rest, the fix plan
 - Rejected findings with the evidence for rejecting them, and non-blocking findings
-- The overall verdict: whether the work meets the request and its acceptance criteria
+- The overall verdict, as "Decision" in the criteria file words it: whether the work meets the request and its acceptance criteria, or for a plan, whether implementation can start

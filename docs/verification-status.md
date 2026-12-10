@@ -48,3 +48,4 @@
 - 经 Pi 评审时不带任何自动审批扩展启动。
 - 角色守卫：`MMR_ROLE=reviewer` 是否传到 agy 和 Pi 里执行命令的 shell。
 - 指纹对权限位和暂存区以外的变化的反应。
+- 按 `assets/brief-template.md` 写评审说明、评审代理按 `assets/report-template.md` 写报告，以及按评审对象选用 `references/criteria-plan.md` 或 `references/criteria-implementation.md`。
