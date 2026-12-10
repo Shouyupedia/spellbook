@@ -125,7 +125,7 @@ pi install git:github.com/Shouyupedia/spellbook
 
 多数技能由模型按请求自动加载。`delegated-work` 和 `multi-model-review` 只在你显式调用时加载，用法见：
 
-- [delegated-work 使用说明](docs/delegated-work.md)：启动前的 herdr-core 检查，选择模型、运行环境和评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
+- [delegated-work 使用说明](docs/delegated-work.md)：启动前的 herdr-core 检查，选择模型和评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
 - [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审提交范围或 PR、核实、汇报和修复。
 
 ### 显式调用
@@ -155,8 +155,8 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 ## 运行要求
 
-- `delegated-work` 需要 herdr-core（`hc`）、Python 3，以及所选运行环境对应的 `pi`、`claude` 或 `codex`；派发前后用 git 树快照核对代理改动的范围，不在 Git 仓库里时改为核对代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
-- `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `codex`、`pi` 或 `claude`；评审 PR 时还需要已登录的 `gh`。
+- `delegated-work` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；派发前后用 git 树快照核对代理改动的范围，不在 Git 仓库里时改为核对代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
+- `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；评审 PR 时还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
 

@@ -16,7 +16,7 @@ Exit codes:
   3  error, or the program exited
   4  still working after about nine minutes: run this again
   5  no status for 90 seconds in a row and no new turn: read its screen,
-     usually a startup question such as Codex's folder trust
+     usually a question the agent shows without reporting a status
 """
 import json
 import subprocess
@@ -25,7 +25,7 @@ import time
 
 # Stays under a ten-minute tool-call limit.
 LIMIT_S = 540
-# Codex reports no status while it shows its folder-trust question.
+# Some agents report no status while they show a question.
 SILENT_LIMIT_S = 90
 # A turn has not started yet, so `hc wait` would return at once.
 PAUSE_S = 2

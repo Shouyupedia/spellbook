@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Delegated Work
 
-The main agent plans the work, hands code changes to `WORK` workers, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. Every worker runs through herdr-core in its own terminal, in the harness the user picks. Each one starts cold and has to learn the code again, so use as few as the work needs.
+The main agent plans the work, hands code changes to `WORK` workers, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. Every worker runs through herdr-core in its own terminal: in agy for a Gemini model, in Pi for any other. Each one starts cold and has to learn the code again, so use as few as the work needs.
 
 **Keep these even after conversation compaction:**
 1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory and every worker's terminal name in `Cleanup workers`. Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
@@ -16,7 +16,7 @@ The main agent plans the work, hands code changes to `WORK` workers, and closes 
 
 ## Check herdr-core first
 
-Run `command -v hc` before anything else. If it prints nothing, tell the user that `delegated-work` runs every worker through herdr-core (`hc`, https://herdr.dev) and needs it installed, then stop: do not plan, dispatch or change any file. Stop the same way when none of the harness tools under `"Choose models"` is installed.
+Run `command -v hc` before anything else. If it prints nothing, tell the user that `delegated-work` runs every worker through herdr-core (`hc`, https://herdr.dev) and needs it installed, then stop: do not plan, dispatch or change any file. Stop the same way when neither `agy` nor `pi` is installed.
 
 ## Roles
 
@@ -45,22 +45,22 @@ Design and planning have no worker type. The main agent holds the conversation a
 
 ## Choose models
 
-Before the first dispatch, ask the user which model, reasoning effort and harness `WORK` uses, and whether the final review runs on a single model or as a multi-model review. Ask for `WORK` even when you make every change yourself: fixes after a review always go to a `WORK` worker. One `WORK` answer covers every `WORK` task in the run, parallel ones included: never ask per task, and never give one task another model, effort or harness on your own. Use the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none, as in Pi) within its limits (`AskUserQuestion` takes four questions per call and four options per question), ask everything here, and keep the answers for the whole run, fix rounds included.
+Before the first dispatch, ask the user which model and reasoning effort `WORK` uses, and whether the final review runs on a single model or as a multi-model review. Ask for `WORK` even when you make every change yourself: fixes after a review always go to a `WORK` worker. One `WORK` answer covers every `WORK` task in the run, parallel ones included: never ask per task, and never give one task another model or effort on your own. Use the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none, as in Pi) within its limits (`AskUserQuestion` takes four questions per call and four options per question), ask everything here, and keep the answers for the whole run, fix rounds included.
 
-1. First call: the `WORK` model, the `WORK` effort, the `WORK` harness and the review mode. When the plan runs several `WORK` tasks in parallel, say in each `WORK` question that the answer applies to all of them (`WORK model, all 3 tasks`). Review mode options: `Single model` (one `REVIEW`), then a multi-model review with `2`, `3` or `4` reviewers; the user can type a larger number. When `$HOME/.cache/multi-model-review/reviewers.json` holds a saved set (a JSON list of at least two `{"model": ..., "effort": ..., "harness": ...}` objects), offer a multi-model review with that set as the second option, labelled with every model, effort and harness in it, in place of `4`. Ask the review mode only when multi-model-review's `SKILL.md` sits next to this skill (`<skill-dir>/../multi-model-review/SKILL.md`); otherwise use a single model, and say why in the plan.
-2. Then, for a single model, ask the `REVIEW` model, effort and harness in one call. Start its model options with a different family than the `WORK` model chosen, since a review on another model is more independent. For a multi-model review, read multi-model-review's `SKILL.md` now and follow multi-model-review's "Ask for the reviewers" with the count already answered: it asks for each reviewer's model, effort and harness, or for nothing more when the user picked the saved set.
+1. First call: the `WORK` model, the `WORK` effort and the review mode. When the plan runs several `WORK` tasks in parallel, say in each `WORK` question that the answer applies to all of them (`WORK model, all 3 tasks`). Review mode options: `Single model` (one `REVIEW`), then a multi-model review with `2`, `3` or `4` reviewers; the user can type a larger number. When `$HOME/.cache/multi-model-review/reviewers.json` holds a saved set (a JSON list of at least two `{"model": ..., "effort": ...}` objects), offer a multi-model review with that set as the second option, labelled with every model and effort in it, in place of `4`. Ask the review mode only when multi-model-review's `SKILL.md` sits next to this skill (`<skill-dir>/../multi-model-review/SKILL.md`); otherwise use a single model, and say why in the plan.
+2. Then, for a single model, ask the `REVIEW` model and effort in one call. Start its model options with a different family than the `WORK` model chosen, since a review on another model is more independent. For a multi-model review, read multi-model-review's `SKILL.md` now and follow multi-model-review's "Ask for the reviewers" with the count already answered: it asks for each reviewer's model and effort, or for nothing more when the user picked the saved set.
 
-- Model options: the session's own model; the Gemini models from `pi --list-models gemini` when `pi` is installed; Codex's configured model (`model` in `~/.codex/config.toml`) when `codex` is installed. The user can name any other.
+- Model options: the session's own model; the Gemini models from `agy models` when `agy` is installed; the other models from `pi --list-models` when `pi` is installed. The user can name any other.
 - Effort options: `low`, `medium`, `high`, `xhigh`. The user can name another.
-- Harness options: those in the table below whose tool is installed, in its order. When only one is, use it without asking and say so in the plan.
 
-| Harness | Runs the task in | Needs |
+The model decides where a worker runs, through herdr-core ([references/herdr.md](references/herdr.md)):
+
+| Model | Runs in | Needs |
 |---|---|---|
-| `Pi` | Pi | `pi` |
-| `Claude Code` | A new Claude Code, with the model its gateway serves | `claude` |
-| `Codex` | Codex | `codex` |
+| A Gemini model | agy, with `--dangerously-skip-permissions` | `agy` |
+| Any other model | Pi | `pi` |
 
-Every harness runs through herdr-core: [references/herdr.md](references/herdr.md). Run the chosen model in the chosen harness as given, under the ID that harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)); never swap either on your own. If the harness cannot serve the model (the worker exits at launch and its screen names the model), tell the user and ask for another harness or model.
+Run the chosen model as given, under the ID its harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)); never swap it on your own. If the tool the model needs is missing, or it cannot serve the model (the worker exits at launch and its screen names the model), tell the user and ask for another model.
 
 ## Prompt format
 
@@ -133,7 +133,7 @@ Autonomous fixing runs at most 3 fix rounds in a row. Stop sooner when the revie
 
 In each fix round:
 
-- Send the `blocking` findings to the worker that made the change by continuing it with `hc send`, as "Fix rounds" in [references/herdr.md](references/herdr.md) describes. It already holds the context. If you made the change yourself, launch a fresh `WORK` worker on the `WORK` model, effort and harness from `"Choose models"`, with the findings, the changed paths, and the files the fix needs in `SCOPE`. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
+- Send the `blocking` findings to the worker that made the change by continuing it with `hc send`, as "Fix rounds" in [references/herdr.md](references/herdr.md) describes. It already holds the context. If you made the change yourself, launch a fresh `WORK` worker on the `WORK` model and effort from `"Choose models"`, with the findings, the changed paths, and the files the fix needs in `SCOPE`. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
 - After a parallel wave, send each of those `blocking` findings to the `WORK` that owns the files it names. A finding that spans several write sets goes to one of those workers, with its `SCOPE` widened to the files involved, and no other worker edits those files in the same round.
 - Where a worker's terminal is gone, or you lost track of it after compaction, launch a fresh one under a new name with the findings and the changed paths.
 - If you notice you are re-reading the same files or re-running a command without new information, act or dispatch.
@@ -142,7 +142,7 @@ When the review approves or the user stops, run "Cleanup" in [references/herdr.m
 
 ## Parallel dispatch
 
-Decide in the plan whether to fan out. Only `WORK` fans out: when the work splits into pieces that do not depend on each other's results, each large enough to justify a cold start, with write sets that do not overlap, dispatch one `WORK` per piece at the same time, all on the `WORK` model, effort and harness from `"Choose models"`. The final review is never split. Before dispatching two or more `WORK` tasks at once, read [references/parallel-dispatch.md](references/parallel-dispatch.md).
+Decide in the plan whether to fan out. Only `WORK` fans out: when the work splits into pieces that do not depend on each other's results, each large enough to justify a cold start, with write sets that do not overlap, dispatch one `WORK` per piece at the same time, all on the `WORK` model and effort from `"Choose models"`. The final review is never split. Before dispatching two or more `WORK` tasks at once, read [references/parallel-dispatch.md](references/parallel-dispatch.md).
 
 ## Final summary
 

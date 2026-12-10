@@ -20,7 +20,7 @@ Fan out when it saves real time and the pieces will not get in each other's way;
 
 **How many:** start from the number of truly independent pieces, and usually keep it to about 3-5 at once. More workers mean more coordination and conflict handling, more quota use and more rate-limit risk. If there are more pieces, run them in waves.
 
-**One setting for the whole run:** every `WORK` in a wave runs on the model, effort and harness the user chose once under "Choose models" in `SKILL.md`. The values go on the worker command that `hc run` launches, never in the prompt, which keeps the fields of "Prompt format". A change to the answer after a wave started applies from the next dispatch; ask the user whether to restart the workers already running.
+**One setting for the whole run:** every `WORK` in a wave runs on the model and effort the user chose once under "Choose models" in `SKILL.md`. The values go on the worker command that `hc run` launches, never in the prompt, which keeps the fields of "Prompt format". A change to the answer after a wave started applies from the next dispatch; ask the user whether to restart the workers already running.
 
 **Conflict control:** every worker writes to the same working tree.
 1. Fix shared contracts first. Settle the interfaces, types, schemas and API shapes that several pieces rely on in the plan, or in one `WORK` task, before fanning out.

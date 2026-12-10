@@ -20,7 +20,7 @@ Run `echo "${MMR_ROLE:-}"` first. If it prints anything, a multi-model review la
 
 ## Settle the target
 
-First check that `hc` (herdr-core) is installed: every reviewer runs through it. If it is missing, tell the user to install it and stop.
+First check that `hc` (herdr-core) is installed: every reviewer runs through it. If it is missing, tell the user to install it and stop. Stop the same way, naming both, when neither `agy` nor `pi` is installed.
 
 Create the exchange directory for the brief, logs and reports once per run:
 `mkdir -p "$HOME/.cache/multi-model-review" && mktemp -d "$HOME/.cache/multi-model-review/run.XXXXXX"`. It is `<dir>` below.
@@ -43,26 +43,24 @@ Create the exchange directory for the brief, logs and reports once per run:
 
 Ask with the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none). Skip any question the user already answered when invoking the skill. Stay within the tool's limits: `AskUserQuestion` takes four questions per call and four options per question; other hosts' tools may take fewer.
 
-The reviewers of the last run are kept in `$HOME/.cache/multi-model-review/reviewers.json`: a JSON list with one `{"model": "<model>", "effort": "<effort>", "harness": "<harness>"}` object per reviewer, `<harness>` being `codex`, `pi` or `claude`, which the user may also edit by hand. Read it before asking. It is a saved set when it parses and holds at least two such objects; otherwise ignore it.
+The reviewers of the last run are kept in `$HOME/.cache/multi-model-review/reviewers.json`: a JSON list with one `{"model": "<model>", "effort": "<effort>"}` object per reviewer, which the user may also edit by hand. Read it before asking. It is a saved set when it parses and holds at least two such objects; otherwise ignore it.
 
-1. **How many reviewers.** Options `2`, `3` and `4`; the user can type a larger number. With a saved set, offer it as the first option, labelled with every model, effort and harness in it, such as `Last set: <model> (<effort>, <harness>), <model> (<effort>, <harness>)`; picking it answers question 2 as well. When the target is a branch with no base named, ask for its base in the same call. The count must be an integer of at least 2: a single reviewer is not a multi-model review. If the answer is anything else, say why and ask again.
-2. **Each reviewer's model, effort and harness.** Ask every reviewer's model first, then every reviewer's effort, then every reviewer's harness, one question per reviewer, as many per call as the tool takes. Label each question with the reviewer's number and the count (`Reviewer 2/3`), and say in a later call what earlier answers chose, so the user always sees how many are left.
-   - Model options: the session's own model; Codex's configured model (`model` in `~/.codex/config.toml`) when `codex` is installed; the Gemini models from `pi --list-models gemini` when `pi` is installed. The user can name any other. When there are more candidates than the tool takes, offer the likeliest and name the rest in the question text; when there are fewer than it needs (`AskUserQuestion` needs two), add another model of the session's family, such as a different Claude alias. When more than one family is available, start each reviewer's options with a different family than the previous reviewer's, since reviewers on different families are more independent. Accept the same model twice if the user picks it.
+1. **How many reviewers.** Options `2`, `3` and `4`; the user can type a larger number. With a saved set, offer it as the first option, labelled with every model and effort in it, such as `Last set: <model> (<effort>), <model> (<effort>)`; picking it answers question 2 as well. When the target is a branch with no base named, ask for its base in the same call. The count must be an integer of at least 2: a single reviewer is not a multi-model review. If the answer is anything else, say why and ask again.
+2. **Each reviewer's model and effort.** Ask every reviewer's model first, then every reviewer's effort, one question per reviewer, as many per call as the tool takes. Label each question with the reviewer's number and the count (`Reviewer 2/3`), and say in a later call what earlier answers chose, so the user always sees how many are left.
+   - Model options: the session's own model; the Gemini models from `agy models` when `agy` is installed; the other models from `pi --list-models` when `pi` is installed. The user can name any other. When there are more candidates than the tool takes, offer the likeliest and name the rest in the question text; when there are fewer than it needs (`AskUserQuestion` needs two), add another model of the session's family, such as a different Claude alias. When more than one family is available, start each reviewer's options with a different family than the previous reviewer's, since reviewers on different families are more independent. Accept the same model twice if the user picks it.
    - Effort options: `low`, `medium`, `high`, `xhigh`, with `high` first. The user can name another.
-   - Harness options: those in the table below whose tool is installed, in its order. When only one is, use it for every reviewer without asking, and say so.
 
-Every harness runs through herdr-core (`hc`):
+The model decides where a reviewer runs, through herdr-core (`hc`):
 
-| Harness | Runs the reviewer in | Needs |
+| Model | Runs the reviewer in | Needs |
 |---|---|---|
-| `Codex` (`codex` in `reviewers.json`) | Codex | `codex` |
-| `Pi` (`pi`) | Pi | `pi` |
-| `Claude Code` (`claude`) | A new Claude Code, with the model its gateway serves | `claude` |
+| A Gemini model | agy, with `--dangerously-skip-permissions` | `agy` |
+| Any other model | Pi | `pi` |
 
-- Run each reviewer's model in its harness as given, under the ID that harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)).
-- If a harness's tool is missing, or it cannot serve the model (the reviewer exits at launch and its screen names the model), tell the user and ask for another harness or model for that reviewer. This applies to a saved set too.
-- Never swap a model or harness, or lower an effort, on your own.
-- Once every reviewer has a model, an effort and a harness, write the set to `reviewers.json`, replacing what it held (`mkdir -p` its directory first).
+- Run each reviewer's model as given, under the ID its harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)).
+- If the tool the model needs is missing, or it cannot serve the model (the reviewer exits at launch and its screen names the model), tell the user and ask for another model for that reviewer. This applies to a saved set too.
+- Never swap a model or lower an effort on your own.
+- Once every reviewer has a model and an effort, write the set to `reviewers.json`, replacing what it held (`mkdir -p` its directory first).
 
 ## Write the brief and dispatch
 
@@ -135,7 +133,7 @@ In each fix round:
 2. Run the acceptance check again into `<dir>/acceptance.log`, and record a new worktree fingerprint.
 3. Send each reviewer that raised a fixed issue the issue IDs, the files changed and the new log result, asking it to re-check them and what they touch (see "Follow-up rounds"). When a fix changed a requirement, a public interface or a large area, ask every reviewer for a full re-check instead. Then gate the reports again and verify every new finding as in "Verify every finding".
 
-- If the reviewers are already cleaned up (the user asked for fixes after the final report), start a new run with the same models, efforts and harnesses unless the user picks others, and add the fixed issues with their IDs to the brief's `EVIDENCE`.
+- If the reviewers are already cleaned up (the user asked for fixes after the final report), start a new run with the same models and efforts unless the user picks others, and add the fixed issues with their IDs to the brief's `EVIDENCE`.
 - The final verdict must describe the final code: no change may sit outside a reviewed round.
 
 ## Report and clean up
