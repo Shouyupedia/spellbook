@@ -17,7 +17,7 @@
 技能之间的关系：
 
 - `science-coding` 需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
-- 不能假设 `delegated-work` 的代理会加载技能。代理的职责和报告格式写在 `references/work.md` 和 `references/review.md` 里，每个任务的 prompt 都让代理先读对应文件。科学代码再按 `science-coding` 的 `references/delegated-work.md` 让代理读取科学规则块。
+- 不能假设 `delegated-work` 的代理会加载技能。代理的职责和报告格式写在 `references/work.md`、`references/review.md` 和 `references/prompt.md` 里，每个任务的 prompt 都让代理先读对应文件。科学代码再按 `science-coding` 的 `references/delegated-work.md` 让代理读取科学规则块。
 - 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责。
 
 ## 安装
@@ -155,7 +155,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 ## 运行要求
 
-- `delegated-work` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；派发前后用 git 树快照核对代理改动的范围，不在 Git 仓库里时改为核对代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
+- `delegated-work` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；`PROMPT` 代理默认沿用主代理所在的 Pi、Claude Code 或 Codex，主代理在其他工具里时会问你用哪个模型；派发前后用 git 树快照核对代理改动的范围，不在 Git 仓库里时改为核对代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
 - `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；评审 PR 时还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。

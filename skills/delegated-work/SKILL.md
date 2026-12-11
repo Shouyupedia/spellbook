@@ -6,13 +6,14 @@ disable-model-invocation: true
 
 # Delegated Work
 
-The main agent plans the work, hands code changes to `WORK` workers, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. Every worker runs through herdr-core in its own terminal: in agy for a Gemini model, in Pi for any other. Each one starts cold and has to learn the code again, so use as few as the work needs.
+The main agent plans the work, hands code changes to `WORK` workers, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context on a long run. Every worker runs through herdr-core in its own terminal: in agy for a Gemini model, in Pi for any other. Each one starts cold and has to learn the code again, so use as few as the work needs.
 
 **Keep these even after conversation compaction:**
 1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory and every worker's terminal name in `Cleanup workers`. Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
 2. Write the final summary only after both items are closed.
 3. After each review round that asks for changes, send the user a round report with your fix plan and change no file until they answer, unless they asked you to fix autonomously, which runs at most 3 fix rounds in a row (`"Fix rounds"`). Every fix after a review goes to a `WORK` worker, whether the user approved it or you fix autonomously: never edit a file in this session to fix a finding.
-4. Think and talk with other agents strictly in English.
+4. Every prompt for a fresh `WORK` or `REVIEW` worker goes through the `PROMPT` worker: write only the skeleton yourself, and read the `PROMPT` worker's report, not the code context it wrote (`"Prompt format"`).
+5. Think and talk with other agents strictly in English.
 
 ## Check herdr-core first
 
@@ -24,14 +25,15 @@ Run `command -v hc` before anything else. If it prints nothing, tell the user th
 |---|---|---|
 | `WORK` | Changes code to meet a goal: implements it, writes the tests `SCOPE` asks for, reproduces and fixes failures, runs the related build and tests | Touch files outside `SCOPE`; commit, push, delete or migrate unless `SCOPE` allows it |
 | `REVIEW` | Checks the change against the request in a fresh context: requirement fit, correctness, security, performance, maintainability, test quality; runs the acceptance check | Edit any file |
+| `PROMPT` | Reads the code for each `WORK` and `REVIEW` prompt and writes its `CODE CONTEXT`: paths, excerpts, interfaces, existing tests and the commands that run them, conventions | Change the skeleton or any file in the repository, run builds or tests, or describe the change to a `REVIEW` |
 
 Design and planning have no worker type. The main agent holds the conversation and is the only one that can ask the user, so it does them.
 
 ## Flow
 
 1. **Plan.** Settle the design, the open questions and the acceptance criteria (the command that proves the work, where one exists) yourself. Tell the user the plan before dispatching: steps, files, and how it will be checked. When the work splits for `"Parallel dispatch"`, also say how many `WORK` tasks run at once and which files each owns. Stop for an answer only when the request leaves a decision open that is costly to reverse.
-2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it, except a fix after a review, which always goes to a `WORK` worker (`"Fix rounds"`). Before the first dispatch, ask which models to use and how to review (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
-3. **Gate each result.** Right before each dispatch, record the commit, the staged tree and the working tree, untracked files included. This prints three hashes and leaves what is staged alone; `<root>` is the repository root and `<dir>` the run's exchange directory:
+2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it, except a fix after a review, which always goes to a `WORK` worker (`"Fix rounds"`). Before the first dispatch, ask which models to use and how to review (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
+3. **Gate each result.** Right before each dispatch, a request to the `PROMPT` worker included, record the commit, the staged tree and the working tree, untracked files included. This prints three hashes and leaves what is staged alone; `<root>` is the repository root and `<dir>` the run's exchange directory:
 
    ```sh
    rm -f <dir>/snap.index && { git -C <root> rev-parse --verify -q HEAD || echo unborn; } &&
@@ -40,7 +42,7 @@ Design and planning have no worker type. The main agent holds the conversation a
      GIT_INDEX_FILE=<dir>/snap.index git -C <root> write-tree
    ```
 
-   When the worker finishes (for a parallel wave, once the whole wave has), record all three again and list what changed with `git -C <root> diff --name-status <before> <after>`, once for the two staged trees and once for the two working trees. Every listed path must sit inside the `SCOPE` of a worker in that dispatch, a `REVIEW` must leave the list empty apart from output its acceptance check wrote, and `HEAD` may move only when `SCOPE` allows commits. In a repository with no commit yet, the first hash is `unborn`; it stays so unless a worker committed. The snapshot does not cover files matched by `.gitignore`, edits inside submodules, or line-ending-only changes Git normalizes. Outside Git, check the files listed in `CHANGES` instead. Then read the report: on `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
+   When the worker finishes (for a parallel wave, once the whole wave has), record all three again and list what changed with `git -C <root> diff --name-status <before> <after>`, once for the two staged trees and once for the two working trees. Every listed path must sit inside the `SCOPE` of a worker in that dispatch, a `REVIEW` must leave the list empty apart from output its acceptance check wrote, a `PROMPT` worker must leave it empty, and `HEAD` may move only when `SCOPE` allows commits. In a repository with no commit yet, the first hash is `unborn`; it stays so unless a worker committed. The snapshot does not cover files matched by `.gitignore`, edits inside submodules, or line-ending-only changes Git normalizes. Outside Git, check the files listed in `CHANGES` instead. Then read the report: on `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
 4. **Final REVIEW** (or the **multi-model review** the user chose), then, if it asks for changes, a round report and the **fix rounds** the user asks for, then the **final summary**. Each has a section below.
 
 ## Choose models
@@ -62,14 +64,18 @@ The model decides where a worker runs, through herdr-core ([references/herdr.md]
 
 Run the chosen model as given, under the ID its harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)); never swap it on your own. If the tool the model needs is missing, or it cannot serve the model (the worker exits at launch and its screen names the model), tell the user and ask for another model.
 
+The `PROMPT` worker is not part of these questions. Unless the user asks for something else, it runs in your own harness, on your own model and effort: before the first dispatch, read them with `python3 <skill-dir>/scripts/session-model.py` and name them in the plan. When the user names a model or effort for it, use that instead; a model other than yours runs where the table above places it. If the script exits 1, tell the user what it printed and ask for the `PROMPT` model and effort in one more call.
+
 ## Prompt format
+
+You write the skeleton of each prompt: `GOAL`, `CONTEXT` and `SCOPE`. The `PROMPT` worker reads the code and writes `CODE CONTEXT` to its own file, which is appended to the skeleton unchanged ("Prompt worker" in [references/herdr.md](references/herdr.md)).
 
 ```
 GOAL:
 One specific, checkable goal and its acceptance criteria.
 
 CONTEXT:
-- Repository root and the relevant absolute file paths
+- Repository root and the files the plan names
 - Decisions already made, and the requirements behind them
 - REVIEW only: the user's original request, how to see the change (for example
   `git diff --cached` and `git diff`, each shown, plus the untracked files,
@@ -81,9 +87,13 @@ SCOPE:
 - Operations allowed (for example: run tests yes; install packages no; commit no)
 - Limits: which new tests and which new files may be created
 - What is explicitly out of scope
+
+CODE CONTEXT:
+Written by the PROMPT worker: the relevant absolute paths, excerpts,
+interfaces, existing tests and the commands that run them, conventions
 ```
 
-- Write every prompt in English and make it self-contained: paths, excerpts, acceptance criteria.
+- Write the skeleton in English from what the plan settled, and leave reading the code for paths, excerpts and commands to the `PROMPT` worker. Together they make the prompt self-contained.
 - The rules workers follow and their report format are in [references/work.md](references/work.md) and [references/review.md](references/review.md); do not repeat them in the prompt. Make the first `CONTEXT` line `Read <skill-dir>/references/<work|review>.md first and follow it.`, as [references/herdr.md](references/herdr.md) describes. Never point a worker at this `SKILL.md`.
 - For `REVIEW`, pass the request and where to find the change, never the worker's reply or reasoning.
 - Forbid commits, pushes, deletions and migrations unless the user asked for them.
@@ -133,9 +143,10 @@ Autonomous fixing runs at most 3 fix rounds in a row. Stop sooner when the revie
 
 In each fix round:
 
-- Send the `blocking` findings to the worker that made the change by continuing it with `hc send`, as "Fix rounds" in [references/herdr.md](references/herdr.md) describes. It already holds the context. If you made the change yourself, launch a fresh `WORK` worker on the `WORK` model and effort from `"Choose models"`, with the findings, the changed paths, and the files the fix needs in `SCOPE`. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
+- Send the `blocking` findings to the worker that made the change by continuing it with `hc send`, as "Fix rounds" in [references/herdr.md](references/herdr.md) describes. It already holds the context. If you made the change yourself, launch a fresh `WORK` worker on the `WORK` model and effort from `"Choose models"`, its prompt completed by the `PROMPT` worker like any other, with the findings, the changed paths, and the files the fix needs in `SCOPE`. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
 - After a parallel wave, send each of those `blocking` findings to the `WORK` that owns the files it names. A finding that spans several write sets goes to one of those workers, with its `SCOPE` widened to the files involved, and no other worker edits those files in the same round.
 - Where a worker's terminal is gone, or you lost track of it after compaction, launch a fresh one under a new name with the findings and the changed paths.
+- A message to a worker you continue goes straight to it with `hc send`; only a fresh worker's prompt goes through the `PROMPT` worker.
 - If you notice you are re-reading the same files or re-running a command without new information, act or dispatch.
 
 When the review approves or the user stops, run "Cleanup" in [references/herdr.md](references/herdr.md), close `Cleanup workers`, and only then write the summary.
