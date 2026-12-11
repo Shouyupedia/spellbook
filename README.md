@@ -155,7 +155,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 ## 运行要求
 
-- `delegated-work` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；`PROMPT` 代理默认沿用主代理所在的 Pi、Claude Code 或 Codex，主代理在其他工具里时会问你用哪个模型；派发前后用 git 树快照核对代理改动的范围，不在 Git 仓库里时改为核对代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
+- `delegated-work` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；`PROMPT` 代理默认沿用主代理的模型和推理强度，同样按模型用 agy 或 Pi 运行，读不出主代理的模型时会问你；派发前后用 git 树快照核对代理改动的范围，不在 Git 仓库里时改为核对代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
 - `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；评审 PR 时还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。

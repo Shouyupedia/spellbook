@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Delegated Work
 
-The main agent plans the work, hands code changes to `WORK` workers, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context on a long run. Every worker runs through herdr-core in its own terminal: in agy for a Gemini model, in Pi for any other. Each one starts cold and has to learn the code again, so use as few as the work needs.
+The main agent plans the work, hands code changes to `WORK` workers, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context on a long run. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal: in agy for a Gemini model, in Pi for any other. Each one starts cold and has to learn the code again, so use as few as the work needs.
 
 **Keep these even after conversation compaction:**
 1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory and every worker's terminal name in `Cleanup workers`. Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
@@ -42,7 +42,7 @@ Design and planning have no worker type. The main agent holds the conversation a
      GIT_INDEX_FILE=<dir>/snap.index git -C <root> write-tree
    ```
 
-   When the worker finishes (for a parallel wave, once the whole wave has), record all three again and list what changed with `git -C <root> diff --name-status <before> <after>`, once for the two staged trees and once for the two working trees. Every listed path must sit inside the `SCOPE` of a worker in that dispatch, a `REVIEW` must leave the list empty apart from output its acceptance check wrote, a `PROMPT` worker must leave it empty, and `HEAD` may move only when `SCOPE` allows commits. In a repository with no commit yet, the first hash is `unborn`; it stays so unless a worker committed. The snapshot does not cover files matched by `.gitignore`, edits inside submodules, or line-ending-only changes Git normalizes. Outside Git, check the files listed in `CHANGES` instead. Then read the report: on `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
+   When the worker finishes (for a parallel wave, once the whole wave has), record all three again and list what changed with `git -C <root> diff --name-status <before> <after>`, once for the two staged trees and once for the two working trees. Every listed path must sit inside the `SCOPE` of a worker in that dispatch, a `REVIEW` must leave the list empty apart from output its acceptance check wrote, a `PROMPT` worker must leave it empty, and `HEAD` may move only when `SCOPE` allows commits. In a repository with no commit yet, the first hash is `unborn`; it stays so unless a worker committed. The snapshot does not cover files matched by `.gitignore`, edits inside submodules, or line-ending-only changes Git normalizes. Outside Git, check the files listed in a `WORK` report's `CHANGES` instead; `REVIEW` and `PROMPT` reports list no files, so outside Git nothing checks that they left the project unchanged: say so in the plan. Then read the report: on `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
 4. **Final REVIEW** (or the **multi-model review** the user chose), then, if it asks for changes, a round report and the **fix rounds** the user asks for, then the **final summary**. Each has a section below.
 
 ## Choose models
@@ -55,7 +55,7 @@ Before the first dispatch, ask the user which model and reasoning effort `WORK` 
 - Model options: the session's own model; the Gemini models from `agy models` when `agy` is installed; the other models from `pi --list-models` when `pi` is installed. The user can name any other.
 - Effort options: `low`, `medium`, `high`, `xhigh`. The user can name another.
 
-The model decides where a worker runs, through herdr-core ([references/herdr.md](references/herdr.md)):
+The model decides where every worker runs, `PROMPT` included, through herdr-core ([references/herdr.md](references/herdr.md)):
 
 | Model | Runs in | Needs |
 |---|---|---|
@@ -64,11 +64,11 @@ The model decides where a worker runs, through herdr-core ([references/herdr.md]
 
 Run the chosen model as given, under the ID its harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)); never swap it on your own. If the tool the model needs is missing, or it cannot serve the model (the worker exits at launch and its screen names the model), tell the user and ask for another model.
 
-The `PROMPT` worker is not part of these questions. Unless the user asks for something else, it runs in your own harness, on your own model and effort: before the first dispatch, read them with `python3 <skill-dir>/scripts/session-model.py` and name them in the plan. When the user names a model or effort for it, use that instead; a model other than yours runs where the table above places it. If the script exits 1, tell the user what it printed and ask for the `PROMPT` model and effort in one more call.
+The `PROMPT` worker is not part of these questions. Unless the user names a model or effort for it, it runs on your own model and effort: before the first dispatch, read them with `python3 <skill-dir>/scripts/session-model.py` and name them in the plan. Like any worker, it runs where the table above places its model, under the ID that harness expects. If the script exits 1, or that harness cannot serve your model or effort, tell the user why and ask for the `PROMPT` model and effort in one more call.
 
 ## Prompt format
 
-You write the skeleton of each prompt: `GOAL`, `CONTEXT` and `SCOPE`. The `PROMPT` worker reads the code and writes `CODE CONTEXT` to its own file, which is appended to the skeleton unchanged ("Prompt worker" in [references/herdr.md](references/herdr.md)).
+You write the skeleton of each prompt: `GOAL`, `CONTEXT` and `SCOPE`, ending with `SCOPE`. The `PROMPT` worker reads the code and writes `CODE CONTEXT`, heading included, to its own file, which is appended to the skeleton unchanged ("Prompt worker" in [references/herdr.md](references/herdr.md)).
 
 ```
 GOAL:

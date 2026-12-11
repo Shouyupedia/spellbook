@@ -7,14 +7,16 @@ Run it from the main agent's own shell. It prints one JSON line such as
 {"harness": "pi", "model": "<provider>/<id>", "effort": "high"}, with the model
 ID and effort as that harness's own command line takes them:
   pi      PI_PROVIDER, PI_MODEL and PI_REASONING_LEVEL, which Pi sets for each command
-  claude  requestedModel and effort of the last reply in the session transcript
-          named by CLAUDE_CODE_SESSION_ID
+  claude  requestedModel and effort of the last model reply in the session
+          transcript named by CLAUDE_CODE_SESSION_ID; replies Claude Code writes
+          itself (model "<synthetic>") and subagent replies are skipped
   codex   model and effort of the last turn_context in the rollout file named
           by CODEX_THREAD_ID
 
 Exits 1 with the reason on stderr when it finds no known harness, finds the
 marks of more than one (an agent started from another agent's shell inherits
-the outer one's variables), or cannot read the model or effort.
+the outer one's variables), or cannot read the model or effort, including
+when the last reply or turn lacks either one.
 """
 import glob
 import json
@@ -23,22 +25,26 @@ import sys
 
 
 def last_match(path, keep):
-    """Return the last JSON line of a JSONL file for which keep() returns a value."""
+    """Return keep() of the last JSON line of a JSONL file it does not return None for."""
     found = None
-    with open(path, encoding="utf-8") as lines:
+    with open(path, encoding="utf-8", errors="replace") as lines:
         for line in lines:
             try:
-                value = keep(json.loads(line))
-            except (ValueError, AttributeError, TypeError):
+                entry = json.loads(line)
+            except ValueError:
                 continue
-            if value:
-                found = value
+            if isinstance(entry, dict):
+                value = keep(entry)
+                if value is not None:
+                    found = value
     return found
 
 
 def pi():
-    model = f"{os.environ['PI_PROVIDER']}/{os.environ['PI_MODEL']}"
-    return model, os.environ.get("PI_REASONING_LEVEL")
+    provider, model = os.environ.get("PI_PROVIDER"), os.environ.get("PI_MODEL")
+    if not provider or not model:
+        return None, None
+    return f"{provider}/{model}", os.environ.get("PI_REASONING_LEVEL")
 
 
 def claude():
@@ -49,9 +55,12 @@ def claude():
         sys.exit(f"no Claude Code transcript for session {session} under {home}/projects")
 
     def reply(entry):
-        if entry.get("type") == "assistant" and entry.get("requestedModel") and entry.get("effort"):
-            return entry["requestedModel"], entry["effort"]
-        return None
+        if entry.get("type") != "assistant" or entry.get("isSidechain"):
+            return None
+        message = entry.get("message")
+        if isinstance(message, dict) and message.get("model") == "<synthetic>":
+            return None
+        return entry.get("requestedModel"), entry.get("effort")
 
     return last_match(max(paths, key=os.path.getmtime), reply) or (None, None)
 
@@ -64,9 +73,12 @@ def codex():
         sys.exit(f"no Codex rollout file for thread {thread} under {home}/sessions")
 
     def turn(entry):
-        if entry.get("type") == "turn_context":
-            return entry["payload"].get("model"), entry["payload"].get("effort")
-        return None
+        if entry.get("type") != "turn_context":
+            return None
+        payload = entry.get("payload")
+        if not isinstance(payload, dict):
+            return None, None
+        return payload.get("model"), payload.get("effort")
 
     return last_match(max(paths, key=os.path.getmtime), turn) or (None, None)
 
@@ -85,7 +97,10 @@ def main():
     if len(present) > 1:
         sys.exit(f"marks of several harnesses ({', '.join(present)}): cannot tell which one runs this")
     harness = present[0]
-    model, effort = HARNESSES[harness][1]()
+    try:
+        model, effort = HARNESSES[harness][1]()
+    except OSError as error:
+        sys.exit(f"{harness}: cannot read the session record: {error}")
     if not model or not effort:
         sys.exit(f"{harness}: could not read the model and effort of this session")
     print(json.dumps({"harness": harness, "model": model, "effort": effort}))

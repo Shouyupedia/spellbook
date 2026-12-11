@@ -11,7 +11,7 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal: 
 2. Pick a worker name that no worker in this run has used and no live terminal has (`hc ls`): 1-32 characters of `a-z 0-9 - _`, such as `work-1` or `review-1`. A fresh launch never reuses an earlier worker's name, so it never inherits that worker's reports. Write the skeleton ("Prompt format" in `SKILL.md`) to `<dir>/<name>.prompt.md`, with these two lines first in `CONTEXT`:
    - `Read <skill-dir>/references/<work|review>.md first and follow it.`
    - `Write your report to <dir>/<name>.r1.md, then reply with only that path.`
-3. Have the `PROMPT` worker write the code context to `<dir>/<name>.context.md` (see "Prompt worker"). Once its report lists no issue, append the file to the prompt without reading it: `cat <dir>/<name>.context.md >> <dir>/<name>.prompt.md`.
+3. Have the `PROMPT` worker write the code context to `<dir>/<name>.context.md` (see "Prompt worker"). Once its report leaves no issue open, append the file to the prompt once, without reading it: `printf '\n' >> <dir>/<name>.prompt.md && cat <dir>/<name>.context.md >> <dir>/<name>.prompt.md`. If you lost track after compaction of whether you appended it, write the skeleton again and append once.
 4. Record the gate snapshot ("Flow" in `SKILL.md`), then launch the worker with the task line as its first message. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node.
 
    ```sh
@@ -42,27 +42,10 @@ For parallel workers, write every skeleton of the wave, have the `PROMPT` worker
 
 One `PROMPT` worker writes the code context of every fresh `WORK` and `REVIEW` worker in the run, so that the code it reads stays out of your context.
 
-- Launch it with the first skeleton that needs one, under a name of its own such as `prompt-1`, with this first message in place of the task line: `Read <skill-dir>/references/prompt.md and follow it. Write the code context for <dir>/<name>.prompt.md to <dir>/<name>.context.md. Write your report to <dir>/<prompt-name>.r1.md, then reply with only that path.`
-- By default it runs in your own harness, on the model and effort `session-model.py` printed ("Choose models" in `SKILL.md`), passed as printed and quoted, since a Claude Code model ID can hold brackets (`'group/code[1m]'`). For `pi`, use the Pi command in "Dispatch". For the other two:
-
-  ```sh
-  # claude: Claude Code in auto mode. --add-dir takes several values,
-  # so the -- before the first message keeps it from being read as a directory.
-  hc run --bg --no-notify --name <prompt-name> --cwd <repo-root> -- env PATH="$PATH" \
-    claude --model '<model>' --effort <effort> --permission-mode auto \
-    --add-dir "$HOME/.cache/delegated-work/herdr" -- "<first message>"
-
-  # codex: Codex in its sandbox. It needs --no-daemon, or its commands run outside hc.
-  hc run --bg --no-notify --name <prompt-name> --cwd <repo-root> -- env PATH="$PATH" \
-    codex --no-daemon -m '<model>' -c model_reasoning_effort=<effort> \
-    -s workspace-write -a never --add-dir "$HOME/.cache/delegated-work/herdr" "<first message>"
-  ```
-
-  When the user picked another model for it, launch it like any worker in "Dispatch".
-- Both can stop on folder-trust questions before the first message, which the wait reports as exit `2` or `5`. Codex asks once per repository, with "Trust and continue" first (`hc keys <prompt-name> enter`). Claude Code asks about a repository it has not trusted, then about the exchange directory, each with the cursor on "No, exit" (`hc keys <prompt-name> down enter` trusts it). Relay each question and wait again as "Blocked workers" describes. Confirm the model and effort on its banner or status line with `hc read <prompt-name>`.
+- Launch it with the first skeleton that needs one, under a name of its own such as `prompt-1`, like any worker in "Dispatch": in agy or Pi by its model, on the model and effort settled under "Choose models" in `SKILL.md`, with this first message in place of the task line: `Read <skill-dir>/references/prompt.md and follow it. Write the code context for <dir>/<name>.prompt.md to <dir>/<name>.context.md. Write your report to <dir>/<prompt-name>.r1.md, then reply with only that path.`
 - For each later skeleton, continue the same worker: `hc send <prompt-name> "Write the code context for <dir>/<name>.prompt.md to <dir>/<name>.context.md. Write your report to <dir>/<prompt-name>.r<round>.md, then reply with only its path."` Name every skeleton of a parallel wave in one request.
 - Record the gate snapshot before each request and gate it after, as in "Flow" in `SKILL.md`: it must leave the repository unchanged.
-- Wait and read its report as in "Dispatch", and after a later request as in "Fix rounds", passing the `turn` the previous wait printed. Read only the report, never the context file. On `STATUS: blocked` or an `ISSUES` entry, correct the skeleton, or ask the user when the issue reopens a decision, then ask for the context again in a new round.
+- Wait and read its report as in "Dispatch", and after a later request as in "Fix rounds", passing the `turn` the previous wait printed. Read only the report, never the context file. On `STATUS: blocked` or an `ISSUES` entry, correct the skeleton, or ask the user when the issue reopens a decision, then ask for the context again in a new round. When the skeleton already states the point correctly (for example, the file it names is one the `GOAL` creates), keep it and append the context as written.
 - If its terminal is gone, or you lost track of it after compaction, launch a fresh one under a new name.
 
 ## Model IDs
