@@ -7,7 +7,7 @@
 | 任务 | 技能里的小节 | 它帮助你决定什么 |
 | :--- | :--- | :--- |
 | 指令很短，没说哪次实验、哪个阶段或哪种定义 | `Resolve the target` | 从同一项目里写入和读取该变量的脚本确认目标。有证据就直接做，有会改变结果的歧义才问。 |
-| 编写或修改数据处理、诊断、画图脚本 | `Write like the author` | 脚本结构和循环的写法、图的样式，以及海洋和大气数据的物理约束。 |
+| 编写或修改数据处理、诊断、画图脚本 | `Write like the author`，以及 `references/figures.md` 和 `references/ocean-atmosphere.md` | 脚本结构和循环的写法。画图前读图的默认样式，处理海洋和大气数据前读物理约束。 |
 | 验证数值、修改文件读写、处理长任务 | `Verify the changed result`、`Preserve stage products, add no dumps` | 选一个能看出错误的真实切片或读回检查，区分下游需要的产物与临时文件。 |
 
 ## 风格依据

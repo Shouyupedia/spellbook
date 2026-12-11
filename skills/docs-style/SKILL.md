@@ -7,7 +7,7 @@ description: "Use to write, review, or lint developer Markdown in Google style, 
 
 Write clear, direct, and friendly developer documentation so that readers can act on it the first time they read it.
 
-Unless asked otherwise, write new documents in Simplified Chinese and keep an existing document's language when editing it. Apply this style in whatever language the document uses. Rules tied to English grammar (contractions, capitalization, spelling) apply to English text. Lead with the preferred wording and desired behavior; mention earlier wording only when an exact identifier, diagnosis, or quoted source requires it.
+Unless asked otherwise, write new documents in Simplified Chinese and keep an existing document's language when editing it. Apply this style in whatever language the document uses. Rules tied to English grammar (contractions, capitalization, spelling) apply to English text. For a document in Chinese, read [references/chinese.md](references/chinese.md) before drafting or reviewing it. Lead with the preferred wording and desired behavior; mention earlier wording only when an exact identifier, diagnosis, or quoted source requires it.
 
 ## Decision order
 
@@ -53,10 +53,11 @@ When guidelines differ:
 | UI and interaction | [references/ui-and-interaction.md](references/ui-and-interaction.md) | UI labels, accessible menu paths, interaction verbs, element context, keyboard input |
 | Inclusive and accessible | [references/inclusive-and-accessible.md](references/inclusive-and-accessible.md) | Terminology, pronouns, links, images, tables, color, keyboard access |
 | Word list and punctuation | [references/word-list-and-terminology.md](references/word-list-and-terminology.md) | Word choices, spelling, hyphenation, abbreviations, punctuation |
+| Documents in Chinese | [references/chinese.md](references/chinese.md) | How the ten rules carry over, full-width punctuation, spacing beside Latin text, terms, sentence patterns |
 
 ## Linter
 
-`scripts/lint_docs.py` checks English Markdown prose (skipping YAML frontmatter, fenced and inline code, and link destinations) for filler adverbs, hype, time-bound words, terminology, generic link text, Latin abbreviations, and heading punctuation:
+`scripts/lint_docs.py` checks the English wording of Markdown prose (skipping YAML frontmatter, fenced and inline code, and link destinations) for filler adverbs, hype, time-bound words, terminology, generic link text, Latin abbreviations, and heading punctuation:
 
 ```bash
 python3 /absolute/path/to/docs-style/scripts/lint_docs.py PATH    # pass --help for --json, --strict, --ignore-rules

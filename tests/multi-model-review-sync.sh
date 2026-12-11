@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Checks that multi-model-review stays in sync with what it shares: its copy of
-# hc-wait.py matches delegated-work's (tests/delegated-work-hc-wait.sh
-# tests that one), the plugin manifest lists the skill, and the sections
-# delegated-work cites from it exist.
+# Checks the texts that delegated-work and multi-model-review each keep a copy
+# of, so that each skill installs alone (AGENTS.md, "Files kept in sync"):
+# hc-wait.py, the path of the saved reviewer set, the model routing, the
+# fix-round limits, the tree fingerprint command, and the shared parts of
+# references/herdr.md. tests/delegated-work-hc-wait.sh tests hc-wait.py itself,
+# and tests/skills-layout.py checks the sections one skill cites from the other.
 #
 # Usage: bash tests/multi-model-review-sync.sh
 # Prints one ok or FAIL line per check, and exits 1 if any check failed.
@@ -28,30 +30,41 @@ else
 fi
 check "hc-wait.py matches delegated-work's copy" "$same" yes
 
-check "marketplace.json lists the skill" \
-  "$(grep -c '"./skills/multi-model-review"' "$here/../.claude-plugin/marketplace.json")" 1
-
-check "SKILL.md disables model invocation" \
-  "$(grep -c '^disable-model-invocation: true$' "$skills/multi-model-review/SKILL.md")" 1
-
-check "Codex policy disables implicit invocation" \
-  "$(grep -c 'allow_implicit_invocation: false' "$skills/multi-model-review/agents/openai.yaml")" 1
-
-# delegated-work hands its multi-model review to this skill and cites its
-# sections as: multi-model-review's "<section>". Each must be a heading here.
-cited=$(grep -o "multi-model-review's \"[^\"]*\"" "$skills/delegated-work/SKILL.md" | cut -d '"' -f 2 | LC_ALL=C sort -u)
-check "delegated-work cites sections of this skill" "$([ -n "$cited" ] && echo yes || echo no)" yes
-while IFS= read -r section; do
-  check "cited section exists: $section" \
-    "$(grep -cxF "## $section" "$skills/multi-model-review/SKILL.md")" 1
-done <<< "$cited"
-
 # delegated-work offers the saved reviewer set, so both name the same file.
 saved_set='$HOME/.cache/multi-model-review/reviewers.json'
 for name in multi-model-review delegated-work; do
   check "$name names the saved reviewer set" \
     "$(grep -qF "$saved_set" "$skills/$name/SKILL.md" && echo yes || echo no)" yes
 done
+
+# Both skills offer the same models and route them the same way, and both stop
+# autonomous fixing at the same limit. Each line must appear in both files.
+while IFS= read -r line; do
+  for name in multi-model-review delegated-work; do
+    check "$name has the shared line: ${line:0:44}" \
+      "$(grep -cF -- "$line" "$skills/$name/SKILL.md")" 1
+  done
+done <<'LINES'
+Model options: the session's own model; the Gemini models from `agy models` when `agy` is installed; the other models from `pi --list-models` when `pi` is installed. The user can name any other.
+| A Gemini model | agy, with `--dangerously-skip-permissions` | `agy` |
+| Any other model | Pi | `pi` |
+**Fix autonomously**: fix rounds in a row with no round report between them, under the limit below.
+Autonomous fixing runs at most 3 fix rounds in a row.
+A new request to fix autonomously starts a new count.
+LINES
+
+# Both skills record the commit, the staged tree and the working tree with the
+# same command. Only the name of the temporary index differs.
+tree_command() {
+  awk '/^ *```sh/ { block = ""; in_block = 1; next }
+       /^ *```/ { if (in_block && block ~ /write-tree/) printf "%s", block; in_block = 0; next }
+       in_block { sub(/^ +/, ""); block = block $0 "\n" }' "$1" |
+  sed -e 's/snap[.]index/fp.index/g'
+}
+ours=$(tree_command "$skills/multi-model-review/SKILL.md")
+theirs=$(tree_command "$skills/delegated-work/SKILL.md")
+check "tree fingerprint command found" "$([ "$(printf '%s\n' "$ours" | wc -l)" -ge 3 ] && echo yes || echo no)" yes
+check "tree fingerprint command matches delegated-work's" "$([ "$ours" = "$theirs" ] && echo yes || echo no)" yes
 
 # Both skills keep a references/herdr.md so that each installs alone. This prints
 # the text the two must share, with the differences that belong to each skill
@@ -72,6 +85,7 @@ shared_herdr() {
     /^   ```/ { in_commands = 0; next }
     in_commands { if ($0 !~ /^ *#/ && $0 !~ /"Read <dir>\//) print; next }
     /^   - `[34]`:/ { print; next }
+    /^   Give the tool call that runs a wait/ { print; next }
     /^## / { section = $0; next }
     section == "## Model IDs" || section == "## Blocked workers" { print }
     section == "## Requirements and limits" && !/^- Every harness can write the repository/ { print }

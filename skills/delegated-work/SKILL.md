@@ -32,7 +32,7 @@ Design and planning have no worker type. The main agent holds the conversation a
 ## Flow
 
 1. **Plan.** Settle the design, the open questions and the acceptance criteria (the command that proves the work, where one exists) yourself. Tell the user the plan before dispatching: steps, files, and how it will be checked. When the work splits for `"Parallel dispatch"`, also say how many `WORK` tasks run at once and which files each owns. Stop for an answer only when the request leaves a decision open that is costly to reverse.
-2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it, except a fix after a review, which always goes to a `WORK` worker (`"Fix rounds"`). Before the first dispatch, ask which models to use and how to review (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
+2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it, except a fix after a review (`"Fix rounds"`). Before the first dispatch, ask which models to use and how to review (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
 3. **Gate each result.** Right before each dispatch, a request to the `PROMPT` worker included, record the commit, the staged tree and the working tree, untracked files included. This prints three hashes and leaves what is staged alone; `<root>` is the repository root and `<dir>` the run's exchange directory:
 
    ```sh
@@ -47,7 +47,7 @@ Design and planning have no worker type. The main agent holds the conversation a
 
 ## Choose models
 
-Before the first dispatch, ask the user which model and reasoning effort `WORK` uses, and whether the final review runs on a single model or as a multi-model review. Ask for `WORK` even when you make every change yourself: fixes after a review always go to a `WORK` worker. One `WORK` answer covers every `WORK` task in the run, parallel ones included: never ask per task, and never give one task another model or effort on your own. Use the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none, as in Pi) within its limits (`AskUserQuestion` takes four questions per call and four options per question), ask everything here, and keep the answers for the whole run, fix rounds included.
+Before the first dispatch, ask the user which model and reasoning effort `WORK` uses, and whether the final review runs on a single model or as a multi-model review. Ask for `WORK` even when you make every change yourself: a fix after a review needs it. One `WORK` answer covers every `WORK` task in the run, parallel ones included: never ask per task, and never give one task another model or effort on your own. Use the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none, as in Pi) within its limits (`AskUserQuestion` takes four questions per call and four options per question), ask everything here, and keep the answers for the whole run, fix rounds included.
 
 1. First call: the `WORK` model, the `WORK` effort and the review mode. When the plan runs several `WORK` tasks in parallel, say in each `WORK` question that the answer applies to all of them (`WORK model, all 3 tasks`). Review mode options: `Single model` (one `REVIEW`), then a multi-model review with `2`, `3` or `4` reviewers; the user can type a larger number. When `$HOME/.cache/multi-model-review/reviewers.json` holds a saved set (a JSON list of at least two `{"model": ..., "effort": ...}` objects), offer a multi-model review with that set as the second option, labelled with every model and effort in it, in place of `4`. Ask the review mode only when multi-model-review's `SKILL.md` sits next to this skill (`<skill-dir>/../multi-model-review/SKILL.md`); otherwise use a single model, and say why in the plan.
 2. Then, for a single model, ask the `REVIEW` model and effort in one call. Start its model options with a different family than the `WORK` model chosen, since a review on another model is more independent. For a multi-model review, read multi-model-review's `SKILL.md` now and follow multi-model-review's "Ask for the reviewers" with the count already answered: it asks for each reviewer's model and effort, or for nothing more when the user picked the saved set.
@@ -111,24 +111,11 @@ When the acceptance check takes minutes or more, run it once yourself after the 
 
 Skip the final `REVIEW` only when no file changed or the user explicitly declined it, and say so in the summary. Dispatch an earlier `REVIEW`, such as one of the plan, only when the user asks for it.
 
-When the user chose a multi-model review, it takes the place of the `REVIEW` worker: see `"Multi-model review"`.
-
-## Multi-model review
-
-Read multi-model-review's `SKILL.md` and follow it from its start. The user's choice under `"Choose models"` is the explicit invocation that skill requires, so read the file directly instead of loading it as a skill. Carry over what this run already settled:
-
-- **Target**: the change this run made, normally its uncommitted changes, with the paths your gates saw as the changed files.
-- **Request and acceptance**: the user's original request and the acceptance check from the plan. The skill runs that check itself, so do not run it separately.
-- **Reviewers**: the answers from `"Choose models"`. Do not ask again.
-- **Task list**: put its `Cleanup` item just before `Final REVIEW`.
-- **Fixes**: once multi-model-review's "Verify every finding" is done, the confirmed blocking issues are the `blocking` findings of `"Fix rounds"` below, and any one left counts as `REQUEST_CHANGES`. `"Fix rounds"` below decides when to send a round report and when to fix, in place of the same rules in multi-model-review's "Fix rounds"; add the open items and rejected findings to its round report. In each fix round, send the fixes to `WORK` workers as `"Fix rounds"` below does, never in this session (multi-model-review's "Fix rounds" fixes in the session only when invoked directly), then rerun the acceptance check, record a new fingerprint and ask for the re-check as multi-model-review's "Fix rounds" describes.
-- **Summary**: after its cleanup, and after the cleanup under `"Fix rounds"` has closed your own workers, write one report under `"Final summary"` that also covers what multi-model-review's "Report and clean up" lists.
+When the user chose a multi-model review, it takes the place of the `REVIEW` worker. Before starting it, read [references/multi-model-review.md](references/multi-model-review.md): what this run carries over into that skill, and how `"Fix rounds"` and `"Final summary"` apply to it.
 
 ## Fix rounds
 
-A fix round sends `blocking` findings to the `WORK` workers that fix them, then has the reviewer re-check. Run one only when the user asks for it.
-
-Every fix after a review goes to a `WORK` worker: one the user picked in a round report, an autonomous one, and a `non-blocking` finding the user asks to fix alike, even a one-line fix to a change you made yourself. Never edit a file in this session to fix a finding.
+A fix round sends `blocking` findings to the `WORK` workers that fix them, then has the reviewer re-check. Run one only when the user asks for it. A fix the user picked in a round report, an autonomous one, and a `non-blocking` finding the user asks to fix all go to a `WORK` worker, even a one-line fix to a change you made yourself.
 
 - `APPROVE`: list `non-blocking` findings in the summary; do not fix them by default.
 - `REQUEST_CHANGES`: stop and send the user a round report. Change no file and keep every worker open until they answer, then do what they pick:
@@ -137,17 +124,9 @@ Every fix after a review goes to a `WORK` worker: one the user picked in a round
   - **Stop**: the remaining findings go into the summary as unresolved.
 - When the user's request already asks you to fix what the review finds (for example "fix whatever the review finds" or "iterate until the review passes"), skip the round report and fix autonomously. A request to make a change is not one.
 
-A round report, in Simplified Chinese unless asked otherwise and in plain language, gives this round's verdict and acceptance check result; each `blocking` finding with `file:line`, its evidence, and your view where you disagree; the fix plan, saying for each finding what changes in which files and which `WORK` worker makes it (the one that owns the files, or a fresh one), with a finding against the design given as a decision with options; the `non-blocking` findings, left alone unless the user asks; and the three choices above.
-
 Autonomous fixing runs at most 3 fix rounds in a row. Stop sooner when the review approves or when what remains needs the user: a finding against the design, or a blocker only they can settle. If `blocking` findings remain at the stop, send a round report. A new request to fix autonomously starts a new count.
 
-In each fix round:
-
-- Send the `blocking` findings to the worker that made the change by continuing it with `hc send`, as "Fix rounds" in [references/herdr.md](references/herdr.md) describes. It already holds the context. If you made the change yourself, launch a fresh `WORK` worker on the `WORK` model and effort from `"Choose models"`, its prompt completed by the `PROMPT` worker like any other, with the findings, the changed paths, and the files the fix needs in `SCOPE`. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
-- After a parallel wave, send each of those `blocking` findings to the `WORK` that owns the files it names. A finding that spans several write sets goes to one of those workers, with its `SCOPE` widened to the files involved, and no other worker edits those files in the same round.
-- Where a worker's terminal is gone, or you lost track of it after compaction, launch a fresh one under a new name with the findings and the changed paths.
-- A message to a worker you continue goes straight to it with `hc send`; only a fresh worker's prompt goes through the `PROMPT` worker.
-- If you notice you are re-reading the same files or re-running a command without new information, act or dispatch.
+Before writing a round report, and before each fix round, read [references/fix-rounds.md](references/fix-rounds.md): what a round report holds, which worker gets each finding, and how the reviewer re-checks.
 
 When the review approves or the user stops, run "Cleanup" in [references/herdr.md](references/herdr.md), close `Cleanup workers`, and only then write the summary.
 

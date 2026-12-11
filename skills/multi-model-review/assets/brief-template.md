@@ -10,7 +10,7 @@ Read these files first and follow them. They are all under `<skill-dir>`:
 
 ## Target
 
-- Working tree: `<root>`, HEAD `<commit>`
+- Working tree: `<root>`, HEAD `<commit, or "unborn" with no commit yet>`
 - How to see the change: <the exact commands, such as `git diff --cached` and `git diff`, or `<dir>/target.diff` for a target read from a clone>
 - Changed and untracked files:
   - <path>

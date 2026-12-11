@@ -31,6 +31,15 @@
 
 ## 尚未实测
 
+2026-12-11 的这些修改只跑了 `tests/` 下的检查，没有在真实运行里试过：
+
+- 主代理在 Claude Code 等命令工具默认超时较短的宿主里，是否按 `references/herdr.md` 给等待脚本的那次调用设 10 分钟以上的超时。
+- `multi-model-review` 的指纹命令在没有任何提交的仓库里记 `unborn`。只在临时仓库里试过命令本身：有无提交时都打印三行并正常退出，仓库路径不存在时退出码非零。
+- 评审代理报 `INCOMPLETE` 或列出 `UNVERIFIED` 项之后，主代理补做检查、列为待定项，以及在 `delegated-work` 里不把它当阻塞问题。
+- `delegated-work` 把修复轮次的细则和多模型评审的衔接移到 `references/fix-rounds.md` 和 `references/multi-model-review.md` 之后，主代理是否在该读的时候读它们。
+- `science-coding` 把图的默认样式和海洋大气数据的物理约束移到 `references/figures.md` 和 `references/ocean-atmosphere.md` 之后，代理是否在画图和算诊断量前读它们。
+- `docs-style` 写中文文档时是否读 `references/chinese.md` 并照做。
+
 运行环境改为由模型决定（Gemini 模型用 agy，其他模型用 Pi）之后：
 
 - 经 agy 完整跑通一次派发或评审。2026-12-10 在 WSL 里用 `--dangerously-skip-permissions` 启动 agy 1.5.28：hc 把文件夹信任问题报告为 `blocked`，`msg` 是 `Trust this folder?`；确认信任后，每次模型请求都被服务端以 HTTP 403 拒绝（账号被停用）。这时终端保持 `idle`，`hc-wait.py` 等满 9 分钟后返回退出码 `4`，报告文件没有生成。

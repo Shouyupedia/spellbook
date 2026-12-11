@@ -30,6 +30,8 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 
    Keep the `turn` each wait prints: the next wait on that reviewer passes it.
 
+   Give the tool call that runs a wait a timeout of at least ten minutes. A command tool that stops sooner, as some hosts' do by default, kills the wait before it prints its result.
+
 ## Model IDs
 
 For agy, the name from `agy models` without its effort suffix (`gemini-4-neon` for `gemini-4-neon-high`), with the effort passed through `--effort`; for Pi, the `provider/id` from `pi --list-models <name>`.

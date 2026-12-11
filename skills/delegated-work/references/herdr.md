@@ -34,6 +34,8 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal: 
    - `5`: no status and no progress. Read the screen: usually a question (see "Blocked workers").
 
    Keep the `turn` each wait prints: the next wait on that worker passes it.
+
+   Give the tool call that runs a wait a timeout of at least ten minutes. A command tool that stops sooner, as some hosts' do by default, kills the wait before it prints its result.
 6. Gate the result as in "Flow" in `SKILL.md`.
 
 For parallel workers, write every skeleton of the wave, have the `PROMPT` worker write all their code contexts in one request, record one snapshot for the wave, launch each with its own name and the same model and effort as the rest of the wave, then wait on each in turn. A worker that has already finished returns at once.

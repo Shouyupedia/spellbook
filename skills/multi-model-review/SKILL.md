@@ -30,10 +30,11 @@ Create the exchange directory for the brief, logs and reports once per run:
 - **What it is measured against.** The original request behind the work, verbatim from the conversation, and its acceptance criteria. When the conversation does not hold it (someone else's pull request, an older commit), use the pull request description or commit messages and say so in the brief.
 - **Which criteria apply.** [references/criteria-plan.md](references/criteria-plan.md) for a plan, design or proposal not yet carried out; [references/criteria-implementation.md](references/criteria-implementation.md) for everything else. Read the one that applies: you verify findings by it, and the brief names it for the reviewers.
 - **Acceptance check.** Where a command proves the work (a build, a test suite), run it yourself and save its output to `<dir>/acceptance.log`. It tests the files on disk, so a staged change whose file was later restored is not in it: say so under "Evidence" in the brief when that applies. Reviewers read the log instead of running the check: several reviewers running it at once compete for build directories, ports and caches.
-- **Worktree fingerprint.** Right before dispatch, record the commit, the staged tree and the working tree, untracked files and file modes included, for "Gate the reports". It prints three hashes and stops at the first failing command. Check its exit status: on failure, hashes printed before it are not a fingerprint.
+- **Worktree fingerprint.** Right before dispatch, record the commit, the staged tree and the working tree, untracked files and file modes included, for "Gate the reports". It prints three lines: the commit, or `unborn` in a repository with no commit yet, then two tree hashes. Check its exit status: on failure, what it printed is not a fingerprint.
 
   ```sh
-  rm -f <dir>/fp.index && git -C <root> rev-parse HEAD && git -C <root> write-tree &&
+  rm -f <dir>/fp.index && { git -C <root> rev-parse --verify -q HEAD || echo unborn; } &&
+    git -C <root> write-tree &&
     GIT_INDEX_FILE=<dir>/fp.index git -C <root> add -A &&
     GIT_INDEX_FILE=<dir>/fp.index git -C <root> write-tree
   ```
@@ -76,7 +77,7 @@ Then launch every reviewer and wait for each: [references/herdr.md](references/h
 
 ## Gate the reports
 
-- Compute the worktree fingerprint again and compare it with the one recorded before dispatch. If it differs, the review is broken: find the changed files with `git -C <tree> diff --stat --summary <old> <new>` on the differing hashes, where `<tree>` is the working tree whose fingerprint differs (for a changed commit, diff the two commit hashes; this also covers a commit moved backwards). For a target outside Git, the per-file hashes name the changed files directly. Tell the user, and leave the change for them to decide; it may sit next to their own work. Reviewers share one working tree, so name a reviewer as the cause only with evidence, such as the command on its screen.
+- Compute the worktree fingerprint again and compare it with the one recorded before dispatch. If it differs, the review is broken: find the changed files with `git -C <tree> diff --stat --summary <old> <new>` on the differing hashes, where `<tree>` is the working tree whose fingerprint differs (for a changed commit, diff the two commit hashes, which also covers a commit moved backwards; where the first was `unborn`, show the new commit with `git -C <tree> show --stat --summary <new>`). For a target outside Git, the per-file hashes name the changed files directly. Tell the user, and leave the change for them to decide; it may sit next to their own work. Reviewers share one working tree, so name a reviewer as the cause only with evidence, such as the command on its screen.
 - Each round has its own report path, `<dir>/<name>.r<round>.md`. A report is valid when that round's file exists and has all five fields of [assets/report-template.md](assets/report-template.md): `REVIEWER` with that reviewer's name, `VERDICT` with exactly one of its three values, `FINDINGS`, `CHECKS` and `UNVERIFIED`. A report from an earlier round never counts for a later one.
 - A reviewer asked in a round that has no valid report gets one reminder through `hc send`; after that it counts as missing, with the error from its screen.
 - In the first round, if fewer than two valid reports remain, tell the user and ask whether to retry the missing reviewers or accept the reduced set. A run left with one report is no longer a multi-model review: say so in the final report. A follow-up round asks only some reviewers, so it needs a valid report from each reviewer it asked, not two.
@@ -87,6 +88,9 @@ Then launch every reviewer and wait for each: [references/herdr.md](references/h
 2. Check each one yourself: read the requirement, the code path or the document, or run a targeted command. Record it as confirmed, partly confirmed (say which part holds and why the rest does not), or rejected, with the evidence.
 3. Never decide a finding by how many reviewers raised it or how strongly it is worded. For a dispute you cannot settle, send the specific question to a reviewer who did not raise it (see "Follow-up rounds" in [references/herdr.md](references/herdr.md)). After two exchanges on the same dispute bring no new evidence, stop and report it as open, with what would settle it.
 4. Problems that existed before the work count only when the work triggers, worsens or depends on them.
+5. Take up every `UNVERIFIED` entry, whatever that reviewer's verdict; `VERDICT: INCOMPLETE` says the reviewer needed one of them to judge the work. Do the check yourself where you can and record its result: a problem it shows is a finding to verify like any other. A check nobody could do stays an open item, with the reason and what would settle it.
+
+A reviewer's verdict feeds this verification and never decides the outcome: the overall verdict comes from the confirmed issues and the open items.
 
 ## Fix rounds
 
@@ -108,7 +112,7 @@ In each fix round:
 
 1. Fix the confirmed issues chosen for this round yourself, in this session, when the user invoked this skill directly. When `delegated-work` runs this review as its final review, do not edit a file yourself: its "Fix rounds" sends the fixes to its `WORK` workers.
 2. Run the acceptance check again into `<dir>/acceptance.log`, and record a new worktree fingerprint.
-3. Send each reviewer that raised a fixed issue the issue IDs, the files changed and the new log result, asking it to re-check them and what they touch (see "Follow-up rounds"). When a fix changed a requirement, a public interface or a large area, ask every reviewer for a full re-check instead. Then gate the reports again and verify every new finding as in "Verify every finding".
+3. Send each reviewer that raised a fixed issue the issue IDs, the files changed and the new log result, asking it to re-check them and what they touch (see "Follow-up rounds" in [references/herdr.md](references/herdr.md)). When a fix changed a requirement, a public interface or a large area, ask every reviewer for a full re-check instead. Then gate the reports again and verify every new finding as in "Verify every finding".
 
 - If the reviewers are already cleaned up (the user asked for fixes after the final report), start a new run with the same models and efforts unless the user picks others, and add the fixed issues with their IDs under "Evidence" in the brief.
 - The final verdict must describe the final code: no change may sit outside a reviewed round.
@@ -121,4 +125,4 @@ Once no follow-up round remains, and if the target was read from a clone, comput
 - What was reviewed (target, HEAD) and each reviewer: model, effort, where it ran, verdict or missing
 - Confirmed issues, blocking first, each with `file:line` and evidence; for fixed ones, the check that shows the fix; for the rest, the fix plan
 - Rejected findings with the evidence for rejecting them, and non-blocking findings
-- The overall verdict, as "Decision" in the criteria file words it: whether the work meets the request and its acceptance criteria, or for a plan, whether implementation can start
+- The overall verdict, as "Decision" in the criteria file words it: whether the work meets the request and its acceptance criteria, or for a plan, whether implementation can start. Where a check the verdict depends on is still unverified, say that the verdict does not cover it

@@ -21,5 +21,7 @@ jobs:
             bash "$t" || status=1
           done
           exit "$status"
+      - name: Skill layout
+        run: python3 tests/skills-layout.py
       - name: docs-style linter
         run: python3 tests/docs-style-lint.py

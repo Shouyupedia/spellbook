@@ -11,7 +11,7 @@
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR |
 | [design-guidelines](skills/design-guidelines/SKILL.md) | 页面、界面和版面的设计与可用性评审 |
-| [docs-style](skills/docs-style/SKILL.md) | 按 Google 开发者文档风格写作、评审和检查文档 |
+| [docs-style](skills/docs-style/SKILL.md) | 按 Google 开发者文档风格写作、评审和检查文档，附中文文档的标点、混排和术语约定 |
 | [science-coding](skills/science-coding/SKILL.md) | 科学代码：动笔前确认目标和约定，按作者的脚本风格写数据处理和画图代码，用一次真实切片检查结果，不留备份副本、过程文档和未要求的中间数据 |
 
 技能之间的关系：

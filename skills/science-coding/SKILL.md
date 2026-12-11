@@ -80,23 +80,13 @@ save([savepath, 'sst_3km.mat'], 'sst_3km')
 
 ### Figures
 
-Copy the layout of a neighboring figure script. Without one, use these defaults:
+Copy the layout of a neighboring figure script, one figure per section. Before writing or restyling a figure, read [references/figures.md](references/figures.md): the defaults for maps, line plots, export and matplotlib where the project has no such script.
 
-- **One figure per section.** Repeat the block for the next panel instead of writing a plotting framework. `figure()`, a white 800×800 window, `hold on`, and axes at `[0.08 0.15 0.75 0.75]`.
-- **Maps:** `m_proj('Equidistant', ...)`; a colormap with an explicit level count (`jet(255)`, or `BlueWhiteRed`/`BuOr` with symmetric `clim` for signed fields); `m_pcolor` with `FaceColor = 'interp'`; colorbar; a gray coast patch (`m_gshhs_i` or `m_coast`, `[.7 .7 .7]`); then `m_grid` with line width 1.5, ticks in, and font size 14.
-- **Lines:** width 1.2–1.5, dotted grid, box on, legend without a box, Times New Roman 14.
-- **Export** at 300 dpi with the call the project already uses (`export_fig` or `exportgraphics`). A quick-look figure is not a file deliverable.
-- **Python:** the same look in matplotlib/cartopy: an 8×8 in white figure, `pcolormesh`, the same colormap family and limits, ticks in, the same font and line widths, and `savefig(dpi=300)`.
-- A label, limit, or colormap change touches only the plot script; do not rerun the processing.
+A label, limit, or colormap change touches only the plot script; do not rerun the processing.
 
 ### Physics of ocean and atmosphere data
 
-Apply these only to ocean or atmosphere data:
-
-- **Stagger:** Use each field's own grid and mask. Collocate before products such as EKE, using project helpers such as `u2rho_3d_mw`. Difference divergence and curl on the native faces with grid metrics, then interpolate the result.
-- **Masks and weights:** Keep land `NaN`/`_FillValue` out of tracer gradients, filters, and means. Zero normal velocity on a closed face, or a prescribed fill in a model input, belongs to the model, not to a diagnostic. An area mean uses the same wet cells and `dA` (`1 ./ (pm .* pn)` on ROMS rho points) in the numerator and denominator. An existing unweighted mean is a different statistic; do not silently replace it.
-- **Definitions:** Keep the existing EOS (a script that uses `sw_dens0` stays EOS-80), reference density, constants, thresholds, and averaging window.
-- **Coordinates:** Check longitude wrap before cropping or differencing, and the range of `f` before dividing by it near the equator.
+Before computing a diagnostic, mean, gradient or interpolation on ocean or atmosphere model data, read [references/ocean-atmosphere.md](references/ocean-atmosphere.md): staggered grids, masks and area weights, existing definitions, and coordinates. It applies only to such data.
 
 ## Verify the changed result
 

@@ -25,17 +25,21 @@ This repository is a library of agent skills. Each skill is `skills/<name>/SKILL
 
 ## Files kept in sync
 
-Several texts exist in two places so that each skill can be installed alone. Change both sides together.
+Several texts exist in more than one place so that each skill can be installed alone. Change every copy together.
 
 | Text | Copies | Checked by |
 | :--- | :--- | :--- |
 | `scripts/hc-wait.py` | `delegated-work` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
-| Headings that `delegated-work` cites as `multi-model-review's "<heading>"` | `skills/multi-model-review/SKILL.md` | `tests/multi-model-review-sync.sh` |
+| A section cited by its quoted heading, in the same skill or as `<skill>'s "<heading>"` | The file that holds the heading | `tests/skills-layout.py` |
 | `hc` launch commands, model IDs, blocked agents, requirements | `references/herdr.md` in `delegated-work` and in `multi-model-review`, equal once worker and reviewer wording is evened out | `tests/multi-model-review-sync.sh` |
-| Path of the saved reviewer set | `SKILL.md` of `multi-model-review` and of `delegated-work` | `tests/multi-model-review-sync.sh` |
+| Path of the saved reviewer set, model options, the table that routes a model to agy or Pi, the limit on autonomous fix rounds | `SKILL.md` of `multi-model-review` and of `delegated-work`, the same lines in both | `tests/multi-model-review-sync.sh` |
+| Command that records the commit, the staged tree and the working tree | `SKILL.md` of `multi-model-review` and of `delegated-work`, equal apart from the name of the temporary index | `tests/multi-model-review-sync.sh` |
+| Science rules: no unrequested test, backup or dump files, stage products, masks, real-slice checks | `science-coding/AGENTS.md`, `skills/science-coding/SKILL.md` with its `references/`, and the worker block in `skills/science-coding/references/delegated-work.md`, each worded for its reader | Nothing: reread all three |
 | What `delegated-work` and `multi-model-review` do and need | The skill files, `docs/delegated-work.md`, `docs/multi-model-review.md`, and the requirements in `README.md` | Nothing: reread those documents |
 
 ## Add or remove a skill
+
+`tests/skills-layout.py` checks the first two rules on every skill in `skills/`.
 
 - Add the skill to the plugin's `skills` list in `marketplace.json` and to the table in `README.md`.
 - A skill that loads only on explicit invocation needs all of: `disable-model-invocation: true` in the frontmatter, `agents/openai.yaml` with `policy.allow_implicit_invocation: false`, a `description` that starts with `Explicit invocation only`, and its name in the explicit-invocation section of `README.md`.
@@ -43,11 +47,12 @@ Several texts exist in two places so that each skill can be installed alone. Cha
 
 ## Checks
 
-Run all of these after any change. The shell scripts print one `ok` or `FAIL` line per check and exit 1 on a failure; the command exits 1 if any of them failed.
+Run all of these after any change. The shell scripts and `tests/skills-layout.py` print one `ok` or `FAIL` line per check and exit 1 on a failure; the command exits 1 if any of them failed.
 
 ```bash
 status=0
 for t in tests/*.sh; do bash "$t" || status=1; done
+python3 tests/skills-layout.py || status=1
 python3 tests/docs-style-lint.py || status=1
 [ "$status" = 0 ]
 ```
