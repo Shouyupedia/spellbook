@@ -9,7 +9,7 @@ This repository is a library of agent skills. Each skill is `skills/<name>/SKILL
 - `instructions/instructions.md`: global defaults that users import into their user-level `CLAUDE.md` or `AGENTS.md`, so they load in every session. It is written for agents, in English. Keep it short: every session pays for it. Keep `SKILL.md` files out of `instructions/`, and do not name a file there `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`, so that no tool loads it as a skill or as this directory's rules.
 - `science-coding/`: a standing-rule template (`AGENTS.md`) that users copy into a scientific project, and its README. It is not the `science-coding` skill, which is `skills/science-coding/`, and its rules do not govern work in this repository.
 - `tests/`: the checks under "Checks". `evals/`: trigger evals for `claude plugin eval`, described in [evals/README.md](evals/README.md).
-- `docs/`: usage of `delegated-work` and `multi-model-review` for people, and `verification-status.md`, which lists the flows that were run for real and those that were not. Update that list when you change or test a flow. `docs/archive/` holds old plans and reviews that name files and flows since removed: do not update it or take it as current.
+- `docs/`: usage of `multi-agent-cowork` and `multi-model-review` for people, and `verification-status.md`, which lists the flows that were run for real and those that were not. Update that list when you change or test a flow. `docs/archive/` holds old plans and reviews that name files and flows since removed: do not update it or take it as current.
 
 ## Language
 
@@ -29,13 +29,13 @@ Several texts exist in more than one place so that each skill can be installed a
 
 | Text | Copies | Checked by |
 | :--- | :--- | :--- |
-| `scripts/hc-wait.py` | `delegated-work` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
+| `scripts/hc-wait.py` | `multi-agent-cowork` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
 | A section cited by its quoted heading, in the same skill or as `<skill>'s "<heading>"` | The file that holds the heading | `tests/skills-layout.py` |
-| `hc` launch commands, model IDs, blocked agents, requirements | `references/herdr.md` in `delegated-work` and in `multi-model-review`, equal once worker and reviewer wording is evened out | `tests/multi-model-review-sync.sh` |
-| Path of the saved reviewer set, model options, the table that routes a model to agy or Pi, the limit on autonomous fix rounds | `SKILL.md` of `multi-model-review` and of `delegated-work`, the same lines in both | `tests/multi-model-review-sync.sh` |
-| Command that records the commit, the staged tree and the working tree | `SKILL.md` of `multi-model-review` and of `delegated-work`, equal apart from the name of the temporary index | `tests/multi-model-review-sync.sh` |
-| Science rules: no unrequested test, backup or dump files, stage products, masks, real-slice checks | `science-coding/AGENTS.md`, `skills/science-coding/SKILL.md` with its `references/`, and the worker block in `skills/science-coding/references/delegated-work.md`, each worded for its reader | Nothing: reread all three |
-| What `delegated-work` and `multi-model-review` do and need | The skill files, `docs/delegated-work.md`, `docs/multi-model-review.md`, and the requirements in `README.md` | Nothing: reread those documents |
+| `hc` launch commands, model IDs, blocked agents, requirements | `references/herdr.md` in `multi-agent-cowork` and in `multi-model-review`, equal once worker and reviewer wording is evened out | `tests/multi-model-review-sync.sh` |
+| Path of the saved reviewer set, model options, the table that routes a model to agy or Pi, the limit on autonomous fix rounds | `SKILL.md` of `multi-model-review` and of `multi-agent-cowork`, the same lines in both | `tests/multi-model-review-sync.sh` |
+| Command that records the commit, the staged tree and the working tree | `SKILL.md` of `multi-model-review` and of `multi-agent-cowork`, equal apart from the name of the temporary index | `tests/multi-model-review-sync.sh` |
+| Science rules: no unrequested test, backup or dump files, stage products, masks, real-slice checks | `science-coding/AGENTS.md`, `skills/science-coding/SKILL.md` with its `references/`, and the worker block in `skills/science-coding/references/multi-agent-cowork.md`, each worded for its reader | Nothing: reread all three |
+| What `multi-agent-cowork` and `multi-model-review` do and need | The skill files, `docs/multi-agent-cowork.md`, `docs/multi-model-review.md`, and the requirements in `README.md` | Nothing: reread those documents |
 
 ## Add or remove a skill
 
@@ -57,4 +57,4 @@ python3 tests/docs-style-lint.py || status=1
 [ "$status" = 0 ]
 ```
 
-`.github/workflows/tests.yml` runs the same commands on every push to `master` and on pull requests. The trigger evals start paid model sessions and are not part of these checks; run them as [evals/README.md](evals/README.md) describes when you change how `delegated-work` is invoked.
+`.github/workflows/tests.yml` runs the same commands on every push to `master` and on pull requests. The trigger evals start paid model sessions and are not part of these checks; run them as [evals/README.md](evals/README.md) describes when you change how `multi-agent-cowork` is invoked.

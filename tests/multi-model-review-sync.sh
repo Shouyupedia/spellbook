@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Checks the texts that delegated-work and multi-model-review each keep a copy
+# Checks the texts that multi-agent-cowork and multi-model-review each keep a copy
 # of, so that each skill installs alone (AGENTS.md, "Files kept in sync"):
 # hc-wait.py, the path of the saved reviewer set, the model routing, the
 # fix-round limits, the tree fingerprint command, and the shared parts of
-# references/herdr.md. tests/delegated-work-hc-wait.sh tests hc-wait.py itself,
+# references/herdr.md. tests/multi-agent-cowork-hc-wait.sh tests hc-wait.py itself,
 # and tests/skills-layout.py checks the sections one skill cites from the other.
 #
 # Usage: bash tests/multi-model-review-sync.sh
@@ -23,16 +23,16 @@ check() {
   fi
 }
 
-if cmp -s "$skills/multi-model-review/scripts/hc-wait.py" "$skills/delegated-work/scripts/hc-wait.py"; then
+if cmp -s "$skills/multi-model-review/scripts/hc-wait.py" "$skills/multi-agent-cowork/scripts/hc-wait.py"; then
   same=yes
 else
   same=no
 fi
-check "hc-wait.py matches delegated-work's copy" "$same" yes
+check "hc-wait.py matches multi-agent-cowork's copy" "$same" yes
 
-# delegated-work offers the saved reviewer set, so both name the same file.
+# multi-agent-cowork offers the saved reviewer set, so both name the same file.
 saved_set='$HOME/.cache/multi-model-review/reviewers.json'
-for name in multi-model-review delegated-work; do
+for name in multi-model-review multi-agent-cowork; do
   check "$name names the saved reviewer set" \
     "$(grep -qF "$saved_set" "$skills/$name/SKILL.md" && echo yes || echo no)" yes
 done
@@ -40,7 +40,7 @@ done
 # Both skills offer the same models and route them the same way, and both stop
 # autonomous fixing at the same limit. Each line must appear in both files.
 while IFS= read -r line; do
-  for name in multi-model-review delegated-work; do
+  for name in multi-model-review multi-agent-cowork; do
     check "$name has the shared line: ${line:0:44}" \
       "$(grep -cF -- "$line" "$skills/$name/SKILL.md")" 1
   done
@@ -62,9 +62,9 @@ tree_command() {
   sed -e 's/snap[.]index/fp.index/g'
 }
 ours=$(tree_command "$skills/multi-model-review/SKILL.md")
-theirs=$(tree_command "$skills/delegated-work/SKILL.md")
+theirs=$(tree_command "$skills/multi-agent-cowork/SKILL.md")
 check "tree fingerprint command found" "$([ "$(printf '%s\n' "$ours" | wc -l)" -ge 3 ] && echo yes || echo no)" yes
-check "tree fingerprint command matches delegated-work's" "$([ "$ours" = "$theirs" ] && echo yes || echo no)" yes
+check "tree fingerprint command matches multi-agent-cowork's" "$([ "$ours" = "$theirs" ] && echo yes || echo no)" yes
 
 # Both skills keep a references/herdr.md so that each installs alone. This prints
 # the text the two must share, with the differences that belong to each skill
@@ -75,9 +75,9 @@ shared_herdr() {
   sed -e 's/ MMR_ROLE=reviewer//' \
       -e 's/Reviewer/Worker/g' -e 's/reviewer/worker/g' \
       -e 's#[$]HOME/[.]cache/multi-model-review#<cache>#g' \
-      -e 's#[$]HOME/[.]cache/delegated-work/herdr#<cache>#g' \
+      -e 's#[$]HOME/[.]cache/multi-agent-cowork/herdr#<cache>#g' \
       -e 's#~/[.]cache/multi-model-review#<cache>#g' \
-      -e 's#~/[.]cache/delegated-work/herdr#<cache>#g' \
+      -e 's#~/[.]cache/multi-agent-cowork/herdr#<cache>#g' \
       -e 's/<repo-root>/<root>/g' \
       -e 's/`UNVERIFIED`/`BLOCKERS`/' "$1" |
   awk '
@@ -92,7 +92,7 @@ shared_herdr() {
   '
 }
 ours=$(shared_herdr "$skills/multi-model-review/references/herdr.md")
-theirs=$(shared_herdr "$skills/delegated-work/references/herdr.md")
+theirs=$(shared_herdr "$skills/multi-agent-cowork/references/herdr.md")
 check "herdr.md has shared text" "$([ "$(printf '%s\n' "$ours" | wc -l)" -ge 20 ] && echo yes || echo no)" yes
 if [ "$ours" = "$theirs" ]; then
   same=yes
@@ -100,6 +100,6 @@ else
   same=no
   diff <(printf '%s\n' "$theirs") <(printf '%s\n' "$ours") | sed 's/^/     /'
 fi
-check "herdr.md shared text matches delegated-work's" "$same" yes
+check "herdr.md shared text matches multi-agent-cowork's" "$same" yes
 
 exit "$failed"

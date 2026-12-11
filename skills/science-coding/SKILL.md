@@ -117,6 +117,6 @@ Report the actual slice or command and its result in at most four lines.
 - **Checkpoints:** Add one only when requested, or when a batch loop of roughly ten minutes or more makes a rerun costly. Keep one rolling `latest` (plus `best` when optimizing) in an existing cache or output directory or in system temp, written to a temporary file and renamed into place. Never rotate or overwrite scientific products this way.
 - **Model runs:** Keep build artifacts in the build directory. Do not change history or restart intervals, add binary dumps, or submit or cancel HPC jobs unless asked.
 
-## Under `delegated-work`
+## Under `multi-agent-cowork`
 
-Workers cannot be assumed to load this skill. The main agent resolves the target once; before it dispatches workers on science code, it reads the [science delegation reference](references/delegated-work.md) and passes every worker the resolved conventions, the slice to check, and the names of any existing stage products.
+Workers cannot be assumed to load this skill. The main agent resolves the target once; before it dispatches workers on science code, it reads the [science delegation reference](references/multi-agent-cowork.md) and passes every worker the resolved conventions, the slice to check, and the names of any existing stage products.

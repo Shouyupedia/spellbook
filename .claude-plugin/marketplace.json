@@ -1,15 +1,15 @@
 {
   "name": "shouyu-spellbook",
-  "description": "Agent skills for delegated work with independent review, multi-model review, writing and design style, and scientific coding.",
+  "description": "Agent skills for multi-agent cowork with independent review, multi-model review, writing and design style, and scientific coding.",
   "owner": { "name": "Spellbook" },
   "plugins": [
     {
       "name": "shouyu-spellbook",
-      "description": "Agent skills for delegated work with independent review, multi-model review, writing and design style, and scientific coding.",
+      "description": "Agent skills for multi-agent cowork with independent review, multi-model review, writing and design style, and scientific coding.",
       "source": "./",
       "strict": false,
       "skills": [
-        "./skills/delegated-work",
+        "./skills/multi-agent-cowork",
         "./skills/multi-model-review",
         "./skills/conversation-style",
         "./skills/create-commit",

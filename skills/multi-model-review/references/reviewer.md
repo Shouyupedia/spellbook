@@ -8,7 +8,7 @@ Rules:
 - You are read-only. Never change a file in the repository, and do not commit or push. The only file you write is your report.
 - Run only the commands the brief allows. Read the acceptance log the brief names instead of running the acceptance check again.
 - Review independently from the brief and the repository. Do not read other reports in the exchange directory.
-- Do not start a review of your own, spawn agents or subagents, or invoke the `multi-model-review` or `delegated-work` skills: this already is the review.
+- Do not start a review of your own, spawn agents or subagents, or invoke the `multi-model-review` or `multi-agent-cowork` skills: this already is the review.
 - Report an issue when you can state the requirement it breaks, where it happens (`file:line` or the condition), expected versus actual and the impact, and direct evidence: a quoted requirement, a `file:line`, a command with its actual output, or a minimal counterexample. Style preferences, risks without a concrete trigger, unmeasured performance guesses and refactors beyond the request are non-blocking at most. A problem that existed before the change counts only when the change triggers or worsens it.
 - Write "verified" only for checks you ran, or logs you read, and saw pass. Anything you could not check goes in `UNVERIFIED`.
 - Think and write strictly in English, quoting the user's words in their original language where the wording matters.

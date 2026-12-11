@@ -1,6 +1,6 @@
 # 实测情况
 
-本文记录 `delegated-work` 和 `multi-model-review` 的哪些流程在真实环境里跑过，哪些只做了静态检查。改动这些流程后，更新对应的条目。2026-12-06 及以前各次实测的过程和数据见[归档的计划记录](archive/plan.md)，之后的只记在本表。
+本文记录 `multi-agent-cowork` 和 `multi-model-review` 的哪些流程在真实环境里跑过，哪些只做了静态检查。改动这些流程后，更新对应的条目。2026-12-06 及以前各次实测的过程和数据见[归档的计划记录](archive/plan.md)，之后的只记在本表。
 
 ## 已实测
 
@@ -8,8 +8,8 @@
 
 | 流程 | 实测内容 |
 | :--- | :--- |
-| `delegated-work` 的 `PROMPT` 代理 | 在临时仓库里，`PROMPT` 代理经 Pi 按 `references/prompt.md` 为 `WORK` 写上下文，再用 `hc send` 续接同一个代理为 `REVIEW` 写上下文，两次请求前后的快照都不变；上下文原样拼进 prompt 后，`WORK` 完成修改、`REVIEW` 给出结论。`REVIEW` 的上下文只给代码，没有描述或评价改动 |
-| `delegated-work` 读出主代理的模型 | `scripts/session-model.py` 分别在 Pi、Claude Code 和 Codex 里运行，打印的运行环境、模型和强度都与该会话一致；没有可识别的运行环境，或同时带两种环境的变量时，退出码为 1 |
+| `multi-agent-cowork` 的 `PROMPT` 代理 | 在临时仓库里，`PROMPT` 代理经 Pi 按 `references/prompt.md` 为 `WORK` 写上下文，再用 `hc send` 续接同一个代理为 `REVIEW` 写上下文，两次请求前后的快照都不变；上下文原样拼进 prompt 后，`WORK` 完成修改、`REVIEW` 给出结论。`REVIEW` 的上下文只给代码，没有描述或评价改动 |
+| `multi-agent-cowork` 读出主代理的模型 | `scripts/session-model.py` 分别在 Pi、Claude Code 和 Codex 里运行，打印的运行环境、模型和强度都与该会话一致；没有可识别的运行环境，或同时带两种环境的变量时，退出码为 1 |
 | `PROMPT` 代理沿用主代理的模型 | 经 hc 用 Pi 按脚本读出的模型和 xhigh 启动 `PROMPT` 代理，状态栏显示 `think:xhigh`，写出了上下文和报告 |
 
 2026-12-08，herdr-core 0.1.23，主代理在 Pi 里：
@@ -23,9 +23,9 @@
 
 | 流程 | 实测内容 |
 | :--- | :--- |
-| `delegated-work` 经 Pi 派发 | `WORK` 用 Gemini 模型，改代码、跑测试、写报告；当时带 pi-auto-mode 扩展启动 |
-| `delegated-work` 经 Codex 派发 | `REVIEW` 用 GPT 模型，在隔离的 hc core 上返回结论；同一个终端里用 `hc send` 做了一轮复查 |
-| `delegated-work` 经新开的 Claude Code 派发 | `WORK` 和 `REVIEW` 用 DeepSeek 和 GLM 模型；对话记录里每条回复的模型和强度都与所选一致 |
+| `multi-agent-cowork` 经 Pi 派发 | `WORK` 用 Gemini 模型，改代码、跑测试、写报告；当时带 pi-auto-mode 扩展启动 |
+| `multi-agent-cowork` 经 Codex 派发 | `REVIEW` 用 GPT 模型，在隔离的 hc core 上返回结论；同一个终端里用 `hc send` 做了一轮复查 |
+| `multi-agent-cowork` 经新开的 Claude Code 派发 | `WORK` 和 `REVIEW` 用 DeepSeek 和 GLM 模型；对话记录里每条回复的模型和强度都与所选一致 |
 | `multi-model-review` 评审未提交的改动 | 3 个评审代理（Codex、Pi、Claude Code）的首轮评审、`hc send` 的后续轮次、清理后用同样的模型重新开一次评审 |
 | `multi-model-review` 的克隆和指纹 | 只在临时仓库里验证：源仓库 `.git` 只读时克隆、非默认分支、按哈希检出和生成 PR 的 diff、指纹发现权限位和暂存区的变化 |
 
@@ -35,8 +35,8 @@
 
 - 主代理在 Claude Code 等命令工具默认超时较短的宿主里，是否按 `references/herdr.md` 给等待脚本的那次调用设 10 分钟以上的超时。
 - `multi-model-review` 的指纹命令在没有任何提交的仓库里记 `unborn`。只在临时仓库里试过命令本身：有无提交时都打印三行并正常退出，仓库路径不存在时退出码非零。
-- 评审代理报 `INCOMPLETE` 或列出 `UNVERIFIED` 项之后，主代理补做检查、列为待定项，以及在 `delegated-work` 里不把它当阻塞问题。
-- `delegated-work` 把修复轮次的细则和多模型评审的衔接移到 `references/fix-rounds.md` 和 `references/multi-model-review.md` 之后，主代理是否在该读的时候读它们。
+- 评审代理报 `INCOMPLETE` 或列出 `UNVERIFIED` 项之后，主代理补做检查、列为待定项，以及在 `multi-agent-cowork` 里不把它当阻塞问题。
+- `multi-agent-cowork` 把修复轮次的细则和多模型评审的衔接移到 `references/fix-rounds.md` 和 `references/multi-model-review.md` 之后，主代理是否在该读的时候读它们。
 - `science-coding` 把图的默认样式和海洋大气数据的物理约束移到 `references/figures.md` 和 `references/ocean-atmosphere.md` 之后，代理是否在画图和算诊断量前读它们。
 - `docs-style` 写中文文档时是否读 `references/chinese.md` 并照做。
 
@@ -45,7 +45,7 @@
 - 经 agy 完整跑通一次派发或评审。2026-12-10 在 WSL 里用 `--dangerously-skip-permissions` 启动 agy 1.5.28：hc 把文件夹信任问题报告为 `blocked`，`msg` 是 `Trust this folder?`；确认信任后，每次模型请求都被服务端以 HTTP 403 拒绝（账号被停用）。这时终端保持 `idle`，`hc-wait.py` 等满 9 分钟后返回退出码 `4`，报告文件没有生成。
 - 不带 `harness` 字段的 `reviewers.json` 被读出并作为选项。
 
-`delegated-work`：
+`multi-agent-cowork`：
 
 - 只经 herdr-core 运行之后的整个流程：启动前检查 `hc`，没装时提醒并停止；代理先读 `references/work.md` 或 `references/review.md`；修复轮次每轮写新的报告文件，重新启动的代理换新名称；派发前后用暂存区和工作区的树快照核对改动范围；先清理终端再写总结。树快照只在临时仓库里试过能发现已修改文件的再次改动和只改暂存区的情况。
 - 用现在的流程（`WORK` 和 `REVIEW` 两种代理、一次最终评审）完整跑一次，包括多轮修复。

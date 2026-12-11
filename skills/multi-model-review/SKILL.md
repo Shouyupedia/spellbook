@@ -1,6 +1,6 @@
 ---
 name: multi-model-review
-description: "Explicit invocation only: load this skill only when the user invokes it by name (such as /multi-model-review, $multi-model-review, /skill:multi-model-review, @multi-model-review, asking to use multi-model-review, or choosing a multi-model review in delegated-work), never on your own judgment, however well the request seems to fit."
+description: "Explicit invocation only: load this skill only when the user invokes it by name (such as /multi-model-review, $multi-model-review, /skill:multi-model-review, @multi-model-review, asking to use multi-model-review, or choosing a multi-model review in multi-agent-cowork), never on your own judgment, however well the request seems to fit."
 disable-model-invocation: true
 ---
 
@@ -110,7 +110,7 @@ Autonomous fixing runs at most 3 fix rounds in a row. Stop sooner when no confir
 
 In each fix round:
 
-1. Fix the confirmed issues chosen for this round yourself, in this session, when the user invoked this skill directly. When `delegated-work` runs this review as its final review, do not edit a file yourself: its "Fix rounds" sends the fixes to its `WORK` workers.
+1. Fix the confirmed issues chosen for this round yourself, in this session, when the user invoked this skill directly. When `multi-agent-cowork` runs this review as its final review, do not edit a file yourself: its "Fix rounds" sends the fixes to its `WORK` workers.
 2. Run the acceptance check again into `<dir>/acceptance.log`, and record a new worktree fingerprint.
 3. Send each reviewer that raised a fixed issue the issue IDs, the files changed and the new log result, asking it to re-check them and what they touch (see "Follow-up rounds" in [references/herdr.md](references/herdr.md)). When a fix changed a requirement, a public interface or a large area, ask every reviewer for a full re-check instead. Then gate the reports again and verify every new finding as in "Verify every finding".
 

@@ -2,7 +2,7 @@
   "name": "shouyu-spellbook",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent skills for delegated work with independent review, multi-model review, writing and design style, and scientific coding.",
+  "description": "Agent skills for multi-agent cowork with independent review, multi-model review, writing and design style, and scientific coding.",
   "keywords": ["pi-package"],
   "pi": {
     "skills": ["./skills"]

@@ -6,7 +6,7 @@
 
 | 技能 | 用途 |
 | :--- | :--- |
-| [delegated-work](skills/delegated-work/SKILL.md) | 主代理做计划，改代码交给经 herdr-core 运行的代理，最后做一次独立评审（单模型，或你选的多模型评审）；只在显式调用时加载 |
+| [multi-agent-cowork](skills/multi-agent-cowork/SKILL.md) | 主代理做计划，改代码交给经 herdr-core 运行的代理，最后做一次独立评审（单模型，或你选的多模型评审）；只在显式调用时加载 |
 | [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR |
@@ -17,7 +17,7 @@
 技能之间的关系：
 
 - `science-coding` 需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
-- 不能假设 `delegated-work` 的代理会加载技能。代理的职责和报告格式写在 `references/work.md`、`references/review.md` 和 `references/prompt.md` 里，每个任务的 prompt 都让代理先读对应文件。科学代码再按 `science-coding` 的 `references/delegated-work.md` 让代理读取科学规则块。
+- 不能假设 `multi-agent-cowork` 的代理会加载技能。代理的职责和报告格式写在 `references/work.md`、`references/review.md` 和 `references/prompt.md` 里，每个任务的 prompt 都让代理先读对应文件。科学代码再按 `science-coding` 的 `references/multi-agent-cowork.md` 让代理读取科学规则块。
 - 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责。
 
 ## 安装
@@ -73,8 +73,7 @@ cp -r ~/spellbook/skills/* ~/.agents/skills/
   - `right-sized-work` 已删除。以前复制过的，手动删掉目标目录里的这个文件夹。
   - `intent-crystallizer`、`lean-sci-verification` 和 `ocean-code-idioms` 已合并为 `science-coding`。以前复制过的，手动删掉目标目录里的这 3 个文件夹；项目里按旧模板写的 `AGENTS.md` 还指向旧技能名，按新的 [science-coding/AGENTS.md](science-coding/AGENTS.md) 更新。
   - 以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `science-coding`。
-  - `task-orchestrator` 已改名为 `delegated-work`。以前复制过的，手动删掉目标目录里的 `task-orchestrator` 文件夹，以及 opencode 的 `agents/task-orchestrator/` 文件夹。
-  - `delegated-work` 不再使用宿主的本地子代理，所有代理都经 herdr-core 运行。手动删掉目标目录里的 `delegated-work/agents/work.md`、`delegated-work/agents/review.md`、`delegated-work/agents-opencode/` 文件夹和 `delegated-work/references/platforms.md`；`delegated-work/agents/openai.yaml` 保留。
+  - `task-orchestrator` 和 `delegated-work` 已改名为 `multi-agent-cowork`。以前复制过的，手动删掉目标目录里的 `task-orchestrator` 和 `delegated-work` 文件夹，以及 opencode 的 `agents/task-orchestrator/` 文件夹；`science-coding/references/delegated-work.md` 已改名为 `multi-agent-cowork.md`，一并删掉旧文件。权限配置里写了 `delegated-work` 的，改成新名称。
   - 删掉 `~/.claude/agents/` 里旧的 `work.md`、`review.md`、`brainstorming.md`、`planning.md`、`implementation.md`、`testing.md` 和 `debugging.md`，以及 opencode 的 `~/.config/opencode/agents/delegated-work/` 文件夹（项目级的是 `.opencode/agents/delegated-work/`）：这些子代理定义已经删除。
 
 ### Codex
@@ -103,7 +102,7 @@ pi install git:github.com/Shouyupedia/spellbook
 - 加 `-l` 只装到当前项目。`pi list` 查看已装的包，`pi remove <source>` 卸载。
 - 根目录的 `package.json` 声明了 `skills/` 目录。
 - 用了 `pi install` 就不要再往 `~/.agents/skills/` 复制；同名技能只保留先发现的那个。
-- `delegated-work` 和 `multi-model-review` 的代理都经 herdr-core 运行，不需要 pi 的子代理扩展。没装 herdr-core 时，这两个技能会提醒你安装并停止。
+- `multi-agent-cowork` 和 `multi-model-review` 的代理都经 herdr-core 运行，不需要 pi 的子代理扩展。没装 herdr-core 时，这两个技能会提醒你安装并停止。
 
 ### 全局指令
 
@@ -123,23 +122,23 @@ pi install git:github.com/Shouyupedia/spellbook
 
 ## 使用
 
-多数技能由模型按请求自动加载。`delegated-work` 和 `multi-model-review` 只在你显式调用时加载，用法见：
+多数技能由模型按请求自动加载。`multi-agent-cowork` 和 `multi-model-review` 只在你显式调用时加载，用法见：
 
-- [delegated-work 使用说明](docs/delegated-work.md)：启动前的 herdr-core 检查，选择模型和评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
+- [multi-agent-cowork 使用说明](docs/multi-agent-cowork.md)：启动前的 herdr-core 检查，选择模型和评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
 - [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审说明和评审标准、评审提交范围或 PR、核实、汇报和修复。
 
 ### 显式调用
 
-模型不会因为请求看起来合适就自己加载这两个技能。下表以 `delegated-work` 为例，`multi-model-review` 把技能名替换掉即可：
+模型不会因为请求看起来合适就自己加载这两个技能。下表以 `multi-agent-cowork` 为例，`multi-model-review` 把技能名替换掉即可：
 
 | 工具 | 禁止自动加载的设置 | 调用方式 |
 | :--- | :--- | :--- |
-| Claude Code | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/delegated-work`；插件安装时为 `/shouyu-spellbook:delegated-work` |
-| Codex | `agents/openai.yaml` 的 `policy.allow_implicit_invocation: false` | `$delegated-work`，或在 `/skills` 里选择 |
-| pi | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/skill:delegated-work` |
-| opencode | `SKILL.md` 前置元数据 `disable-model-invocation: true`，效果同 `metadata.opencode/autoinvoke: false` | 在消息里写 `@delegated-work` |
+| Claude Code | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/multi-agent-cowork`；插件安装时为 `/shouyu-spellbook:multi-agent-cowork` |
+| Codex | `agents/openai.yaml` 的 `policy.allow_implicit_invocation: false` | `$multi-agent-cowork`，或在 `/skills` 里选择 |
+| pi | `SKILL.md` 前置元数据 `disable-model-invocation: true` | `/skill:multi-agent-cowork` |
+| opencode | `SKILL.md` 前置元数据 `disable-model-invocation: true`，效果同 `metadata.opencode/autoinvoke: false` | 在消息里写 `@multi-agent-cowork` |
 
-在 `delegated-work` 里选多模型评审，也算显式调用 `multi-model-review`。禁止自动加载的设置会挡住模型自己加载技能，所以主代理直接读取它的 `SKILL.md`。
+在 `multi-agent-cowork` 里选多模型评审，也算显式调用 `multi-model-review`。禁止自动加载的设置会挡住模型自己加载技能，所以主代理直接读取它的 `SKILL.md`。
 
 opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为加载前询问，每次加载都需要你确认。规则按顺序匹配，最后一条匹配的生效：
 
@@ -147,7 +146,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 {
   "$schema": "https://opencode.ai/config.json",
   "permissions": [
-    { "action": "skill", "resource": "delegated-work", "effect": "ask" },
+    { "action": "skill", "resource": "multi-agent-cowork", "effect": "ask" },
     { "action": "skill", "resource": "multi-model-review", "effect": "ask" }
   ]
 }
@@ -155,7 +154,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 ## 运行要求
 
-- `delegated-work` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；`PROMPT` 代理默认沿用主代理的模型和推理强度，同样按模型用 agy 或 Pi 运行，读不出主代理的模型时会问你；派发前后用 git 树快照核对代理改动的范围，不在 Git 仓库里时改为核对代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
+- `multi-agent-cowork` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；`PROMPT` 代理默认沿用主代理的模型和推理强度，同样按模型用 agy 或 Pi 运行，读不出主代理的模型时会问你；派发前后用 git 树快照核对代理改动的范围，不在 Git 仓库里时改为核对代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
 - `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；评审 PR 时还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
