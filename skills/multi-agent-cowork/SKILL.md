@@ -6,14 +6,15 @@ disable-model-invocation: true
 
 # Multi-Agent Cowork
 
-The main agent plans the work, hands code changes to `WORK` workers, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context on a long run. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal with the model, reasoning effort and harness the user chooses for that role. Each one starts cold and has to learn the code again, so use as few as the work needs.
+Once this skill is invoked, the main agent only plans, dispatches and reports: it never changes a project file itself. Every change, however small, goes to a `WORK` worker whose prompt the `PROMPT` worker completed, and every change is checked by one independent `REVIEW` in a fresh context, or by a multi-model review when the user picks one. The `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context on a long run. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal with the model, reasoning effort and harness the user chooses for that role. Each one starts cold and has to learn the code again, so use as few as the work needs.
 
 **Keep these even after conversation compaction:**
 1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory and every worker's terminal name in `Cleanup workers`. Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
 2. Write the final summary only after both items are closed.
-3. After each review round that asks for changes, send the user a round report with your fix plan and change no file until they answer, unless they asked you to fix autonomously, which runs at most 3 fix rounds in a row (`"Fix rounds"`). Every fix after a review goes to a `WORK` worker, whether the user approved it or you fix autonomously: never edit a file in this session to fix a finding.
-4. Every prompt for a fresh `WORK` or `REVIEW` worker goes through the `PROMPT` worker: write only the skeleton yourself, and read the `PROMPT` worker's report, not the code context it wrote (`"Prompt format"`).
-5. Think and talk with other agents strictly in English.
+3. Never create, edit or delete a project file in this session, however small the change. Every change, a fix after a review included, goes to a `WORK` worker, and the whole change goes through the final `REVIEW` or the multi-model review (`"Final REVIEW"`).
+4. After each review round that asks for changes, send the user a round report with your fix plan and change no file until they answer, unless they asked you to fix autonomously, which runs at most 3 fix rounds in a row (`"Fix rounds"`).
+5. Every prompt for a fresh `WORK` or `REVIEW` worker goes through the `PROMPT` worker: write only the skeleton yourself, and read the `PROMPT` worker's report, not the code context it wrote (`"Prompt format"`).
+6. Think and talk with other agents strictly in English.
 
 ## Check herdr-core first
 
@@ -32,7 +33,7 @@ Design and planning have no worker type. The main agent holds the conversation a
 ## Flow
 
 1. **Plan.** Settle the design, the open questions and the acceptance criteria (the command that proves the work, where one exists) yourself. Tell the user the plan before dispatching: steps, files, and how it will be checked. When the work splits for `"Parallel dispatch"`, also say how many `WORK` tasks run at once and which files each owns. Stop for an answer only when the request leaves a decision open that is costly to reverse.
-2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it, except a fix after a review (`"Fix rounds"`). Before the first dispatch, ask for each role’s settings and the review mode (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
+2. **Dispatch.** Every change goes to a `WORK` worker, however small, even one shorter than the prompt that delegates it. Before the first dispatch, ask for each role’s settings and the review mode (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
 3. **Gate each result.** Right before each dispatch, a request to the `PROMPT` worker included, record the commit, the staged tree and the working tree, untracked files included. This prints three hashes and leaves what is staged alone; `<root>` is the repository root and `<dir>` the run's exchange directory:
 
    ```sh
@@ -50,7 +51,7 @@ Design and planning have no worker type. The main agent holds the conversation a
 Before the first dispatch, use the question tool (`AskUserQuestion` in Claude Code, a numbered list where there is none). Label each question with the role. Keep each role's three questions together where possible; `AskUserQuestion` allows four questions per call and four options per question. Keep the answers through cleanup, including after compaction.
 
 1. **`PROMPT`**: ask for its model, effort and harness. Use these for all code contexts, including those for `REVIEW`. Do not default to the main session.
-2. **`WORK`**: ask for its model, effort and harness even when you implement the change yourself: a fix may need a worker. Explain that one answer covers all `WORK` tasks, including parallel tasks and fixes.
+2. **`WORK`**: ask for its model, effort and harness. Explain that one answer covers all `WORK` tasks, including parallel tasks and fixes.
 3. **Review mode**: if `<skill-dir>/../multi-model-review/SKILL.md` is absent, use a single review and say why in the plan. Otherwise offer a single review or a multi-model review with 2, 3 or 4 reviewers (allow a larger count). Offer a saved set as the second option in place of 4 when available.
 4. **Reviewers**: for a single `REVIEW`, ask for its own model, effort and harness. Suggest a different model family from `WORK` first for independence. For a multi-model review, read multi-model-review's `SKILL.md` and follow multi-model-review's "Ask for the reviewers" with the count or saved set already chosen. Do not also configure a single `REVIEW`.
 
@@ -114,13 +115,13 @@ After the last change, dispatch one fresh `REVIEW` worker over the whole change,
 
 When the acceptance check takes minutes or more, run it once yourself after the last change, save its output to a log file outside the repository, and give the reviewer the log path instead of the command.
 
-Skip the final `REVIEW` only when no file changed or the user explicitly declined it, and say so in the summary. Dispatch an earlier `REVIEW`, such as one of the plan, only when the user asks for it.
+Skip the final review only when no file changed, and say so in the summary. A run that changed a file always ends in the final `REVIEW` or the multi-model review the user chose. Dispatch an earlier `REVIEW`, such as one of the plan, only when the user asks for it.
 
 When the user chose a multi-model review, it takes the place of the `REVIEW` worker. Before starting it, read [references/multi-model-review.md](references/multi-model-review.md): what this run carries over into that skill, and how `"Fix rounds"` and `"Final summary"` apply to it.
 
 ## Fix rounds
 
-A fix round sends `blocking` findings to the `WORK` workers that fix them, then has the reviewer re-check. Run one only when the user asks for it. A fix the user picked in a round report, an autonomous one, and a `non-blocking` finding the user asks to fix all go to a `WORK` worker, even a one-line fix to a change you made yourself.
+A fix round sends `blocking` findings to the `WORK` workers that fix them, then has the reviewer re-check. Run one only when the user asks for it. A fix the user picked in a round report, an autonomous one, and a `non-blocking` finding the user asks to fix all go to a `WORK` worker, even a one-line fix.
 
 - `APPROVE`: list `non-blocking` findings in the summary; do not fix them by default.
 - `REQUEST_CHANGES`: stop and send the user a round report. Change no file and keep every worker open until they answer, then do what they pick:

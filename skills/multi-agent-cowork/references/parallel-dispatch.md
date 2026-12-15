@@ -6,13 +6,13 @@ Fan out when it saves real time and the pieces will not get in each other's way;
 
 **Fan out when ALL of these hold:**
 - The pieces have no dependency on each other's results.
-- Each one is big enough to be worth a cold start (writing its context costs less than doing it inline).
+- Each one is big enough to be worth a cold start of its own worker and prompt.
 - Their write sets can be kept apart (see conflict control).
 
 **Do not fan out when ANY of these holds:**
 - One piece needs another's output, such as a shared interface that does not exist yet.
 - They would edit the same files and the files cannot be split cleanly.
-- The total work is small enough that one worker or inline work is faster.
+- The total work is small enough that one worker is faster.
 
 **Good candidates:**
 - `WORK` split by module or directory, once the plan fixes the shared interfaces between them.
