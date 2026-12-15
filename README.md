@@ -6,7 +6,7 @@
 
 | 技能 | 用途 |
 | :--- | :--- |
-| [multi-agent-cowork](skills/multi-agent-cowork/SKILL.md) | 主代理做计划，改代码交给经 herdr-core 运行的代理，最后做一次独立评审（单模型，或你选的多模型评审）；只在显式调用时加载 |
+| [multi-agent-cowork](skills/multi-agent-cowork/SKILL.md) | 主代理只做计划；所有改动由 `PROMPT` 代理写 prompt、`WORK` 代理执行，再经独立评审（单模型，或你选的多模型评审），代理都经 herdr-core 运行；只在显式调用时加载 |
 | [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR |
