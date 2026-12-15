@@ -155,7 +155,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 ## 运行要求
 
-- `multi-agent-cowork` 和 `multi-model-review` 都需要 herdr-core（`hc`）、Python 3 和至少一种运行环境：agy、Codex 或 Pi。agy 用 `--dangerously-skip-permissions` 自动批准工具调用；Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求；Pi 沿用自身的权限设置。
+- `multi-agent-cowork` 和 `multi-model-review` 都需要 herdr-core（`hc`）、Python 3 和至少一种运行环境：agy、Claude Code（`claude`）、Codex 或 Pi。agy 用 `--dangerously-skip-permissions` 自动批准工具调用；Claude Code 用 `--permission-mode auto` 自动审核工具请求；Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求；Pi 沿用自身的权限设置。
 - `multi-agent-cowork` 分别询问 `PROMPT`、`WORK` 和单模型 `REVIEW` 的模型、推理强度和运行环境。派发前后用 Git 树快照核对改动范围；不在 Git 仓库里时，改为核对代理报告的文件列表。
 - 直接调用 `multi-model-review` 或把它选作最终评审时，为每位评审代理分别选择这 3 项，也可以沿用上次保存的完整组合。评审 PR 还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。

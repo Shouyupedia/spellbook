@@ -4,6 +4,12 @@
 
 ## 已实测
 
+2026-12-15，用 herdr-core 0.1.23 分别运行两个技能的 Claude Code 2.1.347 启动命令（`sonnet`、`low`、`--permission-mode auto`）：
+
+- `multi-agent-cowork` 的 `WORK` 在临时 Git 仓库询问是否信任仓库，`hc-wait.py` 返回退出码 `2`，状态为 `blocked`，消息为 `trust this folder`。
+- `multi-model-review` 的评审代理询问是否信任 `--add-dir` 指定的本次交换目录。终端没有上报状态，`hc-wait.py` 等待 90 秒后返回退出码 `5`，用 `hc read` 能看到目录路径和选项。
+- 两次提示的光标都停在“No, exit”。两次验证都在信任提示处停止。
+
 2026-12-15，herdr-core 0.1.23，主代理和 3 个工作代理都在 `hc` 终端里运行 Pi 1.10.0：
 
 - 在临时 Git 仓库里调用 `/skill:multi-agent-cowork`，直接指定各角色配置。终端状态栏显示，`PROMPT` 和 `WORK` 都用 `group/code`，推理强度分别为 `low` 和 `medium`；`REVIEW` 用 `orbit/stella/gpt-6.3-astra`，强度为 `low`。
@@ -54,6 +60,7 @@
 
 按角色选择运行环境之后：
 
+- 经 Claude Code 完整运行两个技能，包括读取含 `"harness": "claude"` 的评审组合、确认目录信任后执行任务、传递 `MMR_ROLE`、写报告和用 `hc send` 复查。
 - 交互回答配置问题后直接派发，以及混用不同运行环境的流程。Codex 的 `--approve-for-me`、交换目录写入和 `MMR_ROLE` 传递尚未实测。
 - 读取含 `model`、`effort` 和 `harness` 的完整组合，忽略缺少 `harness` 的旧组合，以及遇到不可用配置时只重问受影响的项。
 

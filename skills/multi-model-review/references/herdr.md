@@ -16,6 +16,12 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
      --add-dir "$HOME/.cache/multi-model-review" \
      -i "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
+   # Claude Code. End the --add-dir list before the first message.
+   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
+     claude --model <model> --effort <effort> --permission-mode auto \
+     --add-dir "<dir>" -- \
+     "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
+
    # Codex. Keep the interactive session in hc and allow it to write reports.
    hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      codex --no-daemon --model <model> -c model_reasoning_effort=<effort> \
@@ -41,6 +47,7 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 ## Model IDs
 
 - agy: use the name from `agy models` without its effort suffix (`gemini-4-neon` for `gemini-4-neon-high`). Pass the effort with `--effort`.
+- Claude Code: pass the model ID served by its configured provider or a Claude Code alias such as `sonnet` or `opus`. Choose an `--effort` level supported by both the model and the installed CLI (see `claude --help`): `low`, `medium`, `high`, `xhigh` or `max`.
 - Codex: use the model's `slug` from `codex debug models` and an effort from its `supported_reasoning_levels`. Pass the effort with `-c model_reasoning_effort=<effort>`.
 - Pi: use the `provider/id` from `pi --list-models <name>` and pass the effort with `--thinking`.
 
@@ -48,7 +55,7 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 
 A reviewer that needs a person shows a question on its screen. `msg` in the wait output gives it in short form, and `hc read <name>` shows it in full with its options.
 
-- **Folder trust**: if Codex asks whether to trust the repository, relay the prompt and wait for the user’s decision. agy asks once per folder before it starts the task, and the wait reports it as blocked (exit `2`, `msg` `Trust this folder?`). The answer is the user's decision. Ask them; if they agree, check the screen for which option the cursor is on and pick the trusting one. The cursor starts on "Yes, I trust this folder" (`hc keys <name> enter`). The user can stop this question for a repository by starting agy there once and trusting it.
+- **Folder trust**: agy, Claude Code and Codex may ask whether to trust the repository. Claude Code may also ask about the exchange directory added with `--add-dir`. Relay the exact path and options to the user. Check the cursor before sending their choice with `hc keys`: Claude Code may start on "No, exit", while agy starts on "Yes, I trust this folder".
 
 A question can also appear while a reviewer sits idle between rounds. Then `hc send` refuses with `blocked`: read the screen and relay the question the same way.
 
@@ -70,6 +77,7 @@ When no follow-up round remains (see "Report and clean up" in `SKILL.md`), run `
 ## Requirements and limits
 
 - agy runs with `--dangerously-skip-permissions`, so it approves every tool request itself. `--add-dir` adds the exchange directory to its workspace, and `-i` sends the task line as the first message of an interactive session.
+- Claude Code runs interactively so `hc send` can continue the session. `--add-dir` adds only this run's exchange directory. `--permission-mode auto` uses a classifier to review tool requests, not blanket approval. If auto mode is unavailable, tell the user and ask how to proceed.
 - Codex uses `--no-daemon` to keep the session in hc. `--approve-for-me` sends approval requests for automatic review in the workspace-write sandbox; it does not grant every request. `--add-dir` makes this run’s exchange directory writable. Report any check that permissions prevent.
 - Every harness can write the repository. The reviewer rules forbid that, and the gate in "Gate the reports" in `SKILL.md` catches it, within the limits listed under "Worktree fingerprint" in `SKILL.md`.
 - Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. agy accepts the efforts `agy models` lists for the model, such as `low`, `medium` and `high` for `gemini-4-carbon`. If a reviewer exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.

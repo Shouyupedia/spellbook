@@ -20,7 +20,7 @@ Run `echo "${MMR_ROLE:-}"` first. If it prints anything, a multi-model review la
 
 ## Settle the target
 
-First check that `hc` (herdr-core) is installed: every reviewer runs through it. If it is missing, tell the user to install it and stop. Stop the same way if none of `agy`, `codex` and `pi` is installed.
+First check that `hc` (herdr-core) is installed: every reviewer runs through it. If it is missing, tell the user to install it and stop. Stop the same way if none of `agy`, `claude`, `codex` and `pi` is installed.
 
 Create the exchange directory for the brief, logs and reports once per run:
 `mkdir -p "$HOME/.cache/multi-model-review" && mktemp -d "$HOME/.cache/multi-model-review/run.XXXXXX"`. It is `<dir>` below.
@@ -45,7 +45,7 @@ Create the exchange directory for the brief, logs and reports once per run:
 
 Use the question tool (`AskUserQuestion` in Claude Code, a numbered list where there is none). Stay within its limits: `AskUserQuestion` takes four questions per call and four options per question.
 
-Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved set. It must be a JSON list of at least two reviewers, each with a nonempty model and effort and a supported harness: `{"model": "<model>", "effort": "<effort>", "harness": "<agy|codex|pi>"}`. Ignore incomplete or invalid sets. Show every model, effort and harness in the option; reuse them only if the user picks it.
+Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved set. It must be a JSON list of at least two reviewers, each with a nonempty model and effort and a supported harness: `{"model": "<model>", "effort": "<effort>", "harness": "<agy|claude|codex|pi>"}`. Ignore incomplete or invalid sets. Show every model, effort and harness in the option; reuse them only if the user picks it.
 
 1. **Count**: offer 2, 3 or 4 reviewers, with the saved set first if available. Accept any integer of at least 2; otherwise explain and ask again. For a branch with no base named, ask for the base in the same call. When `multi-agent-cowork` already supplied a count or set, use it without asking again.
 2. **Each reviewer**: unless the user picked a saved set, ask for each reviewer's model, effort and harness, one question per field. Group the three questions for one reviewer in a call where possible. Label them with the reviewer's number and count (`Reviewer 2/3`). Suggest a different model family from the previous reviewer first when available, but accept repeated models.
@@ -53,13 +53,14 @@ Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved se
 
 Ask separately for the model, reasoning effort and harness. Skip only answers the user already gave. Never infer the harness from the model or copy settings from another role or reviewer.
 
-- Model options: the session's model and candidates from installed tools (`agy models`, `codex debug models`, `pi --list-models`). Allow a custom ID.
+- Model options: the session's model and candidates from installed tools (`agy models`, Claude Code's `/model` picker or aliases such as `sonnet` and `opus`, `codex debug models`, `pi --list-models`). Allow a custom ID.
 - Effort options: `high`, `low`, `medium`, `xhigh`, or another supported level.
 - Harness options: offer installed tools only, explaining their permissions. If only one is installed, ask the user to confirm it.
 
 | Harness | Launch policy |
 |---|---|
 | `agy` | `--dangerously-skip-permissions` approves all tool requests |
+| `claude` | Claude Code uses `--permission-mode auto` to review tool requests; relay any prompts to the user |
 | `codex` | `--approve-for-me` routes approval requests to automatic review in the workspace-write sandbox |
 | `pi` | Use Pi's own settings |
 

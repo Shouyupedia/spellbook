@@ -17,7 +17,7 @@ The main agent plans the work, hands code changes to `WORK` workers, and closes 
 
 ## Check herdr-core first
 
-Run `command -v hc` before anything else. If it prints nothing, tell the user that `multi-agent-cowork` runs every worker through herdr-core (`hc`, https://herdr.dev) and needs it installed, then stop: do not plan, dispatch or change any file. Stop the same way if none of `agy`, `codex` and `pi` is installed.
+Run `command -v hc` before anything else. If it prints nothing, tell the user that `multi-agent-cowork` runs every worker through herdr-core (`hc`, https://herdr.dev) and needs it installed, then stop: do not plan, dispatch or change any file. Stop the same way if none of `agy`, `claude`, `codex` and `pi` is installed.
 
 ## Roles
 
@@ -54,17 +54,18 @@ Before the first dispatch, use the question tool (`AskUserQuestion` in Claude Co
 3. **Review mode**: if `<skill-dir>/../multi-model-review/SKILL.md` is absent, use a single review and say why in the plan. Otherwise offer a single review or a multi-model review with 2, 3 or 4 reviewers (allow a larger count). Offer a saved set as the second option in place of 4 when available.
 4. **Reviewers**: for a single `REVIEW`, ask for its own model, effort and harness. Suggest a different model family from `WORK` first for independence. For a multi-model review, read multi-model-review's `SKILL.md` and follow multi-model-review's "Ask for the reviewers" with the count or saved set already chosen. Do not also configure a single `REVIEW`.
 
-Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved set. It must be a JSON list of at least two reviewers, each with a nonempty model and effort and a supported harness: `{"model": "<model>", "effort": "<effort>", "harness": "<agy|codex|pi>"}`. Ignore incomplete or invalid sets. Show every model, effort and harness in the option; reuse them only if the user picks it.
+Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved set. It must be a JSON list of at least two reviewers, each with a nonempty model and effort and a supported harness: `{"model": "<model>", "effort": "<effort>", "harness": "<agy|claude|codex|pi>"}`. Ignore incomplete or invalid sets. Show every model, effort and harness in the option; reuse them only if the user picks it.
 
 Ask separately for the model, reasoning effort and harness. Skip only answers the user already gave. Never infer the harness from the model or copy settings from another role or reviewer.
 
-- Model options: the session's model and candidates from installed tools (`agy models`, `codex debug models`, `pi --list-models`). Allow a custom ID.
+- Model options: the session's model and candidates from installed tools (`agy models`, Claude Code's `/model` picker or aliases such as `sonnet` and `opus`, `codex debug models`, `pi --list-models`). Allow a custom ID.
 - Effort options: `high`, `low`, `medium`, `xhigh`, or another supported level.
 - Harness options: offer installed tools only, explaining their permissions. If only one is installed, ask the user to confirm it.
 
 | Harness | Launch policy |
 |---|---|
 | `agy` | `--dangerously-skip-permissions` approves all tool requests |
+| `claude` | Claude Code uses `--permission-mode auto` to review tool requests; relay any prompts to the user |
 | `codex` | `--approve-for-me` routes approval requests to automatic review in the workspace-write sandbox |
 | `pi` | Use Pi's own settings |
 

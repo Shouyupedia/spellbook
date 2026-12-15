@@ -13,18 +13,18 @@
 
 ```json
 [
-  {"model": "<模型 1>", "effort": "high", "harness": "agy"},
+  {"model": "sonnet", "effort": "high", "harness": "claude"},
   {"model": "<模型 2>", "effort": "xhigh", "harness": "codex"}
 ]
 ```
 
-`harness` 可填 `agy`、`codex` 或 `pi`。文件解析失败、少于 2 项、配置不完整（包括缺少 `harness` 的旧组合）或运行环境名称无效时，主代理忽略这份记录，重新询问。
+`harness` 可填 `agy`、`claude`（Claude Code）、`codex` 或 `pi`。文件解析失败、少于 2 项、配置不完整（包括缺少 `harness` 的旧组合）或运行环境名称无效时，主代理忽略这份记录，重新询问。
 
 ## 评审代理在哪里运行
 
 每位评审代理都经 herdr-core 在独立终端里运行。你可以为同一模型选择不同的运行环境。主代理只列出已安装的工具；所选组合不可用时，会说明原因并请你重新选择。需要安装 herdr-core 和至少一种运行环境。
 
-agy 用 `--dangerously-skip-permissions` 自动批准工具调用，Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求，Pi 沿用自身的权限设置。各工具的要求见 [multi-agent-cowork 的运行要求](multi-agent-cowork.md#经-herdr-core-运行的要求)。多模型评审还有以下区别：
+agy 用 `--dangerously-skip-permissions` 自动批准工具调用，Claude Code 用 `--permission-mode auto` 自动审核工具请求，Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求，Pi 沿用自身的权限设置。各工具的要求见 [multi-agent-cowork 的运行要求](multi-agent-cowork.md#经-herdr-core-运行的要求)。多模型评审还有以下区别：
 
 - 交换目录在 `~/.cache/multi-model-review/` 下，评审结束后删除；你选择保留克隆时除外，见[评审提交范围、分支或 PR](#评审提交范围分支或-pr)。
 - 有验收命令时，主代理派发前自己跑一次并保存日志，评审代理只读日志，避免多个代理同时跑构建和测试而互相争用。

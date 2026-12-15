@@ -4,7 +4,7 @@
 
 ## 启动前检查 herdr-core
 
-调用后，主代理先检查 `hc` 命令是否存在。没装 [herdr-core](https://herdr.dev) 时，主代理提醒你安装，然后停止，不做计划，也不改任何文件。`agy`、`codex` 和 `pi` 都没装时同样停止。
+调用后，主代理先检查 `hc` 命令是否存在。没装 [herdr-core](https://herdr.dev) 时，主代理提醒你安装，然后停止，不做计划，也不改任何文件。`agy`、`claude`、`codex` 和 `pi` 都没装时同样停止。
 
 ## 选择各角色的配置和评审方式
 
@@ -26,6 +26,7 @@
 | 运行环境 | 模型 ID | 推理强度 |
 | :--- | :--- | :--- |
 | agy | `agy models` 列出的名称去掉强度后缀，例如 `gemini-4-neon` | `--effort` |
+| Claude Code（`claude`） | 服务商提供的模型 ID，或 `sonnet`、`opus` 等别名 | `--effort` |
 | Codex | `codex debug models` 列出的 `slug` | `-c model_reasoning_effort=<强度>` |
 | Pi | `pi --list-models` 列出的 `provider/id` | `--thinking` |
 
@@ -85,6 +86,7 @@
 - 安装 [herdr-core](https://herdr.dev)（命令 `hc`）。每个代理跑在自己的终端里，可以用 `hc attach <名称>` 旁观或接手。主代理用 `skills/multi-agent-cowork/scripts/hc-wait.py` 等待结果，需要 Python 3。这个脚本一次最长等 9 分钟，所以主代理运行它的那次工具调用要把超时设到 10 分钟以上；宿主的命令工具默认超时更短时，等待会在给出结果前被中断。
 - agy 以 `--dangerously-skip-permissions` 运行，自动批准所有工具调用，并用 `--add-dir` 读写交换目录。第一次在某个仓库派发时，agy 会询问是否信任这个文件夹；主代理会把问题转给你，不会自己回答。想免掉这一问，在仓库里启动一次 agy 并选信任。
 - agy 的请求出错（例如账号被停用或额度用完）时，错误显示在屏幕上，终端仍是空闲状态；主代理等待时看到空闲却没有报告，会读屏幕找原因。
+- Claude Code 用 `--permission-mode auto` 自动审核工具请求，用 `--add-dir` 加入本次交换目录。遇到仓库或交换目录的信任提示时，主代理会列出路径和选项，等你决定。如果自动模式不可用，主代理会问你如何继续。
 - Codex 以 `--no-daemon --approve-for-me` 运行，在允许写入工作区的沙箱内自动审核审批请求，并用 `--add-dir` 允许写入本次交换目录。自动审核可能拒绝请求。遇到仓库信任问题时，主代理会转问你。
 - Pi 沿用自身的权限设置。
 - 提示词和报告放在 `~/.cache/multi-agent-cowork/herdr/` 下的临时目录里。修复轮次每轮写新的报告文件；终端丢失后重新启动的代理换一个新名称。旧报告不会被当成新一轮的结论。
