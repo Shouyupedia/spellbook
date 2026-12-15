@@ -20,7 +20,7 @@ Run `echo "${MMR_ROLE:-}"` first. If it prints anything, a multi-model review la
 
 ## Settle the target
 
-First check that `hc` (herdr-core) is installed: every reviewer runs through it. If it is missing, tell the user to install it and stop. Stop the same way, naming both, when neither `agy` nor `pi` is installed.
+First check that `hc` (herdr-core) is installed: every reviewer runs through it. If it is missing, tell the user to install it and stop. Stop the same way if none of `agy`, `codex` and `pi` is installed.
 
 Create the exchange directory for the brief, logs and reports once per run:
 `mkdir -p "$HOME/.cache/multi-model-review" && mktemp -d "$HOME/.cache/multi-model-review/run.XXXXXX"`. It is `<dir>` below.
@@ -43,26 +43,27 @@ Create the exchange directory for the brief, logs and reports once per run:
 
 ## Ask for the reviewers
 
-Ask with the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none). Skip any question the user already answered when invoking the skill. Stay within the tool's limits: `AskUserQuestion` takes four questions per call and four options per question; other hosts' tools may take fewer.
+Use the question tool (`AskUserQuestion` in Claude Code, a numbered list where there is none). Stay within its limits: `AskUserQuestion` takes four questions per call and four options per question.
 
-The reviewers of the last run are kept in `$HOME/.cache/multi-model-review/reviewers.json`: a JSON list with one `{"model": "<model>", "effort": "<effort>"}` object per reviewer, which the user may also edit by hand. Read it before asking. It is a saved set when it parses and holds at least two such objects; otherwise ignore it.
+Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved set. It must be a JSON list of at least two reviewers, each with a nonempty model and effort and a supported harness: `{"model": "<model>", "effort": "<effort>", "harness": "<agy|codex|pi>"}`. Ignore incomplete or invalid sets. Show every model, effort and harness in the option; reuse them only if the user picks it.
 
-1. **How many reviewers.** Options `2`, `3` and `4`; the user can type a larger number. With a saved set, offer it as the first option, labelled with every model and effort in it, such as `Last set: <model> (<effort>), <model> (<effort>)`; picking it answers question 2 as well. When the target is a branch with no base named, ask for its base in the same call. The count must be an integer of at least 2: a single reviewer is not a multi-model review. If the answer is anything else, say why and ask again.
-2. **Each reviewer's model and effort.** Ask every reviewer's model first, then every reviewer's effort, one question per reviewer, as many per call as the tool takes. Label each question with the reviewer's number and the count (`Reviewer 2/3`), and say in a later call what earlier answers chose, so the user always sees how many are left.
-   - Model options: the session's own model; the Gemini models from `agy models` when `agy` is installed; the other models from `pi --list-models` when `pi` is installed. The user can name any other. When there are more candidates than the tool takes, offer the likeliest and name the rest in the question text; when there are fewer than it needs (`AskUserQuestion` needs two), add another model of the session's family, such as a different Claude alias. When more than one family is available, start each reviewer's options with a different family than the previous reviewer's, since reviewers on different families are more independent. Accept the same model twice if the user picks it.
-   - Effort options: `low`, `medium`, `high`, `xhigh`, with `high` first. The user can name another.
+1. **Count**: offer 2, 3 or 4 reviewers, with the saved set first if available. Accept any integer of at least 2; otherwise explain and ask again. For a branch with no base named, ask for the base in the same call. When `multi-agent-cowork` already supplied a count or set, use it without asking again.
+2. **Each reviewer**: unless the user picked a saved set, ask for each reviewer's model, effort and harness, one question per field. Group the three questions for one reviewer in a call where possible. Label them with the reviewer's number and count (`Reviewer 2/3`). Suggest a different model family from the previous reviewer first when available, but accept repeated models.
+3. **Save**: once every selection is complete and checked, write the list to `reviewers.json`, creating its parent directory first. Carry the full selections into dispatch and follow-up rounds.
 
-The model decides where a reviewer runs, through herdr-core (`hc`):
+Ask separately for the model, reasoning effort and harness. Skip only answers the user already gave. Never infer the harness from the model or copy settings from another role or reviewer.
 
-| Model | Runs the reviewer in | Needs |
-|---|---|---|
-| A Gemini model | agy, with `--dangerously-skip-permissions` | `agy` |
-| Any other model | Pi | `pi` |
+- Model options: the session's model and candidates from installed tools (`agy models`, `codex debug models`, `pi --list-models`). Allow a custom ID.
+- Effort options: `high`, `low`, `medium`, `xhigh`, or another supported level.
+- Harness options: offer installed tools only, explaining their permissions. If only one is installed, ask the user to confirm it.
 
-- Run each reviewer's model as given, under the ID its harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)).
-- If the tool the model needs is missing, or it cannot serve the model (the reviewer exits at launch and its screen names the model), tell the user and ask for another model for that reviewer. This applies to a saved set too.
-- Never swap a model or lower an effort on your own.
-- Once every reviewer has a model and an effort, write the set to `reviewers.json`, replacing what it held (`mkdir -p` its directory first).
+| Harness | Launch policy |
+|---|---|
+| `agy` | `--dangerously-skip-permissions` approves all tool requests |
+| `codex` | `--approve-for-me` routes approval requests to automatic review in the workspace-write sandbox |
+| `pi` | Use Pi's own settings |
+
+Use the selected harness's model ID (see "Model IDs" in [references/herdr.md](references/herdr.md)). If a tool is missing or a combination is unsupported, explain why and ask the user to revise only the affected selection, even for a saved set. Never substitute a model, effort or harness yourself.
 
 ## Write the brief and dispatch
 
@@ -114,7 +115,7 @@ In each fix round:
 2. Run the acceptance check again into `<dir>/acceptance.log`, and record a new worktree fingerprint.
 3. Send each reviewer that raised a fixed issue the issue IDs, the files changed and the new log result, asking it to re-check them and what they touch (see "Follow-up rounds" in [references/herdr.md](references/herdr.md)). When a fix changed a requirement, a public interface or a large area, ask every reviewer for a full re-check instead. Then gate the reports again and verify every new finding as in "Verify every finding".
 
-- If the reviewers are already cleaned up (the user asked for fixes after the final report), start a new run with the same models and efforts unless the user picks others, and add the fixed issues with their IDs under "Evidence" in the brief.
+- If the reviewers are already cleaned up (the user asked for fixes after the final report), start a new run with the same models, efforts and harnesses unless the user picks others, and add the fixed issues with their IDs under "Evidence" in the brief.
 - The final verdict must describe the final code: no change may sit outside a reviewed round.
 
 ## Report and clean up
@@ -122,7 +123,7 @@ In each fix round:
 Once no follow-up round remains, and if the target was read from a clone, compute the clone's fingerprint again. If it differs from the one recorded before dispatch (a changed file or a moved HEAD), or either fingerprint could not be computed, tell the user and delete the clone only if they agree; otherwise keep `<dir>` and give them its path. Then run the cleanup in [references/herdr.md](references/herdr.md), close the `Cleanup` item, then report in plain language, leading with problems:
 
 - Open items and decisions for the user: unresolved disputes, missing reviewers with their errors, anything unverified (always first)
-- What was reviewed (target, HEAD) and each reviewer: model, effort, where it ran, verdict or missing
+- What was reviewed (target, HEAD) and each reviewer: model, effort, harness, verdict or missing
 - Confirmed issues, blocking first, each with `file:line` and evidence; for fixed ones, the check that shows the fix; for the rest, the fix plan
 - Rejected findings with the evidence for rejecting them, and non-blocking findings
 - The overall verdict, as "Decision" in the criteria file words it: whether the work meets the request and its acceptance criteria, or for a plan, whether implementation can start. Where a check the verdict depends on is still unverified, say that the verdict does not cover it

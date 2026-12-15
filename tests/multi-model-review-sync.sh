@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the texts that multi-agent-cowork and multi-model-review each keep a copy
 # of, so that each skill installs alone (AGENTS.md, "Files kept in sync"):
-# hc-wait.py, the path of the saved reviewer set, the model routing, the
+# hc-wait.py, the path of the saved reviewer set, the harness choices, the
 # fix-round limits, the tree fingerprint command, and the shared parts of
 # references/herdr.md. tests/multi-agent-cowork-hc-wait.sh tests hc-wait.py itself,
 # and tests/skills-layout.py checks the sections one skill cites from the other.
@@ -37,7 +37,7 @@ for name in multi-model-review multi-agent-cowork; do
     "$(grep -qF "$saved_set" "$skills/$name/SKILL.md" && echo yes || echo no)" yes
 done
 
-# Both skills offer the same models and route them the same way, and both stop
+# Both skills offer the same models, efforts and harnesses, and both stop
 # autonomous fixing at the same limit. Each line must appear in both files.
 while IFS= read -r line; do
   for name in multi-model-review multi-agent-cowork; do
@@ -45,9 +45,14 @@ while IFS= read -r line; do
       "$(grep -cF -- "$line" "$skills/$name/SKILL.md")" 1
   done
 done <<'LINES'
-Model options: the session's own model; the Gemini models from `agy models` when `agy` is installed; the other models from `pi --list-models` when `pi` is installed. The user can name any other.
-| A Gemini model | agy, with `--dangerously-skip-permissions` | `agy` |
-| Any other model | Pi | `pi` |
+Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved set. It must be a JSON list of at least two reviewers, each with a nonempty model and effort and a supported harness: `{"model": "<model>", "effort": "<effort>", "harness": "<agy|codex|pi>"}`. Ignore incomplete or invalid sets. Show every model, effort and harness in the option; reuse them only if the user picks it.
+Ask separately for the model, reasoning effort and harness. Skip only answers the user already gave. Never infer the harness from the model or copy settings from another role or reviewer.
+- Model options: the session's model and candidates from installed tools (`agy models`, `codex debug models`, `pi --list-models`). Allow a custom ID.
+- Effort options: `high`, `low`, `medium`, `xhigh`, or another supported level.
+- Harness options: offer installed tools only, explaining their permissions. If only one is installed, ask the user to confirm it.
+| `agy` | `--dangerously-skip-permissions` approves all tool requests |
+| `codex` | `--approve-for-me` routes approval requests to automatic review in the workspace-write sandbox |
+| `pi` | Use Pi's own settings |
 **Fix autonomously**: fix rounds in a row with no round report between them, under the limit below.
 Autonomous fixing runs at most 3 fix rounds in a row.
 A new request to fix autonomously starts a new count.

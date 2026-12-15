@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Multi-Agent Cowork
 
-The main agent plans the work, hands code changes to `WORK` workers, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context on a long run. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal: in agy for a Gemini model, in Pi for any other. Each one starts cold and has to learn the code again, so use as few as the work needs.
+The main agent plans the work, hands code changes to `WORK` workers, and closes with one independent `REVIEW` in a fresh context, or with a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context on a long run. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal with the model, reasoning effort and harness the user chooses for that role. Each one starts cold and has to learn the code again, so use as few as the work needs.
 
 **Keep these even after conversation compaction:**
 1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory and every worker's terminal name in `Cleanup workers`. Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
@@ -17,7 +17,7 @@ The main agent plans the work, hands code changes to `WORK` workers, and closes 
 
 ## Check herdr-core first
 
-Run `command -v hc` before anything else. If it prints nothing, tell the user that `multi-agent-cowork` runs every worker through herdr-core (`hc`, https://herdr.dev) and needs it installed, then stop: do not plan, dispatch or change any file. Stop the same way when neither `agy` nor `pi` is installed.
+Run `command -v hc` before anything else. If it prints nothing, tell the user that `multi-agent-cowork` runs every worker through herdr-core (`hc`, https://herdr.dev) and needs it installed, then stop: do not plan, dispatch or change any file. Stop the same way if none of `agy`, `codex` and `pi` is installed.
 
 ## Roles
 
@@ -32,7 +32,7 @@ Design and planning have no worker type. The main agent holds the conversation a
 ## Flow
 
 1. **Plan.** Settle the design, the open questions and the acceptance criteria (the command that proves the work, where one exists) yourself. Tell the user the plan before dispatching: steps, files, and how it will be checked. When the work splits for `"Parallel dispatch"`, also say how many `WORK` tasks run at once and which files each owns. Stop for an answer only when the request leaves a decision open that is costly to reverse.
-2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it, except a fix after a review (`"Fix rounds"`). Before the first dispatch, ask which models to use and how to review (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
+2. **Do or dispatch.** Do a change yourself when it is smaller than the prompt that would delegate it, except a fix after a review (`"Fix rounds"`). Before the first dispatch, ask for each role’s settings and the review mode (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
 3. **Gate each result.** Right before each dispatch, a request to the `PROMPT` worker included, record the commit, the staged tree and the working tree, untracked files included. This prints three hashes and leaves what is staged alone; `<root>` is the repository root and `<dir>` the run's exchange directory:
 
    ```sh
@@ -47,24 +47,28 @@ Design and planning have no worker type. The main agent holds the conversation a
 
 ## Choose models
 
-Before the first dispatch, ask the user which model and reasoning effort `WORK` uses, and whether the final review runs on a single model or as a multi-model review. Ask for `WORK` even when you make every change yourself: a fix after a review needs it. One `WORK` answer covers every `WORK` task in the run, parallel ones included: never ask per task, and never give one task another model or effort on your own. Use the question tool (`AskUserQuestion` in Claude Code; a numbered list where there is none, as in Pi) within its limits (`AskUserQuestion` takes four questions per call and four options per question), ask everything here, and keep the answers for the whole run, fix rounds included.
+Before the first dispatch, use the question tool (`AskUserQuestion` in Claude Code, a numbered list where there is none). Label each question with the role. Keep each role's three questions together where possible; `AskUserQuestion` allows four questions per call and four options per question. Keep the answers through cleanup, including after compaction.
 
-1. First call: the `WORK` model, the `WORK` effort and the review mode. When the plan runs several `WORK` tasks in parallel, say in each `WORK` question that the answer applies to all of them (`WORK model, all 3 tasks`). Review mode options: `Single model` (one `REVIEW`), then a multi-model review with `2`, `3` or `4` reviewers; the user can type a larger number. When `$HOME/.cache/multi-model-review/reviewers.json` holds a saved set (a JSON list of at least two `{"model": ..., "effort": ...}` objects), offer a multi-model review with that set as the second option, labelled with every model and effort in it, in place of `4`. Ask the review mode only when multi-model-review's `SKILL.md` sits next to this skill (`<skill-dir>/../multi-model-review/SKILL.md`); otherwise use a single model, and say why in the plan.
-2. Then, for a single model, ask the `REVIEW` model and effort in one call. Start its model options with a different family than the `WORK` model chosen, since a review on another model is more independent. For a multi-model review, read multi-model-review's `SKILL.md` now and follow multi-model-review's "Ask for the reviewers" with the count already answered: it asks for each reviewer's model and effort, or for nothing more when the user picked the saved set.
+1. **`PROMPT`**: ask for its model, effort and harness. Use these for all code contexts, including those for `REVIEW`. Do not default to the main session.
+2. **`WORK`**: ask for its model, effort and harness even when you implement the change yourself: a fix may need a worker. Explain that one answer covers all `WORK` tasks, including parallel tasks and fixes.
+3. **Review mode**: if `<skill-dir>/../multi-model-review/SKILL.md` is absent, use a single review and say why in the plan. Otherwise offer a single review or a multi-model review with 2, 3 or 4 reviewers (allow a larger count). Offer a saved set as the second option in place of 4 when available.
+4. **Reviewers**: for a single `REVIEW`, ask for its own model, effort and harness. Suggest a different model family from `WORK` first for independence. For a multi-model review, read multi-model-review's `SKILL.md` and follow multi-model-review's "Ask for the reviewers" with the count or saved set already chosen. Do not also configure a single `REVIEW`.
 
-- Model options: the session's own model; the Gemini models from `agy models` when `agy` is installed; the other models from `pi --list-models` when `pi` is installed. The user can name any other.
-- Effort options: `low`, `medium`, `high`, `xhigh`. The user can name another.
+Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved set. It must be a JSON list of at least two reviewers, each with a nonempty model and effort and a supported harness: `{"model": "<model>", "effort": "<effort>", "harness": "<agy|codex|pi>"}`. Ignore incomplete or invalid sets. Show every model, effort and harness in the option; reuse them only if the user picks it.
 
-The model decides where every worker runs, `PROMPT` included, through herdr-core ([references/herdr.md](references/herdr.md)):
+Ask separately for the model, reasoning effort and harness. Skip only answers the user already gave. Never infer the harness from the model or copy settings from another role or reviewer.
 
-| Model | Runs in | Needs |
-|---|---|---|
-| A Gemini model | agy, with `--dangerously-skip-permissions` | `agy` |
-| Any other model | Pi | `pi` |
+- Model options: the session's model and candidates from installed tools (`agy models`, `codex debug models`, `pi --list-models`). Allow a custom ID.
+- Effort options: `high`, `low`, `medium`, `xhigh`, or another supported level.
+- Harness options: offer installed tools only, explaining their permissions. If only one is installed, ask the user to confirm it.
 
-Run the chosen model as given, under the ID its harness expects ("Model IDs" in [references/herdr.md](references/herdr.md)); never swap it on your own. If the tool the model needs is missing, or it cannot serve the model (the worker exits at launch and its screen names the model), tell the user and ask for another model.
+| Harness | Launch policy |
+|---|---|
+| `agy` | `--dangerously-skip-permissions` approves all tool requests |
+| `codex` | `--approve-for-me` routes approval requests to automatic review in the workspace-write sandbox |
+| `pi` | Use Pi's own settings |
 
-The `PROMPT` worker is not part of these questions. Unless the user names a model or effort for it, it runs on your own model and effort: before the first dispatch, read them with `python3 <skill-dir>/scripts/session-model.py` and name them in the plan. Like any worker, it runs where the table above places its model, under the ID that harness expects. If the script exits 1, or that harness cannot serve your model or effort, tell the user why and ask for the `PROMPT` model and effort in one more call.
+Use the selected harness's model ID (see "Model IDs" in [references/herdr.md](references/herdr.md)). If a tool is missing or a combination is unsupported, explain why and ask the user to revise only the affected selection, even for a saved set. Never substitute a model, effort or harness yourself.
 
 ## Prompt format
 
@@ -132,7 +136,7 @@ When the review approves or the user stops, run "Cleanup" in [references/herdr.m
 
 ## Parallel dispatch
 
-Decide in the plan whether to fan out. Only `WORK` fans out: when the work splits into pieces that do not depend on each other's results, each large enough to justify a cold start, with write sets that do not overlap, dispatch one `WORK` per piece at the same time, all on the `WORK` model and effort from `"Choose models"`. The final review is never split. Before dispatching two or more `WORK` tasks at once, read [references/parallel-dispatch.md](references/parallel-dispatch.md).
+Decide in the plan whether to fan out. Only `WORK` fans out: when the work splits into pieces that do not depend on each other's results, each large enough to justify a cold start, with write sets that do not overlap, dispatch one `WORK` per piece at the same time, all using the `WORK` model, effort and harness from `"Choose models"`. The final review is never split. Before dispatching two or more `WORK` tasks at once, read [references/parallel-dispatch.md](references/parallel-dispatch.md).
 
 ## Final summary
 

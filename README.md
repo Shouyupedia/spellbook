@@ -70,6 +70,7 @@ cp -r ~/spellbook/skills/* ~/.agents/skills/
 - 只装一部分时，把 `skills/*` 换成要装的技能目录。
 - 只给某个项目用时，把目标换成该项目根目录下的 `.agents/skills/`。
 - 更新：`git -C ~/spellbook pull`，然后重新执行 `cp` 那一行。`cp` 不会删除仓库里已经移除的文件：
+  - 删除目标目录里的 `multi-agent-cowork/scripts/session-model.py`。现在单独为 `PROMPT` 选择配置，不再读取主会话的模型和推理强度。
   - `right-sized-work` 已删除。以前复制过的，手动删掉目标目录里的这个文件夹。
   - `intent-crystallizer`、`lean-sci-verification` 和 `ocean-code-idioms` 已合并为 `science-coding`。以前复制过的，手动删掉目标目录里的这 3 个文件夹；项目里按旧模板写的 `AGENTS.md` 还指向旧技能名，按新的 [science-coding/AGENTS.md](science-coding/AGENTS.md) 更新。
   - 以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `science-coding`。
@@ -124,7 +125,7 @@ pi install git:github.com/Shouyupedia/spellbook
 
 多数技能由模型按请求自动加载。`multi-agent-cowork` 和 `multi-model-review` 只在你显式调用时加载，用法见：
 
-- [multi-agent-cowork 使用说明](docs/multi-agent-cowork.md)：启动前的 herdr-core 检查，选择模型和评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
+- [multi-agent-cowork 使用说明](docs/multi-agent-cowork.md)：启动前的 herdr-core 检查，为各角色选择模型、推理强度和运行环境，选择评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
 - [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审说明和评审标准、评审提交范围或 PR、核实、汇报和修复。
 
 ### 显式调用
@@ -154,8 +155,9 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 ## 运行要求
 
-- `multi-agent-cowork` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；`PROMPT` 代理默认沿用主代理的模型和推理强度，同样按模型用 agy 或 Pi 运行，读不出主代理的模型时会问你；派发前后用 git 树快照核对代理改动的范围，不在 Git 仓库里时改为核对代理报告的文件列表。最终评审选多模型时，要求同 `multi-model-review`。
-- `multi-model-review` 需要 herdr-core（`hc`）、Python 3，以及所选模型对应的 `agy`（Gemini 模型）或 `pi`（其他模型）；评审 PR 时还需要已登录的 `gh`。
+- `multi-agent-cowork` 和 `multi-model-review` 都需要 herdr-core（`hc`）、Python 3 和至少一种运行环境：agy、Codex 或 Pi。agy 用 `--dangerously-skip-permissions` 自动批准工具调用；Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求；Pi 沿用自身的权限设置。
+- `multi-agent-cowork` 分别询问 `PROMPT`、`WORK` 和单模型 `REVIEW` 的模型、推理强度和运行环境。派发前后用 Git 树快照核对改动范围；不在 Git 仓库里时，改为核对代理报告的文件列表。
+- 直接调用 `multi-model-review` 或把它选作最终评审时，为每位评审代理分别选择这 3 项，也可以沿用上次保存的完整组合。评审 PR 还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
 

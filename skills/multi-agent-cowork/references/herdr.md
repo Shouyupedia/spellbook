@@ -2,7 +2,7 @@
 
 Read this before the first dispatch: every worker runs through herdr-core. It belongs to "Flow" in `SKILL.md`.
 
-herdr-core (`hc`) runs each worker as an interactive agent in its own terminal: a Gemini model in agy, every other model in Pi. The user can watch or take over any worker with `hc attach <name>`. Workers write their reports to files because their screens are not reliable to parse.
+herdr-core (`hc`) runs each worker as an interactive agent in its own terminal, using the harness the user chose for that worker. The user can watch or take over any worker with `hc attach <name>`. Workers write their reports to files because their screens are not reliable to parse.
 
 ## Dispatch
 
@@ -12,16 +12,22 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal: 
    - `Read <skill-dir>/references/<work|review>.md first and follow it.`
    - `Write your report to <dir>/<name>.r1.md, then reply with only that path.`
 3. Have the `PROMPT` worker write the code context to `<dir>/<name>.context.md` (see "Prompt worker"). Once its report leaves no issue open, append the file to the prompt once, without reading it: `printf '\n' >> <dir>/<name>.prompt.md && cat <dir>/<name>.context.md >> <dir>/<name>.prompt.md`. If you lost track after compaction of whether you appended it, write the skeleton again and append once.
-4. Record the gate snapshot ("Flow" in `SKILL.md`), then launch the worker with the task line as its first message. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node.
+4. Record the gate snapshot ("Flow" in `SKILL.md`), then launch the worker with the task line as its first message. Run only the command for the selected harness. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node.
 
    ```sh
-   # agy, for a Gemini model. It approves every tool request without asking.
+   # agy. It approves every tool request without asking.
    hc run --bg --no-notify --name <name> --cwd <repo-root> -- env PATH="$PATH" \
      agy --model <model> --effort <effort> --dangerously-skip-permissions \
      --add-dir "$HOME/.cache/multi-agent-cowork/herdr" \
      -i "Read <dir>/<name>.prompt.md and do the task in it."
 
-   # Pi, for every other model. It has no sandbox or approvals: every action runs without asking.
+   # Codex. Keep the interactive session in hc and allow it to write reports.
+   hc run --bg --no-notify --name <name> --cwd <repo-root> -- env PATH="$PATH" \
+     codex --no-daemon --model <model> -c model_reasoning_effort=<effort> \
+     --approve-for-me --add-dir "<dir>" \
+     "Read <dir>/<name>.prompt.md and do the task in it."
+
+   # Pi.
    hc run --bg --no-notify --name <name> --cwd <repo-root> -- env PATH="$PATH" \
      pi --model <model> --thinking <effort> \
      "Read <dir>/<name>.prompt.md and do the task in it."
@@ -29,7 +35,7 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal: 
 5. Wait with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. It waits up to nine minutes, prints one JSON line with the worker's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read this round's report, `<dir>/<name>.r<round>.md`; if it is missing, read the screen with `hc read <name> --lines 80` and send one reminder with `hc send`. A reminder keeps the round's report path and does not start a new round. A report from an earlier round never counts for a later one.
    - `2`: blocked. See "Blocked workers".
-   - `3`: error, or the program exited. Read the screen, then fix the cause and launch again, or ask the user for another model.
+   - `3`: error, or the program exited. Read the screen, then fix the cause and launch again, or ask the user to revise the affected selection.
    - `4`: still working. Run the same command again. If it printed `"status": "idle"`, the worker is not working: read the screen first. agy shows a request error, such as a disabled account or a spent quota, this way.
    - `5`: no status and no progress. Read the screen: usually a question (see "Blocked workers").
 
@@ -38,13 +44,13 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal: 
    Give the tool call that runs a wait a timeout of at least ten minutes. A command tool that stops sooner, as some hosts' do by default, kills the wait before it prints its result.
 6. Gate the result as in "Flow" in `SKILL.md`.
 
-For parallel workers, write every skeleton of the wave, have the `PROMPT` worker write all their code contexts in one request, record one snapshot for the wave, launch each with its own name and the same model and effort as the rest of the wave, then wait on each in turn. A worker that has already finished returns at once.
+For parallel workers, write every skeleton of the wave, have the `PROMPT` worker write all their code contexts in one request, record one snapshot for the wave, launch each with its own name and the same model, effort and harness as the rest of the wave, then wait on each in turn. A worker that has already finished returns at once.
 
 ## Prompt worker
 
 One `PROMPT` worker writes the code context of every fresh `WORK` and `REVIEW` worker in the run, so that the code it reads stays out of your context.
 
-- Launch it with the first skeleton that needs one, under a name of its own such as `prompt-1`, like any worker in "Dispatch": in agy or Pi by its model, on the model and effort settled under "Choose models" in `SKILL.md`, with this first message in place of the task line: `Read <skill-dir>/references/prompt.md and follow it. Write the code context for <dir>/<name>.prompt.md to <dir>/<name>.context.md. Write your report to <dir>/<prompt-name>.r1.md, then reply with only that path.`
+- Launch it with the first skeleton that needs one, under a name of its own such as `prompt-1`, like any worker in "Dispatch": using the `PROMPT` model, effort and harness chosen under "Choose models" in `SKILL.md`, with this first message in place of the task line: `Read <skill-dir>/references/prompt.md and follow it. Write the code context for <dir>/<name>.prompt.md to <dir>/<name>.context.md. Write your report to <dir>/<prompt-name>.r1.md, then reply with only that path.`
 - For each later skeleton, continue the same worker: `hc send <prompt-name> "Write the code context for <dir>/<name>.prompt.md to <dir>/<name>.context.md. Write your report to <dir>/<prompt-name>.r<round>.md, then reply with only its path."` Name every skeleton of a parallel wave in one request.
 - Record the gate snapshot before each request and gate it after, as in "Flow" in `SKILL.md`: it must leave the repository unchanged.
 - Wait and read its report as in "Dispatch", and after a later request as in "Fix rounds", passing the `turn` the previous wait printed. Read only the report, never the context file. On `STATUS: blocked` or an `ISSUES` entry, correct the skeleton, or ask the user when the issue reopens a decision, then ask for the context again in a new round. When the skeleton already states the point correctly (for example, the file it names is one the `GOAL` creates), keep it and append the context as written.
@@ -52,13 +58,15 @@ One `PROMPT` worker writes the code context of every fresh `WORK` and `REVIEW` w
 
 ## Model IDs
 
-For agy, the name from `agy models` without its effort suffix (`gemini-4-neon` for `gemini-4-neon-high`), with the effort passed through `--effort`; for Pi, the `provider/id` from `pi --list-models <name>`.
+- agy: use the name from `agy models` without its effort suffix (`gemini-4-neon` for `gemini-4-neon-high`). Pass the effort with `--effort`.
+- Codex: use the model's `slug` from `codex debug models` and an effort from its `supported_reasoning_levels`. Pass the effort with `-c model_reasoning_effort=<effort>`.
+- Pi: use the `provider/id` from `pi --list-models <name>` and pass the effort with `--thinking`.
 
 ## Blocked workers
 
 A worker that needs a person shows a question on its screen. `msg` in the wait output gives it in short form, and `hc read <name>` shows it in full with its options.
 
-- **Folder trust**: agy asks once per folder before it starts the task, and the wait reports it as blocked (exit `2`, `msg` `Trust this folder?`). The answer is the user's decision. Ask them; if they agree, check the screen for which option the cursor is on and pick the trusting one. The cursor starts on "Yes, I trust this folder" (`hc keys <name> enter`). The user can stop this question for a repository by starting agy there once and trusting it.
+- **Folder trust**: if Codex asks whether to trust the repository, relay the prompt and wait for the user’s decision. agy asks once per folder before it starts the task, and the wait reports it as blocked (exit `2`, `msg` `Trust this folder?`). The answer is the user's decision. Ask them; if they agree, check the screen for which option the cursor is on and pick the trusting one. The cursor starts on "Yes, I trust this folder" (`hc keys <name> enter`). The user can stop this question for a repository by starting agy there once and trusting it.
 
 A question can also appear while a worker sits idle between rounds. Then `hc send` refuses with `blocked`: read the screen and relay the question the same way.
 
@@ -80,6 +88,7 @@ When no fix round remains, and before the final summary, run `hc kill <name>` an
 ## Requirements and limits
 
 - agy runs with `--dangerously-skip-permissions`, so it approves every tool request itself. `--add-dir` adds the exchange directory to its workspace, and `-i` sends the task line as the first message of an interactive session.
+- Codex uses `--no-daemon` to keep the session in hc. `--approve-for-me` sends approval requests for automatic review in the workspace-write sandbox; it does not grant every request. `--add-dir` makes this run’s exchange directory writable. Report any check that permissions prevent.
 - Every harness can write the repository, a `REVIEW` or `PROMPT` worker included. Their rules in `references/review.md` and `references/prompt.md` forbid that, and the snapshot gate under "Flow" in `SKILL.md` catches it, except in files matched by `.gitignore`.
 - Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. agy accepts the efforts `agy models` lists for the model, such as `low`, `medium` and `high` for `gemini-4-carbon`. If a worker exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.
 - To confirm which model and effort a worker used, read its banner or status line with `hc read <name>`. Never take a model's own statement about what it is as evidence.

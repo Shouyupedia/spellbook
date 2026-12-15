@@ -6,7 +6,7 @@ Read multi-model-review's `SKILL.md` (`<skill-dir>/../multi-model-review/SKILL.m
 
 - **Target**: the change this run made, normally its uncommitted changes, with the paths your gates saw as the changed files.
 - **Request and acceptance**: the user's original request and the acceptance check from the plan. The skill runs that check itself, so do not run it separately.
-- **Reviewers**: the answers from "Choose models" in `SKILL.md`. Do not ask again.
+- **Reviewers**: the reviewer count and each reviewer's model, effort and harness from "Choose models" in `SKILL.md`. Do not ask again.
 - **Task list**: put its `Cleanup` item just before `Final REVIEW`.
 - **Fixes**: once multi-model-review's "Verify every finding" is done, the confirmed blocking issues are the `blocking` findings of "Fix rounds" in `SKILL.md`, and any one left counts as `REQUEST_CHANGES`. That section decides when to send a round report and when to fix, in place of the same rules in multi-model-review's "Fix rounds"; add the open items and rejected findings to its round report. In each fix round, send the fixes to `WORK` workers as [fix-rounds.md](fix-rounds.md) describes, never in this session (multi-model-review's "Fix rounds" fixes in the session only when invoked directly), then rerun the acceptance check, record a new fingerprint and ask for the re-check as multi-model-review's "Fix rounds" describes.
 - **Unverified checks**: a check that multi-model-review's "Verify every finding" leaves open is not a `blocking` finding and starts no fix round. Ask the user where they can settle it, and put what stays open first in the final summary.

@@ -2,21 +2,27 @@
 
 Read this before launching the reviewers. It belongs to "Write the brief and dispatch" in `SKILL.md`.
 
-herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal: a Gemini model in agy, every other model in Pi (see "Ask for the reviewers" in `SKILL.md`). The user can watch or take over any reviewer with `hc attach <name>`. Reviewers write their reports to files because their screens are not reliable to parse.
+herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal, using the harness the user chose for that reviewer. The user can watch or take over any reviewer with `hc attach <name>`. Reviewers write their reports to files because their screens are not reliable to parse.
 
 ## Launch
 
 1. Pick a name per reviewer that is unique among live terminals (`hc ls`): 1-32 characters of `a-z 0-9 - _`, such as `mmr-1`, `mmr-2`.
-2. Launch every reviewer before waiting on any, with the task line as its first message. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node. `MMR_ROLE=reviewer` marks the session for the role guard in `SKILL.md`.
+2. Launch every reviewer before waiting on any, with the task line as its first message. Run only the command for the selected harness. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node. `MMR_ROLE=reviewer` marks the session for the role guard in `SKILL.md`.
 
    ```sh
-   # agy, for a Gemini model. It approves every tool request without asking.
+   # agy. It approves every tool request without asking.
    hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      agy --model <model> --effort <effort> --dangerously-skip-permissions \
      --add-dir "$HOME/.cache/multi-model-review" \
      -i "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
-   # Pi, for every other model. It has no sandbox or approvals: every action runs without asking.
+   # Codex. Keep the interactive session in hc and allow it to write reports.
+   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
+     codex --no-daemon --model <model> -c model_reasoning_effort=<effort> \
+     --approve-for-me --add-dir "<dir>" \
+     "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
+
+   # Pi.
    hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      pi --model <model> --thinking <effort> \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
@@ -24,7 +30,7 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 3. Wait on each reviewer in turn with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. A reviewer that has already finished returns at once. The script waits up to nine minutes, prints one JSON line with the reviewer's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read this round's report, `<dir>/<name>.r<round>.md`; if it is missing, read the screen with `hc read <name> --lines 80`.
    - `2`: blocked. See "Blocked reviewers".
-   - `3`: error, or the program exited. Read the screen, then fix the cause and launch again, or ask the user for another model.
+   - `3`: error, or the program exited. Read the screen, then fix the cause and launch again, or ask the user to revise the affected selection.
    - `4`: still working. Run the same command again. If it printed `"status": "idle"`, the reviewer is not working: read the screen first. agy shows a request error, such as a disabled account or a spent quota, this way.
    - `5`: no status and no progress. Read the screen: usually a question (see "Blocked reviewers").
 
@@ -34,13 +40,15 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 
 ## Model IDs
 
-For agy, the name from `agy models` without its effort suffix (`gemini-4-neon` for `gemini-4-neon-high`), with the effort passed through `--effort`; for Pi, the `provider/id` from `pi --list-models <name>`.
+- agy: use the name from `agy models` without its effort suffix (`gemini-4-neon` for `gemini-4-neon-high`). Pass the effort with `--effort`.
+- Codex: use the model's `slug` from `codex debug models` and an effort from its `supported_reasoning_levels`. Pass the effort with `-c model_reasoning_effort=<effort>`.
+- Pi: use the `provider/id` from `pi --list-models <name>` and pass the effort with `--thinking`.
 
 ## Blocked reviewers
 
 A reviewer that needs a person shows a question on its screen. `msg` in the wait output gives it in short form, and `hc read <name>` shows it in full with its options.
 
-- **Folder trust**: agy asks once per folder before it starts the task, and the wait reports it as blocked (exit `2`, `msg` `Trust this folder?`). The answer is the user's decision. Ask them; if they agree, check the screen for which option the cursor is on and pick the trusting one. The cursor starts on "Yes, I trust this folder" (`hc keys <name> enter`). The user can stop this question for a repository by starting agy there once and trusting it.
+- **Folder trust**: if Codex asks whether to trust the repository, relay the prompt and wait for the user’s decision. agy asks once per folder before it starts the task, and the wait reports it as blocked (exit `2`, `msg` `Trust this folder?`). The answer is the user's decision. Ask them; if they agree, check the screen for which option the cursor is on and pick the trusting one. The cursor starts on "Yes, I trust this folder" (`hc keys <name> enter`). The user can stop this question for a repository by starting agy there once and trusting it.
 
 A question can also appear while a reviewer sits idle between rounds. Then `hc send` refuses with `blocked`: read the screen and relay the question the same way.
 
@@ -62,6 +70,7 @@ When no follow-up round remains (see "Report and clean up" in `SKILL.md`), run `
 ## Requirements and limits
 
 - agy runs with `--dangerously-skip-permissions`, so it approves every tool request itself. `--add-dir` adds the exchange directory to its workspace, and `-i` sends the task line as the first message of an interactive session.
+- Codex uses `--no-daemon` to keep the session in hc. `--approve-for-me` sends approval requests for automatic review in the workspace-write sandbox; it does not grant every request. `--add-dir` makes this run’s exchange directory writable. Report any check that permissions prevent.
 - Every harness can write the repository. The reviewer rules forbid that, and the gate in "Gate the reports" in `SKILL.md` catches it, within the limits listed under "Worktree fingerprint" in `SKILL.md`.
 - Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. agy accepts the efforts `agy models` lists for the model, such as `low`, `medium` and `high` for `gemini-4-carbon`. If a reviewer exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.
 - To confirm which model and effort a reviewer used, read its banner or status line with `hc read <name>`. Never take a model's own statement about what it is as evidence.

@@ -4,13 +4,19 @@
 
 ## 已实测
 
+按角色选择配置（主代理在 Pi 里）：
+
+| 流程 | 实测内容 |
+| :--- | :--- |
+| `multi-agent-cowork` 单模型评审 | 在临时目录通过 `/skill:multi-agent-cowork` 指定单模型评审，`PROMPT`、`WORK` 和 `REVIEW` 各问模型、推理强度和运行环境，共 9 问 |
+| `multi-model-review` 单独调用 | 通过 `/skill:multi-model-review` 指定 2 位新评审代理，按人分组，各问 3 项，共 6 问 |
+| 命令行选项 | 核对了 3 个工具的模型列表和帮助。agy 1.5.31 列出 `--dangerously-skip-permissions`，Codex 0.177.4 列出 `--approve-for-me`、`--no-daemon` 和 `--add-dir`。两次技能调用都停在配置阶段 |
+
 2026-12-11，herdr-core 0.1.23，主代理在 Pi 里：
 
 | 流程 | 实测内容 |
 | :--- | :--- |
 | `multi-agent-cowork` 的 `PROMPT` 代理 | 在临时仓库里，`PROMPT` 代理经 Pi 按 `references/prompt.md` 为 `WORK` 写上下文，再用 `hc send` 续接同一个代理为 `REVIEW` 写上下文，两次请求前后的快照都不变；上下文原样拼进 prompt 后，`WORK` 完成修改、`REVIEW` 给出结论。`REVIEW` 的上下文只给代码，没有描述或评价改动 |
-| `multi-agent-cowork` 读出主代理的模型 | `scripts/session-model.py` 分别在 Pi、Claude Code 和 Codex 里运行，打印的运行环境、模型和强度都与该会话一致；没有可识别的运行环境，或同时带两种环境的变量时，退出码为 1 |
-| `PROMPT` 代理沿用主代理的模型 | 经 hc 用 Pi 按脚本读出的模型和 xhigh 启动 `PROMPT` 代理，状态栏显示 `think:xhigh`，写出了上下文和报告 |
 
 2026-12-08，herdr-core 0.1.23，主代理在 Pi 里：
 
@@ -40,22 +46,23 @@
 - `science-coding` 把图的默认样式和海洋大气数据的物理约束移到 `references/figures.md` 和 `references/ocean-atmosphere.md` 之后，代理是否在画图和算诊断量前读它们。
 - `docs-style` 写中文文档时是否读 `references/chinese.md` 并照做。
 
-运行环境改为由模型决定（Gemini 模型用 agy，其他模型用 Pi）之后：
+按角色选择运行环境之后：
+
+- 从提问到通过 `hc` 启动所选组合、写出报告和复查的完整流程。特别是 Codex 的 `--approve-for-me`、交换目录写入和 `MMR_ROLE` 传递。
+- 读取含 `model`、`effort` 和 `harness` 的完整组合，忽略缺少 `harness` 的旧组合，以及遇到不可用配置时只重问受影响的项。
 
 - 经 agy 完整跑通一次派发或评审。2026-12-10 在 WSL 里用 `--dangerously-skip-permissions` 启动 agy 1.5.28：hc 把文件夹信任问题报告为 `blocked`，`msg` 是 `Trust this folder?`；确认信任后，每次模型请求都被服务端以 HTTP 403 拒绝（账号被停用）。这时终端保持 `idle`，`hc-wait.py` 等满 9 分钟后返回退出码 `4`，报告文件没有生成。
-- 不带 `harness` 字段的 `reviewers.json` 被读出并作为选项。
 
 `multi-agent-cowork`：
 
 - 只经 herdr-core 运行之后的整个流程：启动前检查 `hc`，没装时提醒并停止；代理先读 `references/work.md` 或 `references/review.md`；修复轮次每轮写新的报告文件，重新启动的代理换新名称；派发前后用暂存区和工作区的树快照核对改动范围；先清理终端再写总结。树快照只在临时仓库里试过能发现已修改文件的再次改动和只改暂存区的情况。
-- 用现在的流程（`WORK` 和 `REVIEW` 两种代理、一次最终评审）完整跑一次，包括多轮修复。
-- 主代理在 Claude Code 或 Codex 里时，从读出自己的模型到经 Pi 或 agy 启动 `PROMPT` 代理的完整流程，包括这些模型 ID 在 Pi 里能否直接使用；
-- 2026-12-11 评审后的修改：`PROMPT` 代理一律按模型经 agy 或 Pi 运行，`session-model.py` 跳过 Claude Code 自己生成的回复、在读不全时给出一行原因，以及追加上下文前补换行；`PROMPT` 代理经 agy 运行、在并行派发时一次写多份上下文、在报告里列出骨架和代码对不上的地方，以及长任务里主代理上下文的实际节省。
+- 用 `PROMPT`、`WORK` 和一次最终评审完整跑一次，包括多轮修复。
+- `PROMPT` 代理经 agy 运行、在并行派发时一次写多份上下文、在报告里列出骨架和代码对不上的地方，以及长任务里主代理上下文的实际节省。
 - 评审要求修改后先向你汇报问题和修改计划、等你回答，以及自主修复最多连续 3 轮。
 - 评审后的修复一律交给 `WORK` 代理，包括主代理自己做的改动由新开的 `WORK` 代理修复，以及最终评审选多模型时不在主会话里修。
 - 同时派发多个 `WORK`，统一用一组模型、强度和运行环境，以及并行之后按文件归属分配修复轮次。
 - 最终评审选多模型。
-- 分别询问模型和强度，以及在 Pi 里跑 GPT 模型。
+- 在 Pi 里跑 GPT 模型。
 - 经 Pi 派发时不带任何自动审批扩展启动。
 - 主代理自身运行在 hc 终端里。
 - 科学代码的规则块改为让代理读文件后，代理是否照读。
@@ -65,6 +72,6 @@
 - 以克隆为评审对象的真实评审，包括从远端拉取 PR。
 - 有确认的阻塞问题时先向你汇报问题和修改计划、等你回答，以及自主修复最多连续 3 轮。
 - 经 Pi 评审时不带任何自动审批扩展启动。
-- 角色守卫：`MMR_ROLE=reviewer` 是否传到 agy 和 Pi 里执行命令的 shell。
+- 角色守卫：`MMR_ROLE=reviewer` 是否传到 agy、Codex 和 Pi 里执行命令的 shell。
 - 指纹对权限位和暂存区以外的变化的反应。
 - 按 `assets/brief-template.md` 写评审说明、评审代理按 `assets/report-template.md` 写报告，以及按评审对象选用 `references/criteria-plan.md` 或 `references/criteria-implementation.md`。
