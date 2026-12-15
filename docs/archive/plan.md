@@ -82,8 +82,8 @@
 
 实测（隔离的 hc core，`HC_SESSION` 和 XDG 路径都指向临时目录；测试仓库是 `/tmp` 下一个带错误 `add` 函数和一条 unittest 的小仓库）：
 
-- `WORK` 派给 Pi，模型 `magpie/orbit/agy-cli/gemini-4-neon`，`--thinking high --auto-mode auto`：84 秒完成，复现失败、改一行、重跑测试、写报告，没有被拦或询问。门禁：`git status` 只有 `calc.py`。第一次运行因网关侧模型问题拖了 5 分多钟，按用户要求停掉重测。
-- `REVIEW` 派给 Codex，`orbit/stella/gpt-6.1-sol`，`xhigh`：`hc-wait.py` 一次调用等了 42 秒，返回 `APPROVE`。
+- `WORK` 派给 Pi，模型 `magpie/gateway/agy-cli/gemini-4-neon`，`--thinking high --auto-mode auto`：84 秒完成，复现失败、改一行、重跑测试、写报告，没有被拦或询问。门禁：`git status` 只有 `calc.py`。第一次运行因网关侧模型问题拖了 5 分多钟，按用户要求停掉重测。
+- `REVIEW` 派给 Codex，`gateway/stella/gpt-6.1-sol`，`xhigh`：`hc-wait.py` 一次调用等了 42 秒，返回 `APPROVE`。
 - 修复轮次：对同一个评审终端 `hc send`，再 `hc-wait.py review-1 1`，23 秒后返回，报告被覆盖。
 - Codex 在未信任的仓库里先显示信任问题，期间不报告状态；`hc send --if idle` 会拒绝发送，不会误按回车替用户答应。信任是用户经提问同意后才答的。
 - 自动模式拦下了两种做法：替用户回答 Codex 的信任问题，以及不带审批层启动 Pi。因此 Pi 一律带 pi-auto-mode 扩展启动。`~/.pi/agent/settings.json` 里原来登记的 `../../AutomodeForPi` 路径已不存在，经用户同意改为 `../../agent-auto-mode`。
@@ -119,7 +119,7 @@
 - 参考实现用 `herdr agent start` 和一个约 50 KB 的 `review_run.py` 管理运行、版本戳和报告头校验；这里改用本仓库已有的 `hc` 启动命令和 `hc-wait.py`，报告格式在 `task-orchestrator` 的 `REVIEW` 字段基础上加了 `REVIEWER` 字段、`to-confirm` 一类和 `INCOMPLETE` 结论，`BLOCKERS` 改名为 `UNVERIFIED`。没有照搬 OpenSpec 的提案和实现两个阶段。
 - `hc-wait.py` 复制了一份，`tests/multi-model-review-sync.sh` 检查与 `task-orchestrator` 的一致。
 
-同日实测：评审本次改动，3 个评审代理分别为 Codex `orbit/stella/gpt-6.2-astra`、Pi `magpie/orbit/agy-cli/gemini-4-neon`、Claude Code `workbuddy/deepseek-v4.1-flash`，强度都是 high，分别用时约 103、282、约 280 秒，都写出了有效报告。
+同日实测：评审本次改动，3 个评审代理分别为 Codex `gateway/stella/gpt-6.2-astra`、Pi `magpie/gateway/agy-cli/gemini-4-neon`、Claude Code `workbuddy/deepseek-v4.1-flash`，强度都是 high，分别用时约 103、282、约 280 秒，都写出了有效报告。
 
 - 用户发现第一版每次只问两个评审代理的模型和强度，选 3 个时看不出后面还有，改为先问完所有模型再问完所有强度，并标明“评审代理 i/N”。
 - Codex 第一次在本仓库运行时询问是否信任文件夹，经用户同意后确认；Claude Code 这次没有询问交换目录的信任。

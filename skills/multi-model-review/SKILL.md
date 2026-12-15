@@ -53,7 +53,7 @@ Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved se
 
 Ask separately for the model, reasoning effort and harness. Skip only answers the user already gave. Never infer the harness from the model or copy settings from another role or reviewer.
 
-- Model options: the session's model and candidates from installed tools (`agy models`, Claude Code's `/model` picker or aliases such as `sonnet` and `opus`, `codex debug models`, `pi --list-models`). Allow a custom ID.
+- Model options: the session's model and candidates from installed tools (`agy models`, Claude Code's `/model` picker or aliases such as `sonnet` and `opus`, `codex debug models`, `pi --list-models`). Allow a custom ID. For Magpie models in agy, list candidates with `magpie agy run models` (see "Model IDs" in [references/herdr.md](references/herdr.md)).
 - Effort options: `high`, `low`, `medium`, `xhigh`, or another supported level.
 - Harness options: offer installed tools only, explaining their permissions. If only one is installed, ask the user to confirm it.
 

@@ -10,9 +10,15 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 2. Launch every reviewer before waiting on any, with the task line as its first message. Run only the command for the selected harness. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node. `MMR_ROLE=reviewer` marks the session for the role guard in `SKILL.md`.
 
    ```sh
-   # agy. It approves every tool request without asking.
+   # agy with a built-in model. It approves every tool request without asking.
    hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      agy --model <model> --effort <effort> --dangerously-skip-permissions \
+     --add-dir "$HOME/.cache/multi-model-review" \
+     -i "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
+
+   # agy with a Magpie model. Use the full ID from "Model IDs".
+   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
+     "$magpie" agy run --model <magpie-id> --dangerously-skip-permissions \
      --add-dir "$HOME/.cache/multi-model-review" \
      -i "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
@@ -46,7 +52,11 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 
 ## Model IDs
 
-- agy: use the name from `agy models` without its effort suffix (`gemini-4-neon` for `gemini-4-neon-high`). Pass the effort with `--effort`.
+- agy, built-in models: use the name from `agy models` without its effort suffix (`gemini-4-neon` for `gemini-4-neon-high`). Pass the effort with `--effort`.
+- agy, Magpie models: use the Magpie executable directly. `hc` doesn't load your shell's `agy` function, so bare `agy` can silently select a built-in model.
+  1. Set `magpie` to the executable path (for example, `magpie=/Applications/magpie.app/Contents/MacOS/magpie` on macOS). Run `"$magpie" agy run models` and find the exact entry for the selected model and effort. If it's missing, ask the user to revise the selection.
+  2. Pass the full entry as `<magpie-id>` without `--effort`. For example, for `gateway/agy-tui/gemini-4-hydrogen` at `xhigh`, use `--model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`. Here `gateway` stands for the configured gateway name. Keep the model and effort separate in saved settings.
+  3. Check the full ID, including the effort suffix, with `hc read <name>` before accepting the report.
 - Claude Code: pass the model ID served by its configured provider or a Claude Code alias such as `sonnet` or `opus`. Choose an `--effort` level supported by both the model and the installed CLI (see `claude --help`): `low`, `medium`, `high`, `xhigh` or `max`.
 - Codex: use the model's `slug` from `codex debug models` and an effort from its `supported_reasoning_levels`. Pass the effort with `-c model_reasoning_effort=<effort>`.
 - Pi: use the `provider/id` from `pi --list-models <name>` and pass the effort with `--thinking`.
@@ -80,5 +90,5 @@ When no follow-up round remains (see "Report and clean up" in `SKILL.md`), run `
 - Claude Code runs interactively so `hc send` can continue the session. `--add-dir` adds only this run's exchange directory. `--permission-mode auto` uses a classifier to review tool requests, not blanket approval. If auto mode is unavailable, tell the user and ask how to proceed.
 - Codex uses `--no-daemon` to keep the session in hc. `--approve-for-me` sends approval requests for automatic review in the workspace-write sandbox; it does not grant every request. `--add-dir` makes this run’s exchange directory writable. Report any check that permissions prevent.
 - Every harness can write the repository. The reviewer rules forbid that, and the gate in "Gate the reports" in `SKILL.md` catches it, within the limits listed under "Worktree fingerprint" in `SKILL.md`.
-- Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. agy accepts the efforts `agy models` lists for the model, such as `low`, `medium` and `high` for `gemini-4-carbon`. If a reviewer exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.
+- Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. If a reviewer exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.
 - To confirm which model and effort a reviewer used, read its banner or status line with `hc read <name>`. Never take a model's own statement about what it is as evidence.

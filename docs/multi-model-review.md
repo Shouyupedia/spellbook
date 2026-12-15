@@ -14,11 +14,13 @@
 ```json
 [
   {"model": "sonnet", "effort": "high", "harness": "claude"},
-  {"model": "<模型 2>", "effort": "xhigh", "harness": "codex"}
+  {"model": "gateway/agy-tui/gemini-4-hydrogen", "effort": "xhigh", "harness": "agy"}
 ]
 ```
 
 `harness` 可填 `agy`、`claude`（Claude Code）、`codex` 或 `pi`。文件解析失败、少于 2 项、配置不完整（包括缺少 `harness` 的旧组合）或运行环境名称无效时，主代理忽略这份记录，重新询问。
+
+上例中的 `gateway` 代表你的网关名。用 agy 运行 Magpie 模型时，仍把模型和强度分开保存。启动上例的第 2 位评审代理时，主代理用 `magpie agy run --model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`，不另传 `--effort`。
 
 ## 评审代理在哪里运行
 

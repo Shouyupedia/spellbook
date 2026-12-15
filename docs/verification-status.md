@@ -4,6 +4,11 @@
 
 ## 已实测
 
+2026-12-16，在临时 Git 仓库里用 herdr-core 0.1.23 和 agy 1.5.31 验证两个技能的 Magpie 启动命令和各自的 `hc-wait.py`。终端显示的完整模型 ID 是 `magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`（`gateway` 代指网关名）。
+
+- 带 `--dangerously-skip-permissions` 时，`hc run` 把两个终端都标为 `env`。首轮和 `hc send` 续轮都返回 `done`，退出码为 `0`，`turn` 依次为 `1` 和 `2`。工作代理的两份报告分别是 `ALPHA` 和 `BETA`，评审代理的两份报告分别是 `APPROVE` 和 `REJECT`。
+- 保留默认审批时，文件夹信任和文件读写请求都返回 `blocked`，退出码为 `2`。批准后用上次返回的 `turn` 继续等待，两个代理都完成了两轮。工作代理的续轮返回 `idle`，`turn` 从 `5` 增至 `6`，退出码为 `0`，新报告已写入。
+
 2026-12-15，用 herdr-core 0.1.23 分别运行两个技能的 Claude Code 2.1.347 启动命令（`sonnet`、`low`、`--permission-mode auto`）：
 
 - `multi-agent-cowork` 的 `WORK` 在临时 Git 仓库询问是否信任仓库，`hc-wait.py` 返回退出码 `2`，状态为 `blocked`，消息为 `trust this folder`。
@@ -12,7 +17,7 @@
 
 2026-12-15，herdr-core 0.1.23，主代理和 3 个工作代理都在 `hc` 终端里运行 Pi 1.10.0：
 
-- 在临时 Git 仓库里调用 `/skill:multi-agent-cowork`，直接指定各角色配置。终端状态栏显示，`PROMPT` 和 `WORK` 都用 `group/code`，推理强度分别为 `low` 和 `medium`；`REVIEW` 用 `orbit/stella/gpt-6.3-astra`，强度为 `low`。
+- 在临时 Git 仓库里调用 `/skill:multi-agent-cowork`，直接指定各角色配置。终端状态栏显示，`PROMPT` 和 `WORK` 都用 `group/code`，推理强度分别为 `low` 和 `medium`；`REVIEW` 用 `gateway/stella/gpt-6.3-astra`，强度为 `low`。
 - 同一个 `PROMPT` 代理分两轮为 `WORK` 和 `REVIEW` 补全上下文。`WORK` 复现并修复了 `add.py` 把整数当字符串拼接的问题。`REVIEW` 独立运行两条命令，确认 `2 3` 输出 `5`、`-4 1` 输出 `-3`，结论为 `APPROVE`。
 - 派发前后的快照显示，只有 `WORK` 修改了 `add.py`，提交和暂存区都没变。主代理在总结前清理了 3 个工作终端和交换目录。
 
@@ -64,7 +69,7 @@
 - 交互回答配置问题后直接派发，以及混用不同运行环境的流程。Codex 的 `--approve-for-me`、交换目录写入和 `MMR_ROLE` 传递尚未实测。
 - 读取含 `model`、`effort` 和 `harness` 的完整组合，忽略缺少 `harness` 的旧组合，以及遇到不可用配置时只重问受影响的项。
 
-- 经 agy 完整跑通一次派发或评审。2026-12-10 在 WSL 里用 `--dangerously-skip-permissions` 启动 agy 1.5.28：hc 把文件夹信任问题报告为 `blocked`，`msg` 是 `Trust this folder?`；确认信任后，每次模型请求都被服务端以 HTTP 403 拒绝（账号被停用）。这时终端保持 `idle`，`hc-wait.py` 等满 9 分钟后返回退出码 `4`，报告文件没有生成。
+- 从调用技能到最终汇报的完整 agy 流程。上面的 Magpie 实测只覆盖启动、等待、续轮和报告。2026-12-10 在 WSL 里用 `--dangerously-skip-permissions` 启动 agy 1.5.28：hc 把文件夹信任问题报告为 `blocked`，`msg` 是 `Trust this folder?`；确认信任后，每次模型请求都被服务端以 HTTP 403 拒绝（账号被停用）。这时终端保持 `idle`，`hc-wait.py` 等满 9 分钟后返回退出码 `4`，报告文件没有生成。
 
 `multi-agent-cowork`：
 

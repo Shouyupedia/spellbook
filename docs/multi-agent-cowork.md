@@ -25,10 +25,13 @@
 
 | 运行环境 | 模型 ID | 推理强度 |
 | :--- | :--- | :--- |
-| agy | `agy models` 列出的名称去掉强度后缀，例如 `gemini-4-neon` | `--effort` |
+| agy 内置模型 | `agy models` 列出的名称去掉强度后缀，例如 `gemini-4-neon` | `--effort` |
+| agy 的 Magpie 模型 | `magpie agy run models` 列出的完整 ID | ID 末尾的 `:<强度>`，不加 `--effort` |
 | Claude Code（`claude`） | 服务商提供的模型 ID，或 `sonnet`、`opus` 等别名 | `--effort` |
 | Codex | `codex debug models` 列出的 `slug` | `-c model_reasoning_effort=<强度>` |
 | Pi | `pi --list-models` 列出的 `provider/id` | `--thinking` |
+
+以下示例用 `gateway` 代指网关名，实际 ID 以 `magpie agy run models` 的输出为准。选择 `gateway/agy-tui/gemini-4-hydrogen`、`xhigh` 和 agy 时，主代理用 Magpie 可执行文件启动 `magpie agy run --model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`。`hc` 不加载交互式 shell 里的 `agy` 函数，直接运行 `agy` 可能会选中内置模型。主代理会核对终端里显示的完整 ID。
 
 代理的职责和报告格式写在 `skills/multi-agent-cowork/references/work.md`、`review.md` 和 `prompt.md` 里，主代理在每个任务的 prompt 里让代理先读对应的文件。
 
