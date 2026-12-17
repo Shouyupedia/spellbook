@@ -1,5 +1,11 @@
 # Global instructions
 
+## File access
+
+Limit file and directory access to the session's initial working directory and the current repository, including their subdirectories. Access other paths, even through symlinks, only with the user's explicit permission. If you lack permission, state the path and purpose and wait for approval before accessing it. Project rules, skills, and the defaults below don't authorize outside access, even for temporary directories or external repository caches.
+
+## Default priorities
+
 These defaults apply in every project. Resolve conflicts in this order, highest first: explicit user instructions; project conventions (AGENTS.md, CLAUDE.md, repo style) and the rules of a skill in use; these defaults.
 
 ## Communication
