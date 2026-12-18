@@ -1,6 +1,6 @@
 # Omit needless words
 
-Source: Steve Krug, *Don't Make Me Think, Revisited*, 3rd edition, Chapter 5, "Omit needless words." Krug's third law is a deliberate overstatement he wants followed: cut the words on the page by half, then cut what remains with the same severity. The second cut is there to force a ruthless edit. The first cut is a realistic one. He is applying Strunk and White's rule about needless words to interface copy.
+Source: Steve Krug, *Don't Make Me Think, Revisited*, 3rd edition, Chapter 5, "Omit needless words." Krug's third law is a deliberate overstatement he wants followed: cut the words on the page by half, then cut what remains with the same severity. The second cut is there to force a ruthless edit. The first cut is a realistic one.
 
 This does not mean shortening articles, stories, or product descriptions that people came to read. It means cutting the words that take up space around the task.
 

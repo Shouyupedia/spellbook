@@ -8,9 +8,9 @@ A convention is a pattern people have already learned: where the site identifier
 
 Use the convention when you do not have a better idea. Innovate when the new version is so clear that there is no learning curve, or when it adds enough value to be worth a small one. Replacing a system control (a scrollbar, a date picker, a back gesture) with a custom version usually discards years of tuning. Krug's example of a creative navigation that still works is one that also kept a conventional menu for when the novelty wore off.
 
-Consistency inside the product is worth keeping: navigation that stays put does not have to be relearned. Clarity still wins. If a small inconsistency makes a step much clearer, choose the clearer version. Krug states this directly in Chapter 3: clarity trumps consistency.
+Consistency inside the product is worth keeping: navigation that stays put does not have to be relearned. Clarity still wins. If a small inconsistency makes a step much clearer, choose the clearer version: clarity trumps consistency.
 
-Chapter 10, "Mobile: It's not just a city in Alabama anymore," adds the constraint. The same laws apply, and people move faster and read less on a small screen. Design is constraints and tradeoffs, and many serious usability problems are a bad tradeoff (too-small chunks of a story, each behind a slow load, each repeating the same chrome). Krug deliberately avoids a catalog of mobile patterns because those patterns keep changing. Name the constraint, name what you gave up, and keep the primary task obvious. Test on the device. For current platform conventions, follow the platform's present guidance and use Chapter 10 for the tradeoff test, not for a 2014 widget list.
+A small screen adds a constraint (Chapter 10). The same laws apply, and people move faster and read less. Design is constraints and tradeoffs, and many serious usability problems are a bad tradeoff (too-small chunks of a story, each behind a slow load, each repeating the same chrome). Name the constraint, name what you gave up, and keep the primary task obvious. Test on the device. Mobile patterns keep changing, so for current platform conventions follow the platform's present guidance and use Chapter 10 for the tradeoff test, not for a 2014 widget list.
 
 ## Mindless choices
 

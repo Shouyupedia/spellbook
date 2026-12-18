@@ -26,7 +26,7 @@ Defaults:
 
 - Conventional Commits: `<type>(<scope>): <subject>`. Add a scope when it clarifies, preferring scopes the repository already uses.
 - English, whatever the conversation language, unless the user or the guidelines ask for another language.
-- A single line: the subject alone, with no body. People read history through one-line views such as `git log --oneline`, and the diff already records which files and lines changed, so a body that restates it adds reading without adding information.
+- A single line: the subject alone, with no body. People read history through one-line views such as `git log --oneline`, and the diff already records which files and lines changed.
 - The subject names the main change in about 72 characters. When a commit does several things, name the one that matters most instead of listing them all; an accurate subject a little over 72 characters beats a vague shorter one.
 - Add a body only when a later reader would misjudge the commit without it: a reason the diff doesn't show, a breaking change, or a step others must take. Keep it to one to three short lines about why, and leave out per-file bullets, summaries of the diff, and restatements of the subject.
 

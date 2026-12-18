@@ -1,7 +1,5 @@
 # Inclusive and accessible writing
 
-This reference covers terminology, pronouns, and the practices that make documentation usable with screen readers and translation.
-
 ## Terminology
 
 Use precise, neutral terms that describe the technical relationship or action.

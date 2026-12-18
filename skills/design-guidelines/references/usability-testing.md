@@ -40,7 +40,7 @@ When a review reaches a disagreement about whether people can use something:
 2. Say what would count as success, and what observation would change the design.
 3. Recommend a round of about three participants on the real screen, prototype, or sketch.
 4. After the sessions, list the most serious problems, in the order the team should fix them, and leave the rest for a later round.
-5. Do not average preferences ("two of three liked the blue header") into a redesign. Krug tells teams to ignore color comments in a test unless the reaction is extreme and repeated. See Chapter 11.
+5. Do not average preferences ("two of three liked the blue header") into a redesign. Krug tells teams to ignore color comments in a test unless the reaction is extreme and repeated.
 
 If the blocker is permission, budget, or an organization that treats usability as a specialty name rather than a practice, the tactics for making it happen are Chapter 13. That chapter covers return-on-investment arguments and getting started where you are. Use it instead of inventing a persuasion campaign here.
 

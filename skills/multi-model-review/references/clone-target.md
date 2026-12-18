@@ -2,7 +2,7 @@
 
 Read this when the target is a commit range, a branch or a pull request. It belongs to "Settle the target" in `SKILL.md`, where `<dir>` is the exchange directory.
 
-Such a target is read in a clean clone at its head, so local edits cannot leak into the review. Reviewers get the clone as their working directory and the change as a diff file.
+Reviewers get the clone as their working directory and the change as a diff file.
 
 ## Build the clone
 

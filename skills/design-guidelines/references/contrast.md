@@ -6,7 +6,7 @@ Source: Robin Williams, *The Non-Designer's Design Book*, 4th edition, Chapter 5
 
 Add contrast with typeface, size, weight, line thickness, shape, color, or space. A large heading against a small body, a heavy rule against a hairline, or a bright accent against a quiet field all count.
 
-Make the difference obvious. A sort-of-bold line next to a slightly bolder line, brown text against black text, or 16-pixel type against 18-pixel type reads as an accident. Williams' test: if the items are not exactly the same, make them different. A timid difference is conflict, not contrast. See [typography.md](typography.md) for the same rule applied to typefaces.
+Make the difference obvious. A sort-of-bold line next to a slightly bolder line, brown text against black text, or 16-pixel type against 18-pixel type reads as an accident. A timid difference is conflict, not contrast. See [typography.md](typography.md) for the same rule applied to typefaces.
 
 Let contrast organize. The reader should see the structure before reading: title, then section, then body, then action. If a decorative element is the loudest thing on the page, it has become the focus, whether you meant that or not.
 

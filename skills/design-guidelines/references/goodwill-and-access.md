@@ -48,7 +48,7 @@ Then do the high-impact implementation work. Krug's list, which he tells you to 
 
 Screen-reader users scan with their ears. They listen to the first words of a link or a line and move on. Put the distinctive words first. Krug points to Mary Theofanos and Janice (Ginny) Redish, "Guidelines for Accessible and Usable Web Sites: Observing Users Who Work with Screen Readers," as the article to read before other accessibility writing. Two books he names for the broader picture are Sarah Horton and Whitney Quesenbery, *A Web for Everyone*, and Jim Thatcher and others, *Web Accessibility: Web Standards and Regulatory Compliance*. Prefer current editions and the standard you are required to meet. A validator finds some missing text and then a pile of warnings. It is not a spellchecker. Use it, and still watch people.
 
-Chapter 10's durable point on small screens: the same principles apply, people read even less, and serious problems often come from a bad tradeoff under a real constraint. Test on the device. Do not copy aged mobile patterns out of that chapter. See [conventions-and-choices.md](conventions-and-choices.md).
+On small screens the same principles apply, people read even less, and serious problems often come from a bad tradeoff under a real constraint. Test on the device. Do not copy aged mobile patterns out of Chapter 10. See [conventions-and-choices.md](conventions-and-choices.md).
 
 ## Examples
 

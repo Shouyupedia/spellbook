@@ -20,7 +20,7 @@ Noise is anything that competes without helping: a busy background, too many col
 
 Format the text for scanning even when some people will read it. Use headings, short paragraphs, and lists. Put the informative words at the start of headings and links.
 
-Clickable things look clickable, and non-clickable things do not. Underlines, button shapes, and placement are the usual signals. If the design language removes those signals, put them back in some other form that a glance can read. Krug discusses this under flat design and signifiers in Chapter 10; the rule belongs here because it is part of scanning.
+Clickable things look clickable, and non-clickable things do not. Underlines, button shapes, and placement are the usual signals. If the design language removes those signals, put them back in some other form that a glance can read.
 
 ## Examples
 

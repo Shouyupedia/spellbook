@@ -2,17 +2,12 @@
 
 Read this before dispatching two or more `WORK` tasks at once. It belongs to "Parallel dispatch" in `SKILL.md`.
 
-Fan out when it saves real time and the pieces will not get in each other's way; otherwise run them in order. Only `WORK` fans out: the final review stays one `REVIEW`, or the multi-model review the user chose, over the whole change.
+Fan out when it saves real time and the pieces will not get in each other's way; otherwise run them in order. Only `WORK` fans out: the final review stays one `REVIEW`, or the multi-model review the user chose, over the whole change, once every wave is done.
 
-**Fan out when ALL of these hold:**
-- The pieces have no dependency on each other's results.
-- Each one is big enough to be worth a cold start of its own worker and prompt.
-- Their write sets can be kept apart (see conflict control).
-
-**Do not fan out when ANY of these holds:**
-- One piece needs another's output, such as a shared interface that does not exist yet.
-- They would edit the same files and the files cannot be split cleanly.
-- The total work is small enough that one worker is faster.
+**Fan out only when ALL of these hold:**
+- No piece needs another's output, such as a shared interface that does not exist yet.
+- Each piece is big enough to be worth a cold start of its own worker and prompt, and one worker would not finish the whole work sooner.
+- Their write sets can be kept apart (see conflict control): no two pieces edit a file that cannot be split cleanly.
 
 **Good candidates:**
 - `WORK` split by module or directory, once the plan fixes the shared interfaces between them.
@@ -32,7 +27,6 @@ Fan out when it saves real time and the pieces will not get in each other's way;
 **Launch and wait** as [herdr.md](herdr.md) describes, with one name and one prompt file per task. Launch the whole wave before waiting on any.
 
 **After the wave:**
-1. Gate the wave as in "Flow" in `SKILL.md`: compare the snapshot from before the wave with one taken after it. Every changed path must sit inside the `SCOPE` of one worker in the wave.
+1. Gate the wave as in "Flow" in `SKILL.md`, comparing the snapshot from before the wave with one taken after it.
 2. Run the build and the test suite once yourself on the settled code, and save the output to a log file outside the repository. If the final `REVIEW` follows with no change in between, give it that log instead of the command.
 3. A failure in one piece does not cancel the others unless they depend on it. Send only the failed part back.
-4. The final review covers the combined result once every wave is done, not each piece on its own.

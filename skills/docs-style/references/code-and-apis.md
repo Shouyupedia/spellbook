@@ -1,7 +1,5 @@
 # Code and APIs
 
-This reference covers code in text, code blocks, command lines, placeholders, example values, and reference descriptions.
-
 ## Code in text
 
 Use inline code font for anything the reader types, reads from a screen, or finds in source code:

@@ -10,7 +10,7 @@ Use centered alignment when the piece should feel formal, still, or ceremonial, 
 
 Keep one text alignment on a page. A centered headline over flush-left body, with a flush-right date, asks the eye to start over at every block. If you mix alignments, the mix has to be the idea, and the shared edges still have to be visible.
 
-Align to the content, not to the decorative edge of a box, unless that edge is the axis you intend. On a screen, align labels, fields, and buttons to the same column. In a paragraph, use either a first-line indent or space between paragraphs. Williams treats using both as a spacing error (Chapter 9).
+Align to the content, not to the decorative edge of a box, unless that edge is the axis you intend. On a screen, align labels, fields, and buttons to the same column. In a paragraph, use either a first-line indent or space between paragraphs. Using both is a spacing error.
 
 You may break an alignment after the rule is visible and the break is the point, for example a pull quote that steps off the column. A casual break looks like a mistake.
 

@@ -1,7 +1,5 @@
 # Word list and punctuation
 
-This reference gives the preferred spelling, usage, and punctuation for terms that come up often in developer documentation.
-
 ## Word choices
 
 | Use | When | Example |

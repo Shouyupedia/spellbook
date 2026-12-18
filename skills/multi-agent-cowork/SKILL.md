@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Multi-Agent Cowork
 
-Once this skill is invoked, the main agent only plans, dispatches and reports: it never changes a project file itself. Every change, however small, goes to a `WORK` worker whose prompt the `PROMPT` worker completed, and every change is checked by one independent `REVIEW` in a fresh context, or by a multi-model review when the user picks one. The `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context on a long run. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal with the model, reasoning effort and harness the user chooses for that role. Each one starts cold and has to learn the code again, so use as few as the work needs.
+Once this skill is invoked, the main agent only plans, dispatches and reports: it never changes a project file itself. Every change, however small, goes to a `WORK` worker, and the whole change is checked by one independent `REVIEW` in a fresh context, or by a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal with the model, reasoning effort and harness the user chooses for that role. Each one starts cold, so use as few as the work needs.
 
 **Keep these even after conversation compaction:**
 1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory and every worker's terminal name in `Cleanup workers`. Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
@@ -99,7 +99,7 @@ Written by the PROMPT worker: the relevant absolute paths, excerpts,
 interfaces, existing tests and the commands that run them, conventions
 ```
 
-- Write the skeleton in English from what the plan settled, and leave reading the code for paths, excerpts and commands to the `PROMPT` worker. Together they make the prompt self-contained.
+- Write the skeleton in English from what the plan settled, and leave reading the code to the `PROMPT` worker. Together they make the prompt self-contained.
 - The rules workers follow and their report format are in [references/work.md](references/work.md) and [references/review.md](references/review.md); do not repeat them in the prompt. Make the first `CONTEXT` line `Read <skill-dir>/references/<work|review>.md first and follow it.`, as [references/herdr.md](references/herdr.md) describes. Never point a worker at this `SKILL.md`.
 - For `REVIEW`, pass the request and where to find the change, never the worker's reply or reasoning.
 - Forbid commits, pushes, deletions and migrations unless the user asked for them.
@@ -115,7 +115,7 @@ After the last change, dispatch one fresh `REVIEW` worker over the whole change,
 
 When the acceptance check takes minutes or more, run it once yourself after the last change, save its output to a log file outside the repository, and give the reviewer the log path instead of the command.
 
-Skip the final review only when no file changed, and say so in the summary. A run that changed a file always ends in the final `REVIEW` or the multi-model review the user chose. Dispatch an earlier `REVIEW`, such as one of the plan, only when the user asks for it.
+Skip the final review only when no file changed, and say so in the summary. Dispatch an earlier `REVIEW`, such as one of the plan, only when the user asks for it.
 
 When the user chose a multi-model review, it takes the place of the `REVIEW` worker. Before starting it, read [references/multi-model-review.md](references/multi-model-review.md): what this run carries over into that skill, and how `"Fix rounds"` and `"Final summary"` apply to it.
 
@@ -138,7 +138,7 @@ When the review approves or the user stops, run "Cleanup" in [references/herdr.m
 
 ## Parallel dispatch
 
-Decide in the plan whether to fan out. Only `WORK` fans out: when the work splits into pieces that do not depend on each other's results, each large enough to justify a cold start, with write sets that do not overlap, dispatch one `WORK` per piece at the same time, all using the `WORK` model, effort and harness from `"Choose models"`. The final review is never split. Before dispatching two or more `WORK` tasks at once, read [references/parallel-dispatch.md](references/parallel-dispatch.md).
+Decide in the plan whether to fan out. Only `WORK` fans out: when the work splits into pieces that do not depend on each other's results, each large enough to justify a cold start, with write sets that do not overlap, dispatch one `WORK` per piece at the same time, all using the `WORK` model, effort and harness from `"Choose models"`. Before dispatching two or more `WORK` tasks at once, read [references/parallel-dispatch.md](references/parallel-dispatch.md).
 
 ## Final summary
 

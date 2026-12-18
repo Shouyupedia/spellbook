@@ -1,7 +1,5 @@
 # UI and interaction
 
-This reference covers how to name UI elements and describe what the reader does with them.
-
 ## Focus on the task
 
 State the outcome when the interface makes the gesture clear: "Refresh the page." Add the control and gesture when they help the reader locate or complete the action: "Click **Refresh**."

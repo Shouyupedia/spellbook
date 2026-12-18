@@ -14,7 +14,7 @@ Clickable things look clickable. A visitor should not spend a moment deciding wh
 
 You cannot make every original or inherently complex screen self-evident. The fallback is self-explanatory: appearance, well-chosen names, and a little carefully written text combine so that understanding takes almost no effort. See [omit-needless-words.md](omit-needless-words.md) before adding that text.
 
-People may not leave when a page is confusing. They may have no alternative, or they may blame themselves. Clarity still matters because most people spend less time on the page than the author hopes. The page has to work at a glance. Krug compares good lighting in a store: the visit feels easier.
+People may not leave when a page is confusing. They may have no alternative, or they may blame themselves. Clarity still matters because most people spend less time on the page than the author hopes. The page has to work at a glance.
 
 ## Examples
 

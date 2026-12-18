@@ -40,8 +40,7 @@ When guidelines differ:
 - **Review or refactor an existing document** (when the user asked only for a review, report each finding with its location and suggested wording instead of editing the file):
   1. Run `scripts/lint_docs.py` to collect candidate edits.
   2. Turn multi-step paragraphs into numbered lists under task-oriented headings.
-  3. Make the actor the subject, address the reader as "you", and move conditions ahead of actions.
-  4. Name link targets explicitly, format technical elements consistently, bold UI labels, and confirm code samples work as written.
+  3. Apply the ten rules to each sentence, and confirm code samples work as written.
 
 ## References
 

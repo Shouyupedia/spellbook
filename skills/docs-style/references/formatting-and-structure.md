@@ -1,7 +1,5 @@
 # Formatting and structure
 
-This reference covers headings, lists, procedures, tables, notices, numbers, dates, paragraphs, and cross-references.
-
 ## Headings
 
 - Use sentence case: capitalize the first word and proper nouns. "Get started with Cloud Functions", "Manage user permissions and roles", "Advanced configuration options".

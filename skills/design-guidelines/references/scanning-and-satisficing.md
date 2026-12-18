@@ -10,7 +10,7 @@ Source: Steve Krug, *Don't Make Me Think, Revisited*, 3rd edition, Chapter 2, "H
 
 **People muddle through.** They use things without a correct mental model, including people who are technically skilled. Once something works, they stick to it. Muddling can succeed and still be slow and error-prone. When the interface is clear, people find more of what you offer, you can steer them, and they feel competent. They leave for a clearer competitor even when they could have muddled through.
 
-There is no average user who will read it properly. Chapter 8 develops that point; see [usability-testing.md](usability-testing.md).
+There is no average user who will read it properly; see [usability-testing.md](usability-testing.md).
 
 ## What to do about it
 

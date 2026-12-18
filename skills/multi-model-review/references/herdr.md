@@ -82,7 +82,7 @@ Then wait with `hc-wait.py <name> <turn>`, passing the `turn` the previous wait 
 
 ## Cleanup
 
-When no follow-up round remains (see "Report and clean up" in `SKILL.md`), run `hc kill <name>` and then `hc rm <name>` for every reviewer you started. Then delete `<dir>`, unless the user chose to keep a clone in it (see "Report and clean up" in `SKILL.md`). Leave other terminals alone. Never stop or restart the hc core: every terminal of the user runs on it.
+When no follow-up round remains (see "Report and clean up" in `SKILL.md`), run `hc kill <name>` and then `hc rm <name>` for every reviewer you started. Then delete `<dir>`, unless the user chose to keep a clone in it. Leave other terminals alone. Never stop or restart the hc core: every terminal of the user runs on it.
 
 ## Requirements and limits
 

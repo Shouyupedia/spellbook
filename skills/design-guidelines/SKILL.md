@@ -13,7 +13,7 @@ The user's request, the product's design system, and any accessibility requireme
 
 Focus on **visual organization** when composing a page, slide, poster, flyer, or messy screen, and on **usability** when someone must operate a website, app, form, or navigation.
 
-On an interface, make the action clear first, then make that structure visible: proximity shows what belongs together, alignment connects elements, repetition shows separated items are the same kind of thing, and contrast shows what matters most. If a small visual inconsistency makes a screen much clearer, choose clarity; once a visual pattern is established, break it only on purpose and strongly enough to look intentional.
+On an interface, make the action clear first, then make that structure visible with the four visual principles below. If a small visual inconsistency makes a screen much clearer, choose clarity; once a visual pattern is established, break it only on purpose and strongly enough to look intentional.
 
 ## Core principles
 

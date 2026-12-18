@@ -1,6 +1,6 @@
 # Voice and tone
 
-The Google developer documentation voice sounds like a knowledgeable friend: conversational, direct, and respectful of the reader's time. This reference covers person, voice, tense, sentence order, and tone.
+The Google developer documentation voice sounds like a knowledgeable friend: conversational, direct, and respectful of the reader's time.
 
 ## Write to the reader as "you"
 
@@ -92,14 +92,13 @@ Use the following language to show how strongly the guidance applies:
 
 ## Describe components by their actions
 
-Name the component and its observable action: "A `Delimiter` object specifies where to split a string." "The client detects a connected device." This wording gives software and hardware precise technical roles.
+Name the component and its observable action: "A `Delimiter` object specifies where to split a string." "The client detects a connected device." "The load balancer marks the backend as unhealthy after three failed health checks." "Cyclic dependencies cause a compilation error."
 
 ## Keep the tone plain and professional
 
 - Give instructions directly: "Click **Save**." The word `please` belongs in requests for permission or forgiveness.
 - End sentences with periods. Emphasis comes from word choice and sentence position.
 - Choose literal wording that travels well across cultures, translation, and time.
-- Describe software in terms of what it does: "The load balancer marks the backend as unhealthy after three failed health checks." "Cyclic dependencies cause a compilation error."
 
 ## Write for a global audience
 

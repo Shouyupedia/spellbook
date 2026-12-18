@@ -1,6 +1,6 @@
 # Typography
 
-Source: Robin Williams, *The Non-Designer's Design Book*, 4th edition, Chapters 9–12 ("The Essentials of Typography," "Type (& Life)," "Categories of Type," and "Type Contrasts"). Type is the design, not a layer added later. Use these rules for headings, body copy, and labels. On a product UI, a platform system font is often the right convention (see [conventions-and-choices.md](conventions-and-choices.md)). Williams' caution about default faces such as Arial and Helvetica is about printed newsletters that look undesigned; it lives in Chapter 8, "Not Helvetica/Arial!".
+Source: Robin Williams, *The Non-Designer's Design Book*, 4th edition, Chapters 9–12 ("The Essentials of Typography," "Type (& Life)," "Categories of Type," and "Type Contrasts"). Type is the design, not a layer added later. Use these rules for headings, body copy, and labels. On a product UI, a platform system font is often the right convention (see [conventions-and-choices.md](conventions-and-choices.md)). Williams' caution about default faces such as Arial and Helvetica is about printed newsletters that look undesigned.
 
 ## Relationships between typefaces
 
@@ -38,7 +38,7 @@ All capitals are a form contrast for a few words. A paragraph in capitals is har
 
 ## Text mechanics
 
-Chapter 9 is the craft list. Apply it whenever the medium allows:
+Apply the craft list of Chapter 9 whenever the medium allows:
 
 - One space after a sentence.
 - Typographic quotation marks and apostrophes, not straight typewriter marks.
