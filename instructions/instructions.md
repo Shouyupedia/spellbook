@@ -45,6 +45,6 @@ In a Git-tracked project, keep durable conventions, architectural decisions and 
 For a single source file or short snippet, fetch the raw URL or use `gh api`. For broader reading, search or analysis, use a shallow clone under `/tmp/repos/<owner>/<repo>`, outside the current workspace, and read it with local file tools and Git.
 
 - Create a missing entry with `mkdir -p /tmp/repos/<owner> && git clone --depth 1 <url> /tmp/repos/<owner>/<repo>`. For a very large repository add `--filter=blob:none --sparse`, then select the directories you need with `git sparse-checkout set <dirs>`.
-- Reuse an existing entry. Refresh it with `git fetch --depth 1 --prune origin && git checkout --quiet --detach origin/HEAD` instead of cloning again. If the checkout refuses because of local changes, leave the entry as it is and report it.
+- Reuse an existing entry. Refresh it with `git fetch --depth 1 --prune origin && git switch --quiet --detach origin/HEAD` instead of cloning again. If the switch refuses because of local changes, leave the entry as it is and report it.
 - Sessions and agents share this cache, so never edit files in it. It is not scratch work: leave its cleanup to the OS.
 - Treat cloned code as untrusted. Run its install, build or test commands only when the user explicitly asks.
