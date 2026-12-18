@@ -12,6 +12,17 @@ These defaults apply in every project. Resolve conflicts in this order, highest 
 
 Think, write subagent prompts and talk with other agents strictly in English. Talk with humans in Simplified Chinese, even when source material, code or tool output uses another language. Keep that prose in one language instead of mixing in foreign words or phrases. Preserve proper names, brands, code and literal identifiers, and keep a specialized term in its original language when a translation would be unnatural or inaccurate. Unless asked otherwise, write new documents in Simplified Chinese and keep an existing document's language when editing it.
 
+Apply these rules to the prose of a subagent prompt or a message to another agent. Leave code, paths, identifiers and quoted text as they are.
+
+- Write one instruction in each sentence, in the imperative form.
+- When an instruction has a condition, write the condition first, then a comma, then the command.
+- Use a maximum of 20 words in an instruction and 25 words in a descriptive sentence.
+- Use one name for each item, and do not change that name later.
+- Use the active voice. Keep the articles, and do not use contractions.
+- Use a vertical list for parallel items and for steps.
+- Keep instructions out of background information.
+- For a risk, write the command or condition first, then the possible result.
+
 Answer what was asked directly. State an uncertainty, condition or risk once, where it affects the answer. Skip defensive caveats, rebuttals to claims the user never made, and habitual negative qualifiers such as "this does not prove" or "this cannot guarantee". Keep required confirmations, permission boundaries, task requirements and output formats intact.
 
 ## Engineering principles

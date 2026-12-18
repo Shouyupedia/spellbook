@@ -109,13 +109,13 @@ pi install git:github.com/Shouyupedia/spellbook
 
 [instructions/instructions.md](instructions/instructions.md) 是一份常驻的全局指令，每个会话都会读入：
 
-- 沟通：用中文回复、用英文与其他代理交流的语言约定，直接回答，不加防御性的保留语。
+- 沟通：用中文回复、用英文与其他代理交流的语言约定，写给其他代理的 prompt 的句式规则，直接回答，不加防御性的保留语。
 - 工程原则：选最简单的实现，在已能用的产品上逐步加功能，删掉过时的路径而不留兼容层，先复用已有依赖。
 - 测试：从用户实际使用的入口验证结果，如实报告没验证的部分；任务或项目要求时才加测试。
 - 项目知识写进版本库的 `docs/`，不放代理的自动记忆。
 - 外部仓库浅克隆到 `/tmp/repos/<owner>/<repo>` 并复用。
 
-文件约 6 KB，每个会话都要占用这部分上下文。按工具引用它，路径以克隆在 `~/spellbook` 为例：
+文件约 7 KB，每个会话都要占用这部分上下文。按工具引用它，路径以克隆在 `~/spellbook` 为例：
 
 - **Claude Code**：在 `~/.claude/CLAUDE.md` 里加一行 `@~/spellbook/instructions/instructions.md`。之后 `git -C ~/spellbook pull` 就会更新。
 - **Codex**：Codex 的文档只说明按目录拼接 `AGENTS.md`，没有提到引用其他文件，所以要把内容复制进 `~/.codex/AGENTS.md`。这个文件已有内容时手动合并，不要整个覆盖。每次更新仓库后重新复制。
