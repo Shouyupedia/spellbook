@@ -2,8 +2,9 @@
 """Checks the layout rules of AGENTS.md on every skill in skills/.
 
 For each skill: the directory name equals `name`, the description fits the
-1024-character limit, marketplace.json and the table in README.md list it, and
-every relative link in its Markdown files resolves. The three settings of an
+1024-character limit, SKILL.md fits its size limit, marketplace.json and the
+table in README.md list it, and every relative link in its Markdown files
+resolves. The three settings of an
 explicit-invocation skill agree, and README.md names it in its
 explicit-invocation section. A section cited by its quoted heading exists, in
 these forms:
@@ -30,6 +31,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 # The README.md section that names the explicit-invocation skills.
 EXPLICIT_SECTION = "### 显式调用"
+# After a conversation compaction, Claude Code keeps only the first 5,000 tokens
+# of an invoked skill. 16,000 bytes is about 5,000 tokens at 3.2 bytes per token,
+# a low estimate for English prose with code.
+SKILL_MD_LIMIT = 16000
 
 failed = False
 
@@ -124,6 +129,8 @@ def main():
         description = fields.get("description", "")
         check(f"{name}: name equals the directory name", fields.get("name"), name)
         check(f"{name}: description holds 1 to 1024 characters", 1 <= len(description) <= 1024, True)
+        size = len((skill / "SKILL.md").read_bytes())
+        check(f"{name}: SKILL.md holds at most {SKILL_MD_LIMIT} bytes", size if size > SKILL_MD_LIMIT else "fits", "fits")
         check(f"{name}: README.md lists the skill", f"(skills/{name}/SKILL.md)" in readme, True)
 
         policy = skill / "agents" / "openai.yaml"

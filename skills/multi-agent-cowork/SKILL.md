@@ -6,19 +6,25 @@ disable-model-invocation: true
 
 # Multi-Agent Cowork
 
-Once this skill is invoked, the main agent only plans, dispatches and reports: it never changes a project file itself. Every change, however small, goes to a `WORK` worker, and the whole change is checked by one independent `REVIEW` in a fresh context, or by a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal with the model, reasoning effort and harness the user chooses for that role. Each one starts cold, so use as few as the work needs.
+Once this skill is invoked, the main agent plans, dispatches and reports. It changes a project file itself only as a direct edit of a few lines (`"Direct edit"`). Every other change, however small, goes to a `WORK` worker, and the whole change is checked by one independent `REVIEW` in a fresh context, or by a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal with the model, reasoning effort and harness the user chooses for that role. Each one starts cold, so use as few as the work needs.
 
 **Keep these even after conversation compaction:**
-1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory and every worker's terminal name in `Cleanup workers`. Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
+1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory in `Cleanup workers`: after a compaction, read its `state.json` ("Run state" in [references/herdr.md](references/herdr.md)). Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
 2. Write the final summary only after both items are closed.
-3. Never create, edit or delete a project file in this session, however small the change. Every change, a fix after a review included, goes to a `WORK` worker, and the whole change goes through the final `REVIEW` or the multi-model review (`"Final REVIEW"`).
+3. Change a project file in this session only as a direct edit that `tree-state.py direct` accepts (`"Direct edit"`): on exit `4`, undo your edit and use the full flow. Every other change, a fix after a review included, goes to a `WORK` worker, and the whole change goes through the final `REVIEW` or the multi-model review (`"Final REVIEW"`).
 4. After each review round that asks for changes, send the user a round report with your fix plan and change no file until they answer, unless they asked you to fix autonomously, which runs at most 3 fix rounds in a row (`"Fix rounds"`).
 5. Every prompt for a fresh `WORK` or `REVIEW` worker goes through the `PROMPT` worker: write only the skeleton yourself, and read the `PROMPT` worker's report, not the code context it wrote (`"Prompt format"`).
 6. Think and talk with other agents strictly in English.
 
-## Check herdr-core first
+## Check tools and paths first
 
-Run `command -v hc` before anything else. If it prints nothing, tell the user that `multi-agent-cowork` runs every worker through herdr-core (`hc`, https://herdr.dev) and needs it installed, then stop: do not plan, dispatch or change any file. Stop the same way if none of `agy`, `claude`, `codex` and `pi` is installed.
+Run `command -v hc python3` before anything else. If `hc` is missing, tell the user that `multi-agent-cowork` runs every worker through herdr-core (`hc`, https://herdr.dev) and needs it installed, then stop: do not plan, dispatch or change any file. Stop the same way if `python3` is missing, since the scripts need it, or if none of `agy`, `claude`, `codex` and `pi` is installed.
+
+The run uses paths outside the repository: this skill's directory and multi-model-review's (read), and the `multi-agent-cowork` and `multi-model-review` directories under `$HOME/.cache/` and `$HOME/.config/`. Name them to the user. Where your instructions require approval for outside paths, get it once, for all of them, before you create anything there.
+
+## Direct edit
+
+When the whole request looks like one edit of a few lines, read [references/direct-edit.md](references/direct-edit.md) before you plan: when you may make and review the change yourself, with no worker, and how `tree-state.py direct` measures it. Never split a request to fit, and make no direct edit while a worker of this run is open.
 
 ## Roles
 
@@ -33,44 +39,26 @@ Design and planning have no worker type. The main agent holds the conversation a
 ## Flow
 
 1. **Plan.** Settle the design, the open questions and the acceptance criteria (the command that proves the work, where one exists) yourself. Tell the user the plan before dispatching: steps, files, and how it will be checked. When the work splits for `"Parallel dispatch"`, also say how many `WORK` tasks run at once and which files each owns. Stop for an answer only when the request leaves a decision open that is costly to reverse.
-2. **Dispatch.** Every change goes to a `WORK` worker, however small, even one shorter than the prompt that delegates it. Before the first dispatch, ask for each role’s settings and the review mode (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
-3. **Gate each result.** Right before each dispatch, a request to the `PROMPT` worker included, record the commit, the staged tree and the working tree, untracked files included. This prints three hashes and leaves what is staged alone; `<root>` is the repository root and `<dir>` the run's exchange directory:
+2. **Dispatch.** In this flow every change goes to a `WORK` worker, however small, even one shorter than the prompt that delegates it. Before the first dispatch, ask for each role’s settings and the review mode (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
+3. **Gate each result.** Right before each dispatch, a request to the `PROMPT` worker included, record the commit, the staged tree and the working tree, untracked files included. This prints three hashes and leaves the repository's index and objects alone; `<root>` is the repository root and `<dir>` the run's exchange directory:
 
    ```sh
-   rm -f <dir>/snap.index && { git -C <root> rev-parse --verify -q HEAD || echo unborn; } &&
-     git -C <root> write-tree &&
-     GIT_INDEX_FILE=<dir>/snap.index git -C <root> add -A &&
-     GIT_INDEX_FILE=<dir>/snap.index git -C <root> write-tree
+   python3 <skill-dir>/scripts/tree-state.py record <root> <dir>
    ```
 
-   When the worker finishes (for a parallel wave, once the whole wave has), record all three again and list what changed with `git -C <root> diff --name-status <before> <after>`, once for the two staged trees and once for the two working trees. Every listed path must sit inside the `SCOPE` of a worker in that dispatch, a `REVIEW` must leave the list empty apart from output its acceptance check wrote, a `PROMPT` worker must leave it empty, and `HEAD` may move only when `SCOPE` allows commits. In a repository with no commit yet, the first hash is `unborn`; it stays so unless a worker committed. The snapshot does not cover files matched by `.gitignore`, edits inside submodules, or line-ending-only changes Git normalizes. Outside Git, check the files listed in a `WORK` report's `CHANGES` instead; `REVIEW` and `PROMPT` reports list no files, so outside Git nothing checks that they left the project unchanged: say so in the plan. Then read the report: on `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
+   If it exits with `3`, it found large files to copy: do what its message says. When the worker finishes (for a parallel wave, once the whole wave has), list what changed since with `python3 <skill-dir>/scripts/tree-state.py changes <root> <dir> <the three hashes>`: it prints `unchanged`, or a moved commit and each changed path, staged or in the working tree. Every listed path must sit inside the `SCOPE` of a worker in that dispatch, a `REVIEW` must leave the list empty apart from output its acceptance check wrote, a `PROMPT` worker must leave it empty, and `HEAD` may move only when `SCOPE` allows commits. In a repository with no commit yet, the first hash is `unborn`; it stays so unless a worker committed. The snapshot does not cover files matched by `.gitignore`, edits inside submodules, or line-ending-only changes Git normalizes. Outside Git, check the files listed in a `WORK` report's `CHANGES` instead; `REVIEW` and `PROMPT` reports list no files, so outside Git nothing checks that they left the project unchanged: say so in the plan. Then read the report: on `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
 4. **Final REVIEW** (or the **multi-model review** the user chose), then, if it asks for changes, a round report and the **fix rounds** the user asks for, then the **final summary**. Each has a section below.
 
 ## Choose models
 
-Before the first dispatch, use the question tool (`AskUserQuestion` in Claude Code, a numbered list where there is none). Label each question with the role. Keep each role's three questions together where possible; `AskUserQuestion` allows four questions per call and four options per question. Keep the answers through cleanup, including after compaction.
+Before the first dispatch, use the question tool (`AskUserQuestion` in Claude Code, a numbered list where there is none). Before you ask, read [references/settings.md](references/settings.md). Label each question with the role. Keep each role's three questions together where possible; `AskUserQuestion` allows four questions per call and four options per question. Never substitute a model, effort or harness yourself.
+
+**Saved roles.** When the request names no settings, first offer the saved roles as "Saved roles" in [references/settings.md](references/settings.md) describes. If the user reuses them, skip the questions below.
 
 1. **`PROMPT`**: ask for its model, effort and harness. Use these for all code contexts, including those for `REVIEW`. Do not default to the main session.
 2. **`WORK`**: ask for its model, effort and harness. Explain that one answer covers all `WORK` tasks, including parallel tasks and fixes.
-3. **Review mode**: if `<skill-dir>/../multi-model-review/SKILL.md` is absent, use a single review and say why in the plan. Otherwise offer a single review or a multi-model review with 2, 3 or 4 reviewers (allow a larger count). Offer a saved set as the second option in place of 4 when available.
+3. **Review mode**: if `<skill-dir>/../multi-model-review/SKILL.md` is absent, use a single review and say why in the plan. Otherwise offer a single review or a multi-model review with 2, 3 or 4 reviewers (allow a larger count). Offer a saved set as the second option in place of 4 when available. Say in the multi-model options that you then verify every finding by reading the code, which uses this session's context.
 4. **Reviewers**: for a single `REVIEW`, ask for its own model, effort and harness. Suggest a different model family from `WORK` first for independence. For a multi-model review, read multi-model-review's `SKILL.md` and follow multi-model-review's "Ask for the reviewers" with the count or saved set already chosen. Do not also configure a single `REVIEW`.
-
-Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved set. It must be a JSON list of at least two reviewers, each with a nonempty model and effort and a supported harness: `{"model": "<model>", "effort": "<effort>", "harness": "<agy|claude|codex|pi>"}`. Ignore incomplete or invalid sets. Show every model, effort and harness in the option; reuse them only if the user picks it.
-
-Ask separately for the model, reasoning effort and harness. Skip only answers the user already gave. Never infer the harness from the model or copy settings from another role or reviewer.
-
-- Model options: the session's model and candidates from installed tools (`agy models`, Claude Code's `/model` picker or aliases such as `sonnet` and `opus`, `codex debug models`, `pi --list-models`). Allow a custom ID. For Magpie models in agy, list candidates with `magpie agy run models` (see "Model IDs" in [references/herdr.md](references/herdr.md)).
-- Effort options: `high`, `low`, `medium`, `xhigh`, or another supported level.
-- Harness options: offer installed tools only, explaining their permissions. If only one is installed, ask the user to confirm it.
-
-| Harness | Launch policy |
-|---|---|
-| `agy` | `--dangerously-skip-permissions` approves all tool requests |
-| `claude` | Claude Code uses `--permission-mode auto` to review tool requests; relay any prompts to the user |
-| `codex` | `--approve-for-me` routes approval requests to automatic review in the workspace-write sandbox |
-| `pi` | Use Pi's own settings |
-
-Use the selected harness's model ID (see "Model IDs" in [references/herdr.md](references/herdr.md)). If a tool is missing or a combination is unsupported, explain why and ask the user to revise only the affected selection, even for a saved set. Never substitute a model, effort or harness yourself.
 
 ## Prompt format
 

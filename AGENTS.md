@@ -8,7 +8,7 @@ This repository is a library of agent skills. Each skill is `skills/<name>/SKILL
 - `.claude-plugin/marketplace.json`: publishes every skill as one Claude Code plugin, `shouyu-spellbook`. `package.json` makes the repository a pi package that takes every skill in `skills/`.
 - `instructions/instructions.md`: global defaults that users import into their user-level `CLAUDE.md` or `AGENTS.md`, so they load in every session. It is written for agents, in English. Keep it short: every session pays for it. Keep `SKILL.md` files out of `instructions/`, and do not name a file there `AGENTS.md`, `CLAUDE.md` or `GEMINI.md`, so that no tool loads it as a skill or as this directory's rules.
 - `science-coding/`: a standing-rule template (`AGENTS.md`) that users copy into a scientific project, and its README. It is not the `science-coding` skill, which is `skills/science-coding/`, and its rules do not govern work in this repository.
-- `tests/`: the checks under "Checks". `evals/`: trigger evals for `claude plugin eval`, described in [evals/README.md](evals/README.md).
+- `tests/`: the checks under "Checks"; `tests/local/` holds a check to run by hand, described there. `evals/`: trigger evals for `claude plugin eval`, described in [evals/README.md](evals/README.md).
 - `docs/`: usage of `multi-agent-cowork` and `multi-model-review` for people, and `verification-status.md`, which lists the flows that were run for real and those that were not. Update that list when you change or test a flow. `docs/archive/` holds old plans and reviews that name files and flows since removed: do not update it or take it as current.
 
 ## Language
@@ -20,6 +20,7 @@ This repository is a library of agent skills. Each skill is `skills/<name>/SKILL
 
 - `description` is loaded into every session. Keep it to when the skill applies.
 - Keep `SKILL.md` to what every use of the skill needs. Move material that only some uses need into `references/`, and say in `SKILL.md` when to read each file.
+- Keep each `SKILL.md` within 16,000 bytes, which `tests/skills-layout.py` checks: after a conversation compaction, Claude Code keeps only the first 5,000 tokens of an invoked skill.
 - Refer to another section by its quoted heading, never by its number.
 - Scripts run with the system `python3` or `bash` and use only the standard library: a skill installed by copying has no environment to install packages into.
 
@@ -29,11 +30,11 @@ Several texts exist in more than one place so that each skill can be installed a
 
 | Text | Copies | Checked by |
 | :--- | :--- | :--- |
-| `scripts/hc-wait.py` | `multi-agent-cowork` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
+| `scripts/hc-wait.py`; `scripts/tree-state.py`, which records the commit, the staged tree and the working tree; and `references/settings.md`: how to ask for a model, effort and harness, the harness launch policies, the saved reviewer set and the saved roles | `multi-agent-cowork` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
 | A section cited by its quoted heading, in the same skill or as `<skill>'s "<heading>"` | The file that holds the heading | `tests/skills-layout.py` |
 | `hc` launch commands, model IDs, blocked agents, requirements | `references/herdr.md` in `multi-agent-cowork` and in `multi-model-review`, equal once worker and reviewer wording is evened out | `tests/multi-model-review-sync.sh` |
-| Saved reviewer set format and path, model and effort options, harness choices and approval policies, the limit on autonomous fix rounds | `SKILL.md` of `multi-model-review` and of `multi-agent-cowork`, the same lines in both | `tests/multi-model-review-sync.sh` |
-| Command that records the commit, the staged tree and the working tree | `SKILL.md` of `multi-model-review` and of `multi-agent-cowork`, equal apart from the name of the temporary index | `tests/multi-model-review-sync.sh` |
+| The limit on autonomous fix rounds | `SKILL.md` of `multi-model-review` and of `multi-agent-cowork`, the same lines in both | `tests/multi-model-review-sync.sh` |
+| The limit of a direct edit | `DIRECT_FILES` and `DIRECT_LINES` in `scripts/tree-state.py`, and the same numbers in `references/direct-edit.md` of `multi-agent-cowork` and in `docs/multi-agent-cowork.md` | `tests/multi-agent-cowork-tree-state.sh` for the reference; nothing for the document |
 | Science rules: no unrequested test, backup or dump files, stage products, masks, real-slice checks | `science-coding/AGENTS.md`, `skills/science-coding/SKILL.md` with its `references/`, and the worker block in `skills/science-coding/references/multi-agent-cowork.md`, each worded for its reader | Nothing: reread all three |
 | What `multi-agent-cowork` and `multi-model-review` do and need | The skill files, `docs/multi-agent-cowork.md`, `docs/multi-model-review.md`, and the requirements in `README.md` | Nothing: reread those documents |
 
@@ -57,4 +58,6 @@ python3 tests/docs-style-lint.py || status=1
 [ "$status" = 0 ]
 ```
 
-`.github/workflows/tests.yml` runs the same commands on every push to `master` and on pull requests. The trigger evals start paid model sessions and are not part of these checks; run them as [evals/README.md](evals/README.md) describes when you change how `multi-agent-cowork` is invoked.
+`.github/workflows/tests.yml` runs the same commands on every push to `master` and on pull requests. The trigger evals start paid model sessions and are not part of these checks; run them as [evals/README.md](evals/README.md) describes when you change a skill's `description` or how an explicit-invocation skill is invoked.
+
+After you upgrade `hc` or a harness CLI, or change a launch command, also run `python3 tests/local/harness-contract.py`. It checks every option of the launch commands in both `references/herdr.md` files against the installed tools' `--help`, and the `hc get --json` fields that `hc-wait.py` reads. It skips a tool that is not installed, starts and removes one hc terminal, and is not part of CI.

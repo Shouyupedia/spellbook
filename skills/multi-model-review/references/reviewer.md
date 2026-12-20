@@ -15,4 +15,4 @@ Rules:
 
 Write the report in the format of `assets/report-template.md` in this skill's directory, to the path your first message names, then reply with only that path. A report with no findings is a valid result.
 
-When a later message asks you to re-check fixes or answer a question, do that, write a full report in the same format to the path that message names, and reply with only that path.
+When a later message names a request file, read that file and do what it asks: re-check fixes or answer a question. Write a full report in the same format to the path that message names, and reply with only that path.

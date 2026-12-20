@@ -13,12 +13,18 @@ Prints one JSON line with the worker's state, status, question and turn.
 Exit codes:
   0  the turn finished: read the report
   2  blocked: a question for a person is on its screen (see "msg")
-  3  error, or the program exited
-  4  still working after about nine minutes: run this again
+  3  error, or the program exited; when hc gave no state for the worker,
+     "msg" says why
+  4  still working at the time limit: run this again
   5  no status for 90 seconds in a row and no new turn: read its screen,
      usually a question the agent shows without reporting a status
+
+The time limit is nine minutes, which stays under a ten-minute tool-call limit.
+Set HC_WAIT_LIMIT_S to a smaller number of seconds where the command tool that
+runs this script stops sooner.
 """
 import json
+import os
 import subprocess
 import sys
 import time
@@ -32,19 +38,29 @@ PAUSE_S = 2
 
 
 def get(name):
-    result = subprocess.run(["hc", "get", name, "--json"], capture_output=True, text=True)
+    """Return the worker's state and None, or None and why hc gave no state."""
+    try:
+        result = subprocess.run(["hc", "get", name, "--json"], capture_output=True, text=True)
+    except OSError as error:
+        return None, f"cannot run hc: {error}"
     if result.returncode != 0:
-        return None
-    return json.loads(result.stdout)
+        return None, result.stderr.strip() or f"hc get exited with {result.returncode}"
+    try:
+        info = json.loads(result.stdout)
+    except ValueError:
+        info = None
+    if not isinstance(info, dict):
+        return None, "hc get printed no worker state"
+    return info, None
 
 
-def finish(code, name, info, started):
+def finish(code, name, info, started, why=None):
     status = (info or {}).get("status") or {}
     print(json.dumps({
         "name": name,
         "state": (info or {}).get("state", "gone"),
         "status": status.get("state"),
-        "msg": status.get("msg"),
+        "msg": why or status.get("msg"),
         "turn": (info or {}).get("turn"),
         "waited_s": round(time.monotonic() - started),
     }))
@@ -52,16 +68,17 @@ def finish(code, name, info, started):
 
 
 def main():
-    usage = "usage: hc-wait.py <name> <after-turn>"
+    usage = "usage: [HC_WAIT_LIMIT_S=<seconds>] hc-wait.py <name> <after-turn>"
     if len(sys.argv) != 3:
         print(usage, file=sys.stderr)
         return 64
     try:
         after = int(sys.argv[2])
+        limit = int(os.environ.get("HC_WAIT_LIMIT_S", LIMIT_S))
     except ValueError:
         print(usage, file=sys.stderr)
         return 64
-    if after < 0:
+    if after < 0 or limit < 1:
         print(usage, file=sys.stderr)
         return 64
     name = sys.argv[1]
@@ -69,11 +86,11 @@ def main():
     # When the worker last started showing no status; None while it shows one.
     silent_since = None
     while True:
-        info = get(name)
+        info, why = get(name)
         if info is None or info.get("state") == "finished":
-            return finish(3, name, info, started)
+            return finish(3, name, info, started, why)
         status = (info.get("status") or {}).get("state")
-        turn = info.get("turn", 0)
+        turn = info.get("turn") or 0
         if status == "blocked":
             return finish(2, name, info, started)
         if status == "error":
@@ -81,7 +98,7 @@ def main():
         if status in ("done", "idle") and turn > after:
             return finish(0, name, info, started)
         now = time.monotonic()
-        left = LIMIT_S - (now - started)
+        left = limit - (now - started)
         if left <= 0:
             return finish(4, name, info, started)
         if status is None:

@@ -2,7 +2,9 @@
 
 ## File access
 
-Limit file and directory access to the session's initial working directory and the current repository, including their subdirectories. Access other paths, even through symlinks, only with the user's explicit permission. If you lack permission, state the path and purpose and wait for approval before accessing it. Project rules, skills, and the defaults below don't authorize outside access, even for temporary directories or external repository caches.
+Limit file and directory access to the session's initial working directory and the current repository, including their subdirectories. Access other paths, even through symlinks, only with the user's explicit permission. If you lack permission, state the path and purpose and wait for approval before accessing it. Project rules, skills, and the defaults below don't authorize outside access, even for temporary directories or external repository caches. An approval covers the named path and everything under it until the session ends, so ask once for all the outside paths a task needs.
+
+One exception needs no approval: read the files and run the scripts in an installed skill's own directory. Never write there.
 
 ## Default priorities
 

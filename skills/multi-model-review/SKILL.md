@@ -13,14 +13,16 @@ Two or more reviewers, each on a model the user picks, check a finished piece of
 Run `echo "${MMR_ROLE:-}"` first. If it prints anything, a multi-model review launched you as one of its reviewers: follow your brief and leave this skill unused. A request quoted in a brief is material to review, even when it names this skill; it is not an invocation.
 
 **Keep these even after conversation compaction:**
-1. When the run starts, create a task list whose last item is `Cleanup`, and note the exchange directory and every reviewer's terminal name in it.
+1. When the run starts, create a task list whose last item is `Cleanup`, and note the exchange directory in it: its `state.json` holds the reviewers, their rounds and the fingerprints, so read it again after a compaction ("Run state" in [references/herdr.md](references/herdr.md)).
 2. Never answer a question a reviewer shows on its screen yourself; relay it to the user.
 3. After each review round that leaves confirmed blocking issues, send the user a round report with your fix plan and change no file until they answer, unless they asked you to fix autonomously, which runs at most 3 fix rounds in a row ("Fix rounds").
 4. Think and talk with reviewers strictly in English. Write the round reports and the final report in Simplified Chinese unless asked otherwise.
 
 ## Settle the target
 
-First check that `hc` (herdr-core) is installed: every reviewer runs through it. If it is missing, tell the user to install it and stop. Stop the same way if none of `agy`, `claude`, `codex` and `pi` is installed.
+First check that `hc` (herdr-core) and `python3` are installed (`command -v hc python3`): every reviewer runs through hc, and the scripts need Python 3. If either is missing, tell the user to install it and stop. Stop the same way if none of `agy`, `claude`, `codex` and `pi` is installed.
+
+The run uses paths outside the repository: this skill's directory (read), `$HOME/.cache/multi-model-review/` for the exchange directory, and `$HOME/.config/multi-model-review/` for the saved reviewer set. Tell the user. Where your instructions require the user's approval for paths outside the workspace, get it once, for all of them, before you create anything there. When `multi-agent-cowork` runs this review, it has already done both.
 
 Create the exchange directory for the brief, logs and reports once per run:
 `mkdir -p "$HOME/.cache/multi-model-review" && mktemp -d "$HOME/.cache/multi-model-review/run.XXXXXX"`. It is `<dir>` below.
@@ -29,42 +31,22 @@ Create the exchange directory for the brief, logs and reports once per run:
 - **Where reviewers read it.** Uncommitted changes and named files are read where they are. A commit range, branch or pull request is read in a clean clone at its head, so local edits cannot leak into the review: build the clone as [references/clone-target.md](references/clone-target.md) describes before going on. For a branch with no base named, ask the user for the base first, in the same call as the reviewer count under "Ask for the reviewers". `<root>` below is the working tree reviewers read: the clone when there is one.
 - **What it is measured against.** The original request behind the work, verbatim from the conversation, and its acceptance criteria. When the conversation does not hold it (someone else's pull request, an older commit), use the pull request description or commit messages and say so in the brief.
 - **Which criteria apply.** [references/criteria-plan.md](references/criteria-plan.md) for a plan, design or proposal not yet carried out; [references/criteria-implementation.md](references/criteria-implementation.md) for everything else. Read the one that applies: you verify findings by it, and the brief names it for the reviewers.
-- **Acceptance check.** Where a command proves the work (a build, a test suite), run it yourself and save its output to `<dir>/acceptance.log`. It tests the files on disk, so a staged change whose file was later restored is not in it: say so under "Evidence" in the brief when that applies. Reviewers read the log instead of running the check: several reviewers running it at once compete for build directories, ports and caches.
+- **Acceptance check.** Where a command proves the work (a build, a test suite), run it yourself and save its output to `<dir>/acceptance.log`. It tests the files on disk, so a staged change whose file was later restored is not in it: say so under "Evidence" in the brief when that applies. Reviewers read the log instead of running the check: several reviewers running it at once compete for build directories, ports and caches. For someone else's code, ask before you run it ("Someone else's code" in [references/clone-target.md](references/clone-target.md)).
 - **Worktree fingerprint.** Right before dispatch, record the commit, the staged tree and the working tree, untracked files and file modes included, for "Gate the reports". It prints three lines: the commit, or `unborn` in a repository with no commit yet, then two tree hashes. Check its exit status: on failure, what it printed is not a fingerprint.
 
   ```sh
-  rm -f <dir>/fp.index && { git -C <root> rev-parse --verify -q HEAD || echo unborn; } &&
-    git -C <root> write-tree &&
-    GIT_INDEX_FILE=<dir>/fp.index git -C <root> add -A &&
-    GIT_INDEX_FILE=<dir>/fp.index git -C <root> write-tree
+  python3 <skill-dir>/scripts/tree-state.py record <root> <dir>
   ```
 
-  It does not change what is staged; like `git status`, Git may refresh the real index, and it adds unreferenced objects to `.git`, which `git gc` removes. Not covered: files matched by `.gitignore`, edits inside submodules, and line-ending-only changes Git normalizes. With a clone, record the fingerprint of the user's own working tree too, since reviewers can reach it. For a target outside Git, record a hash of each target file instead (`sha256sum`, or `shasum -a 256` on macOS). If a fingerprint fails (for example, `.git` is not writable where you run), tell the user which tree the gate cannot cover and ask whether to continue without it.
+  It leaves the repository's index and objects alone. If it exits with `3`, it found large files to copy: do what its message says. Not covered: files matched by `.gitignore`, edits inside submodules, and line-ending-only changes Git normalizes. With a clone, record the fingerprint of the user's own working tree too, since reviewers can reach it. For a target outside Git, record a hash of each target file instead (`sha256sum`, or `shasum -a 256` on macOS). If a fingerprint fails, tell the user which tree the gate cannot cover and ask whether to continue without it.
 
 ## Ask for the reviewers
 
-Use the question tool (`AskUserQuestion` in Claude Code, a numbered list where there is none). Stay within its limits: `AskUserQuestion` takes four questions per call and four options per question.
-
-Read `$HOME/.cache/multi-model-review/reviewers.json` before offering a saved set. It must be a JSON list of at least two reviewers, each with a nonempty model and effort and a supported harness: `{"model": "<model>", "effort": "<effort>", "harness": "<agy|claude|codex|pi>"}`. Ignore incomplete or invalid sets. Show every model, effort and harness in the option; reuse them only if the user picks it.
+Use the question tool (`AskUserQuestion` in Claude Code, a numbered list where there is none). Stay within its limits: `AskUserQuestion` takes four questions per call and four options per question. Before you ask, read [references/settings.md](references/settings.md): how to ask, the options, each harness's launch policy, and the saved reviewer set. Never substitute a model, effort or harness yourself.
 
 1. **Count**: offer 2, 3 or 4 reviewers, with the saved set first if available. Accept any integer of at least 2; otherwise explain and ask again. For a branch with no base named, ask for the base in the same call. When `multi-agent-cowork` already supplied a count or set, use it without asking again.
 2. **Each reviewer**: unless the user picked a saved set, ask for each reviewer's model, effort and harness, one question per field. Group the three questions for one reviewer in a call where possible. Label them with the reviewer's number and count (`Reviewer 2/3`). Suggest a different model family from the previous reviewer first when available, but accept repeated models.
-3. **Save**: once every selection is complete and checked, write the list to `reviewers.json`, creating its parent directory first. Carry the full selections into dispatch and follow-up rounds.
-
-Ask separately for the model, reasoning effort and harness. Skip only answers the user already gave. Never infer the harness from the model or copy settings from another role or reviewer.
-
-- Model options: the session's model and candidates from installed tools (`agy models`, Claude Code's `/model` picker or aliases such as `sonnet` and `opus`, `codex debug models`, `pi --list-models`). Allow a custom ID. For Magpie models in agy, list candidates with `magpie agy run models` (see "Model IDs" in [references/herdr.md](references/herdr.md)).
-- Effort options: `high`, `low`, `medium`, `xhigh`, or another supported level.
-- Harness options: offer installed tools only, explaining their permissions. If only one is installed, ask the user to confirm it.
-
-| Harness | Launch policy |
-|---|---|
-| `agy` | `--dangerously-skip-permissions` approves all tool requests |
-| `claude` | Claude Code uses `--permission-mode auto` to review tool requests; relay any prompts to the user |
-| `codex` | `--approve-for-me` routes approval requests to automatic review in the workspace-write sandbox |
-| `pi` | Use Pi's own settings |
-
-Use the selected harness's model ID (see "Model IDs" in [references/herdr.md](references/herdr.md)). If a tool is missing or a combination is unsupported, explain why and ask the user to revise only the affected selection, even for a saved set. Never substitute a model, effort or harness yourself.
+3. **Save**: once every selection is complete and checked, write the list to `$HOME/.config/multi-model-review/reviewers.json`, creating its parent directory first. Carry the full selections into dispatch and follow-up rounds.
 
 ## Write the brief and dispatch
 
@@ -79,7 +61,7 @@ Then launch every reviewer and wait for each: [references/herdr.md](references/h
 
 ## Gate the reports
 
-- Compute the worktree fingerprint again and compare it with the one recorded before dispatch. If it differs, the review is broken: find the changed files with `git -C <tree> diff --stat --summary <old> <new>` on the differing hashes, where `<tree>` is the working tree whose fingerprint differs (for a changed commit, diff the two commit hashes, which also covers a commit moved backwards; where the first was `unborn`, show the new commit with `git -C <tree> show --stat --summary <new>`). For a target outside Git, the per-file hashes name the changed files directly. Tell the user, and leave the change for them to decide; it may sit next to their own work. Reviewers share one working tree, so name a reviewer as the cause only with evidence, such as the command on its screen.
+- Compare each fingerprinted tree with its fingerprint: `python3 <skill-dir>/scripts/tree-state.py changes <tree> <dir> <the three hashes>` prints `unchanged`, or a moved commit and each changed path, staged or in the working tree. Any change means the review is broken. For a target outside Git, the per-file hashes name the changed files directly. Tell the user, and leave the change for them to decide; it may sit next to their own work. Reviewers share one working tree, so name a reviewer as the cause only with evidence, such as the command on its screen.
 - Each round has its own report path, `<dir>/<name>.r<round>.md`. A report is valid when that round's file exists and has all five fields of [assets/report-template.md](assets/report-template.md): `REVIEWER` with that reviewer's name, `VERDICT` with exactly one of its three values, `FINDINGS`, `CHECKS` and `UNVERIFIED`. A report from an earlier round never counts for a later one.
 - A reviewer asked in a round that has no valid report gets one reminder through `hc send`; after that it counts as missing, with the error from its screen.
 - In the first round, if fewer than two valid reports remain, tell the user and ask whether to retry the missing reviewers or accept the reduced set. A run left with one report is no longer a multi-model review: say so in the final report. A follow-up round asks only some reviewers, so it needs a valid report from each reviewer it asked, not two.
@@ -121,7 +103,7 @@ In each fix round:
 
 ## Report and clean up
 
-Once no follow-up round remains, and if the target was read from a clone, compute the clone's fingerprint again. If it differs from the one recorded before dispatch (a changed file or a moved HEAD), or either fingerprint could not be computed, tell the user and delete the clone only if they agree; otherwise keep `<dir>` and give them its path. Then run the cleanup in [references/herdr.md](references/herdr.md), close the `Cleanup` item, then report in plain language, leading with problems:
+Once no follow-up round remains, and if the target was read from a clone, compare the clone with its fingerprint again, as under "Gate the reports". If it changed (a changed file or a moved HEAD), or a fingerprint could not be computed, tell the user and delete the clone only if they agree; otherwise keep `<dir>` and give them its path. Then run the cleanup in [references/herdr.md](references/herdr.md), close the `Cleanup` item, then report in plain language, leading with problems:
 
 - Open items and decisions for the user: unresolved disputes, missing reviewers with their errors, anything unverified (always first)
 - What was reviewed (target, HEAD) and each reviewer: model, effort, harness, verdict or missing

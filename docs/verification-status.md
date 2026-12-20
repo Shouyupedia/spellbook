@@ -2,6 +2,18 @@
 
 本文记录 `multi-agent-cowork` 和 `multi-model-review` 的哪些流程在真实环境里跑过，哪些只做了静态检查。改动这些流程后，更新对应的条目。2026-12-06 及以前各次实测的过程和数据见[归档的计划记录](archive/plan.md)，之后的只记在本表。
 
+## 按运行环境一览
+
+每个格子写最近一次实测的日期和工具版本，过程和数据见“已实测”里对应日期的条目。“未实测”指当前的启动命令没有在真实运行里试过。各次实测用的都是 herdr-core 0.1.23。升级某个工具后，先运行 `python3 tests/local/harness-contract.py` 核对启动命令用到的选项还在，再重跑对应的格子。
+
+| 流程 | agy | Claude Code | Codex | Pi |
+| :--- | :--- | :--- | :--- | :--- |
+| `multi-agent-cowork` 的代理：启动、首轮等待、`hc send` 续轮、写报告 | 2026-12-16，agy 1.5.31，Magpie 模型 | 未实测。2026-12-15 用 2.1.347 运行到仓库信任提示为止 | 未实测。2026-12-06 的 `REVIEW` 用的是按角色选择运行环境之前的启动命令 | 2026-12-15，Pi 1.10.0，`PROMPT`、`WORK` 和 `REVIEW` 各一个；不带自动审批扩展时未实测 |
+| `multi-model-review` 的评审代理：启动、首轮等待、`hc send` 续轮、写报告 | 2026-12-16，agy 1.5.31，Magpie 模型 | 未实测。2026-12-15 用 2.1.347 运行到交换目录信任提示为止 | 未实测。2026-12-06 的评审用的是之前的启动命令 | 2026-12-08，4 个评审代理，当时带 pi-automode 扩展启动；不带自动审批扩展时未实测 |
+| 从调用技能到最终总结的完整流程 | 未实测 | 未实测。2026-12-06 的运行用的是之前的启动命令 | 未实测 | 2026-12-15，`multi-agent-cowork` 单模型评审；2026-12-08，`multi-model-review` |
+| 信任和审批提示的上报 | 2026-12-16：`blocked`，退出码 `2`；批准后继续等待并完成 | 2026-12-15：仓库信任为 `blocked`，退出码 `2`；交换目录信任不上报状态，退出码 `5` | 未实测 | 未实测 |
+| `MMR_ROLE=reviewer` 传到代理执行命令的 shell | 未实测 | 未实测 | 未实测 | 未实测 |
+
 ## 已实测
 
 2026-12-16，在临时 Git 仓库里用 herdr-core 0.1.23 和 agy 1.5.31 验证两个技能的 Magpie 启动命令和各自的 `hc-wait.py`。终端显示的完整模型 ID 是 `magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`（`gateway` 代指网关名）。
@@ -50,14 +62,29 @@
 | `multi-agent-cowork` 经 Codex 派发 | `REVIEW` 用 GPT 模型，在隔离的 hc core 上返回结论；同一个终端里用 `hc send` 做了一轮复查 |
 | `multi-agent-cowork` 经新开的 Claude Code 派发 | `WORK` 和 `REVIEW` 用 DeepSeek 和 GLM 模型；对话记录里每条回复的模型和强度都与所选一致 |
 | `multi-model-review` 评审未提交的改动 | 3 个评审代理（Codex、Pi、Claude Code）的首轮评审、`hc send` 的后续轮次、清理后用同样的模型重新开一次评审 |
-| `multi-model-review` 的克隆和指纹 | 只在临时仓库里验证：源仓库 `.git` 只读时克隆、非默认分支、按哈希检出和生成 PR 的 diff、指纹发现权限位和暂存区的变化 |
+| `multi-model-review` 的克隆和指纹 | 只在临时仓库里验证：源仓库 `.git` 只读时克隆、非默认分支、按哈希检出和生成 PR 的 diff。当时的指纹命令已由 `scripts/tree-state.py` 取代，见下面 2026-12-20 的条目 |
 
 ## 尚未实测
+
+2026-12-20 的这些修改只做了文中写明的局部验证，没有在真实运行里试过：
+
+- 主代理在计划里列出仓库外的路径，全局规则要求时一次征得同意，并把同意写进代理的 prompt 和评审说明。带着 `instructions/instructions.md` 的文件访问规则运行时，代理是否不再各自请求许可。
+- 修复、复查和争议的请求写成 `<名称>.r<轮次>.request.md`，`hc send` 只发指向它的一句话。
+- 评审别人的代码时先告知，运行验收检查和准备依赖前先询问，评审说明标明作者并只允许只读检查。
+- 两个技能的 `state.json`：主代理是否在各步骤更新它，对话压缩后是否重新读取。
+- `run=<交换目录名>` 标签：在 herdr-core 0.1.23 上只用运行 `sleep` 和 `true` 的终端试过 `hc run --label`、`hc ls --all --label`、`hc kill` 和 `hc rm`，已结束的终端也能列出和删除。主代理是否在启动命令里带标签、清理时按标签列出终端、在总结里列出遗留的 `run.*` 目录，没有试过。
+- 保存各角色的配置（`~/.config/multi-agent-cowork/roles.json`）并在下次运行时先问是否沿用；评审组合改存到 `~/.config/multi-model-review/reviewers.json`；主代理是否在提问前读 `references/settings.md`。
+- `hc-wait.py` 的新行为只试过命令本身，用的是假的 `hc` 和真实 `hc` 上不存在的终端：没装 `hc`、输出不是 JSON 或终端不存在时退出码为 `3`，`msg` 给出原因；`HC_WAIT_LIMIT_S=3` 时 3 秒后退出码为 `4`；取值无效时退出码为 `64`。主代理是否在命令工具超时较短的宿主里设这个变量，没有试过。
+- 快照和指纹改由 `scripts/tree-state.py` 计算。只试过脚本本身，用的是临时仓库（macOS，Git 2.54.0）：
+  - `tests/multi-agent-cowork-tree-state.sh` 覆盖的：没有提交时记 `unborn`；干净的工作区不复制任何对象；发现改内容、改权限位、新增未跟踪文件、删除、只改暂存区和新提交，不报被忽略的文件；仓库的 `.git` 在记录前后逐文件相同，`.git` 只读时也能记录；路径带冒号和空格时正常；未跟踪文件超过 1 GB 时退出码为 `3` 且不复制，加 `--large` 后继续。
+  - 另外手动试过的：从子目录调用、`git worktree` 建的工作区、两个工作区同时往一个交换目录记录，以及索引里有未解决的合并冲突时退出码为 `1`。
+  - 没试过的：主代理在真实运行里调用它、遇到退出码 `3` 时按提示询问你；子模块和符号链接；用 Git LFS 的仓库。记录时 `git add` 会运行 LFS 的过滤器，过滤器可能把新文件的内容存进 `.git/lfs`，这一点没有核实。
+- `multi-agent-cowork` 的小改动边界（`references/direct-edit.md`）。`tree-state.py direct` 的判定由 `tests/multi-agent-cowork-tree-state.sh` 覆盖：正好 2 个文件、新增和删除各 10 行时通过并打印补丁；11 行、3 个文件、新建或删除文件、暂存和提交都以退出码 `4` 拒绝。没试过的是主代理的行为：是否只在条件全部满足时自己改、是否每次改完都测量、超出上限时是否撤销后改走完整流程，以及会不会把一个请求拆开。
+- `evals/` 新增的 15 条触发用例还没有运行过。
 
 2026-12-11 的这些修改只跑了 `tests/` 下的检查，没有在真实运行里试过：
 
 - 主代理在 Claude Code 等命令工具默认超时较短的宿主里，是否按 `references/herdr.md` 给等待脚本的那次调用设 10 分钟以上的超时。
-- `multi-model-review` 的指纹命令在没有任何提交的仓库里记 `unborn`。只在临时仓库里试过命令本身：有无提交时都打印三行并正常退出，仓库路径不存在时退出码非零。
 - 评审代理报 `INCOMPLETE` 或列出 `UNVERIFIED` 项之后，主代理补做检查、列为待定项，以及在 `multi-agent-cowork` 里不把它当阻塞问题。
 - `multi-agent-cowork` 把修复轮次的细则和多模型评审的衔接移到 `references/fix-rounds.md` 和 `references/multi-model-review.md` 之后，主代理是否在该读的时候读它们。
 - `science-coding` 把图的默认样式和海洋大气数据的物理约束移到 `references/figures.md` 和 `references/ocean-atmosphere.md` 之后，代理是否在画图和算诊断量前读它们。
@@ -76,7 +103,7 @@
 - 没装 `hc` 时提醒并停止；多轮修复时每轮写新的报告文件，重新启动的代理换新名称。
 - `PROMPT` 代理经 agy 运行、在并行派发时一次写多份上下文、在报告里列出骨架和代码对不上的地方，以及长任务里主代理上下文的实际节省。
 - 评审要求修改后先向你汇报问题和修改计划、等你回答，以及自主修复最多连续 3 轮。
-- 主代理不在自己的会话里改任何文件，再小的改动也派给 `WORK` 代理；评审后的修复一律交给 `WORK` 代理，包括原代理终端丢失后新开 `WORK` 代理修复，以及最终评审选多模型时不在主会话里修。
+- 除了在上限内的小改动，主代理不在自己的会话里改文件，其余改动再小也派给 `WORK` 代理；评审后的修复一律交给 `WORK` 代理，包括原代理终端丢失后新开 `WORK` 代理修复，以及最终评审选多模型时不在主会话里修。
 - 同时派发多个 `WORK`，统一用一组模型、强度和运行环境，以及并行之后按文件归属分配修复轮次。
 - 最终评审选多模型。
 - 经 Pi 派发时不带任何自动审批扩展启动。
@@ -88,5 +115,24 @@
 - 有确认的阻塞问题时先向你汇报问题和修改计划、等你回答，以及自主修复最多连续 3 轮。
 - 经 Pi 评审时不带任何自动审批扩展启动。
 - 角色守卫：`MMR_ROLE=reviewer` 是否传到 agy、Codex 和 Pi 里执行命令的 shell。
-- 指纹对权限位和暂存区以外的变化的反应。
 - 按 `assets/brief-template.md` 写评审说明、评审代理按 `assets/report-template.md` 写报告，以及按评审对象选用 `references/criteria-plan.md` 或 `references/criteria-implementation.md`。
+
+## 用来重跑的示例仓库
+
+实测尽量在同一个示例仓库上做，前后的结果才能比较。它有两个互不相关的错误，可以用来试单个任务、并行派发和修复轮次：
+
+```bash
+mkdir cowork-fixture && cd cowork-fixture && git init -q
+printf 'import sys\n\nprint(sys.argv[1] + sys.argv[2])\n' > add.py
+printf 'import sys\n\nprint(int(sys.argv[1]) + int(sys.argv[2]))\n' > sub.py
+git add . && git commit -qm init
+```
+
+`python3 add.py 2 3` 应输出 `5`，现在输出 `23`；`python3 sub.py 5 3` 应输出 `2`，现在输出 `8`。按下面的顺序补上还没实测的流程，每条跑完后更新上面的表和清单：
+
+1. 带着全局指令用 `multi-agent-cowork` 修 `add.py`，不提别的要求。这是一行的小改动：看主代理是否自己改、用 `tree-state.py direct` 测量并自查，不启动代理。
+2. 还原后再修一次，这次要求独立评审，选单模型评审：看完整流程，仓库外的路径是否只问一次，代理是否不再各自请求许可。
+3. 同一个任务，评审要求修改之后：看先汇报再修复、请求文件，以及自主修复最多连续 3 轮。
+4. 同时修 `add.py` 和 `sub.py`，并要求独立评审：看并行派发两个 `WORK`，以及按文件归属分配修复。不要求独立评审时，这两行修改仍在小改动的上限内。
+5. 最终评审选 2 个评审代理的多模型评审。
+6. 把修复推成一个 PR，用 `multi-model-review` 评审它：看克隆、指纹和从远端拉取。

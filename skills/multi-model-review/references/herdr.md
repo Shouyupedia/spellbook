@@ -6,49 +6,60 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 
 ## Launch
 
-1. Pick a name per reviewer that is unique among live terminals (`hc ls`): 1-32 characters of `a-z 0-9 - _`, such as `mmr-1`, `mmr-2`.
+1. Pick a name per reviewer that is unique among live terminals (`hc ls`): 1-32 characters of `a-z 0-9 - _`, such as `mmr-1`, `mmr-2`. Every reviewer carries the label `run=<run>`, where `<run>` is the last path component of `<dir>`. Start the state file (see "Run state").
 2. Launch every reviewer before waiting on any, with the task line as its first message. Run only the command for the selected harness. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node. `MMR_ROLE=reviewer` marks the session for the role guard in `SKILL.md`.
 
    ```sh
    # agy with a built-in model. It approves every tool request without asking.
-   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
+   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      agy --model <model> --effort <effort> --dangerously-skip-permissions \
      --add-dir "$HOME/.cache/multi-model-review" \
      -i "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
    # agy with a Magpie model. Use the full ID from "Model IDs".
-   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
+   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      "$magpie" agy run --model <magpie-id> --dangerously-skip-permissions \
      --add-dir "$HOME/.cache/multi-model-review" \
      -i "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
    # Claude Code. End the --add-dir list before the first message.
-   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
+   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      claude --model <model> --effort <effort> --permission-mode auto \
      --add-dir "<dir>" -- \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
    # Codex. Keep the interactive session in hc and allow it to write reports.
-   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
+   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      codex --no-daemon --model <model> -c model_reasoning_effort=<effort> \
      --approve-for-me --add-dir "<dir>" \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
 
    # Pi.
-   hc run --bg --no-notify --name <name> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
+   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
      pi --model <model> --thinking <effort> \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
    ```
 3. Wait on each reviewer in turn with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. A reviewer that has already finished returns at once. The script waits up to nine minutes, prints one JSON line with the reviewer's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read this round's report, `<dir>/<name>.r<round>.md`; if it is missing, read the screen with `hc read <name> --lines 80`.
    - `2`: blocked. See "Blocked reviewers".
-   - `3`: error, or the program exited. Read the screen, then fix the cause and launch again, or ask the user to revise the affected selection.
+   - `3`: error, or the program exited. Read the screen, then fix the cause and launch again, or ask the user to revise the affected selection. When hc gave no state for the reviewer, `msg` says why.
    - `4`: still working. Run the same command again. If it printed `"status": "idle"`, the reviewer is not working: read the screen first. agy shows a request error, such as a disabled account or a spent quota, this way.
    - `5`: no status and no progress. Read the screen: usually a question (see "Blocked reviewers").
 
-   Keep the `turn` each wait prints: the next wait on that reviewer passes it.
+   Keep the `turn` each wait prints, in the state file too: the next wait on that reviewer passes it.
 
-   Give the tool call that runs a wait a timeout of at least ten minutes. A command tool that stops sooner, as some hosts' do by default, kills the wait before it prints its result.
+   Give the tool call that runs a wait a timeout of at least ten minutes. A command tool that stops sooner, as some hosts' do by default, kills the wait before it prints its result. Where the tool cannot run that long, set `HC_WAIT_LIMIT_S` to a number of seconds below its limit, in front of the command: the wait then exits with `4` at that time.
+
+## Run state
+
+`<dir>/state.json` carries the run across a conversation compaction. Write it before the launch, and rewrite it whenever one of its values changes:
+
+- `root`: the working tree the reviewers read, and the user's own repository when that tree is a clone
+- `approved`: whether the user approved the run's outside paths
+- `reviewers`: each reviewer's name, model, effort, harness, round and the `turn` its last wait printed
+- `fingerprints`: the three hashes of each tree, as recorded before dispatch, and `--large` once the user allowed it
+
+After a compaction, read it before the next step, and compare its reviewers with `hc ls --all --label run=<run>`.
 
 ## Model IDs
 
@@ -76,13 +87,16 @@ Never answer a question yourself, and never use `hc send --force` to get past on
 
 ## Follow-up rounds
 
-For a reminder, a disputed finding or a re-check after fixes, continue the same reviewer instead of launching a new one. Send one request per reviewer at a time. A reminder keeps the round's report path; a dispute or a re-check starts a new round with a new path, so a reviewer that finishes without writing leaves no report that could pass for the new one:
-`hc send <name> "<request>. Write your report to <dir>/<name>.r<round>.md, then reply with only its path."`
+For a reminder, a disputed finding or a re-check after fixes, continue the same reviewer instead of launching a new one. Send one request per reviewer at a time. A reminder keeps the round's report path and needs no request file: send the second sentence below alone. A dispute or a re-check starts a new round with a new path, so a reviewer that finishes without writing leaves no report that could pass for the new one. Write the question or the re-check request to `<dir>/<name>.r<round>.request.md` with your file tool, and send only a pointer to that file:
+`hc send <name> "Read <dir>/<name>.r<round>.request.md and do what it asks. Write your report to <dir>/<name>.r<round>.md, then reply with only its path."`
+Never put findings, code or quoted text on the `hc send` command line: inside double quotes the shell runs backticks and `$(...)` and expands `$` names before hc gets the text.
 Then wait with `hc-wait.py <name> <turn>`, passing the `turn` the previous wait printed.
 
 ## Cleanup
 
-When no follow-up round remains (see "Report and clean up" in `SKILL.md`), run `hc kill <name>` and then `hc rm <name>` for every reviewer you started. Then delete `<dir>`, unless the user chose to keep a clone in it. Leave other terminals alone. Never stop or restart the hc core: every terminal of the user runs on it.
+When no follow-up round remains (see "Report and clean up" in `SKILL.md`), list the run's terminals with `hc ls --all --label run=<run>`, and run `hc kill <name>` and then `hc rm <name>` for each. Then delete `<dir>`, unless the user chose to keep a clone in it. Leave other terminals alone. Never stop or restart the hc core: every terminal of the user runs on it.
+
+Another `run.*` directory beside `<dir>` belongs to a run that did not clean up, that another session still works on, or whose clone the user kept. Name its path and its terminals (`hc ls --all --label run=<its name>`) in the final report, and remove them only when the user asks.
 
 ## Requirements and limits
 

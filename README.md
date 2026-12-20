@@ -6,7 +6,7 @@
 
 | 技能 | 用途 |
 | :--- | :--- |
-| [multi-agent-cowork](skills/multi-agent-cowork/SKILL.md) | 主代理只做计划；所有改动由 `PROMPT` 代理写 prompt、`WORK` 代理执行，再经独立评审（单模型，或你选的多模型评审），代理都经 herdr-core 运行；只在显式调用时加载 |
+| [multi-agent-cowork](skills/multi-agent-cowork/SKILL.md) | 主代理只做计划；改动由 `PROMPT` 代理写 prompt、`WORK` 代理执行，再经独立评审（单模型，或你选的多模型评审），代理都经 herdr-core 运行；只有几行以内、由脚本测量过的小改动由主代理自己修改和检查；只在显式调用时加载 |
 | [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR |
@@ -109,6 +109,7 @@ pi install git:github.com/Shouyupedia/spellbook
 
 [instructions/instructions.md](instructions/instructions.md) 是一份常驻的全局指令，每个会话都会读入：
 
+- 文件访问：只读写会话的工作目录和当前仓库。其他路径先说明路径和用途，得到你的同意后再访问，临时目录和外部仓库的缓存也一样。一次同意对该路径及其下的内容有效到会话结束。已安装技能自己的目录不用问：可以读取其中的文件、运行其中的脚本，但不能写。
 - 沟通：用中文回复、用英文与其他代理交流的语言约定，写给其他代理的 prompt 的句式规则，直接回答，不加防御性的保留语。
 - 工程原则：选最简单的实现，在已能用的产品上逐步加功能，删掉过时的路径而不留兼容层，先复用已有依赖。
 - 测试：从用户实际使用的入口验证结果，如实报告没验证的部分；任务或项目要求时才加测试。
@@ -125,7 +126,7 @@ pi install git:github.com/Shouyupedia/spellbook
 
 多数技能由模型按请求自动加载。`multi-agent-cowork` 和 `multi-model-review` 只在你显式调用时加载，用法见：
 
-- [multi-agent-cowork 使用说明](docs/multi-agent-cowork.md)：启动前的 herdr-core 检查，为各角色选择模型、推理强度和运行环境，选择评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
+- [multi-agent-cowork 使用说明](docs/multi-agent-cowork.md)：启动前的 herdr-core 检查，几行以内的小改动的边界，为各角色选择模型、推理强度和运行环境，选择评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
 - [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审说明和评审标准、评审提交范围或 PR、核实、汇报和修复。
 
 ### 显式调用
@@ -157,7 +158,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 - `multi-agent-cowork` 和 `multi-model-review` 都需要 herdr-core（`hc`）、Python 3 和至少一种运行环境：agy、Claude Code（`claude`）、Codex 或 Pi。agy 用 `--dangerously-skip-permissions` 自动批准工具调用；Claude Code 用 `--permission-mode auto` 自动审核工具请求；Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求；Pi 沿用自身的权限设置。
 - 用 agy 运行 Magpie 模型时，还需要安装并配置 Magpie。两个技能都通过 `magpie agy run` 启动，模型 ID 包含推理强度，见[运行环境](docs/multi-agent-cowork.md#运行环境)。
-- `multi-agent-cowork` 分别询问 `PROMPT`、`WORK` 和单模型 `REVIEW` 的模型、推理强度和运行环境。派发前后用 Git 树快照核对改动范围；不在 Git 仓库里时，改为核对代理报告的文件列表。
+- `multi-agent-cowork` 分别询问 `PROMPT`、`WORK` 和单模型 `REVIEW` 的模型、推理强度和运行环境，也可以沿用上次保存的配置。派发前后用 Git 树快照核对改动范围；不在 Git 仓库里时，改为核对代理报告的文件列表。
 - 直接调用 `multi-model-review` 或把它选作最终评审时，为每位评审代理分别选择这 3 项，也可以沿用上次保存的完整组合。评审 PR 还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
