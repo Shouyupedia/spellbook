@@ -12,7 +12,8 @@ record prints three lines: the commit, or "unborn" in a repository with no
 commit yet; the tree of what is staged; and the tree of the working tree,
 untracked files and file modes included. It does not cover files matched by
 .gitignore, edits inside submodules, or line-ending-only changes Git
-normalizes.
+normalizes. No filter driver of the repository runs, such as the one of Git
+LFS: a file that a driver handles is recorded as it is on disk.
 
 changes takes the three lines of an earlier record made with the same <dir>,
 records the state again, and prints "unchanged" or one line per change:
@@ -28,9 +29,11 @@ at most 2 files, 10 added lines and 10 deleted lines, in files that existed
 and still exist, with nothing staged and no new commit. It prints the lines of
 changes, then its verdict, and for a change within the limit the patch.
 
-A record copies the files Git has no object for yet, untracked or modified,
-into <dir>/objects. When they hold more than 1 GB it copies nothing and exits
-with 3, unless --large is given.
+A record copies the files Git has no object for yet into <dir>/objects. It
+counts every file that can be one: untracked, modified, handled by a filter
+driver, or marked assume-unchanged or skip-worktree, which hides a change from
+Git. When they hold more than 1 GB it copies nothing and exits with 3, unless
+--large is given.
 
 Exit codes:
   0   done
@@ -68,25 +71,70 @@ class TooLarge(Exception):
     """A record would copy more than the limit; the message says what to do."""
 
 
-def git(root, *args, env=None):
+def git(root, *args, env=None, stdin=None):
     try:
-        return subprocess.run(["git", "-C", root, *args], capture_output=True, env=env)
+        return subprocess.run(["git", "-C", root, *args], capture_output=True, env=env, input=stdin)
     except OSError as error:
         raise Failed(f"cannot run git: {error}")
 
 
-def output(root, *args, env=None):
+def output(root, *args, env=None, stdin=None):
     """Return what a git command prints, as text that keeps any byte of a path."""
-    result = git(root, *args, env=env)
+    result = git(root, *args, env=env, stdin=stdin)
     if result.returncode != 0:
         reason = os.fsdecode(result.stderr).strip()
         raise Failed(reason or f"git {args[0]} exited with {result.returncode}")
     return os.fsdecode(result.stdout)
 
 
+def line(text):
+    """Return one line of git output without its terminator; a path may itself end in a newline."""
+    return text[:-1] if text.endswith("\n") else text
+
+
 def git_path(top, name):
     """Return the absolute path of a file in the repository's Git directory."""
-    return os.path.join(top, output(top, "rev-parse", "--git-path", name).rstrip("\n"))
+    return os.path.join(top, line(output(top, "rev-parse", "--git-path", name)))
+
+
+def head_commit(top):
+    """Return the commit HEAD names, or "unborn" where its branch does not exist yet."""
+    head = git(top, "rev-parse", "--verify", "-q", "HEAD^{commit}")
+    if head.returncode == 0:
+        return os.fsdecode(head.stdout).strip()
+    # Git also finds no commit behind a broken or unreadable ref, so check that the branch is absent.
+    branch = git(top, "symbolic-ref", "-q", "HEAD")
+    if branch.returncode == 0:
+        ref = line(os.fsdecode(branch.stdout))
+        if git(top, "show-ref", "--verify", "-q", ref).returncode == 1:
+            return "unborn"
+    raise Failed("HEAD does not name a commit, and its branch is not one without commits")
+
+
+def filter_drivers(top):
+    """Return the names of the filter drivers that the repository's configuration gives a command."""
+    result = git(top, "config", "-z", "--get-regexp", r"^filter\..*\.(clean|process)$")
+    if result.returncode not in (0, 1):
+        raise Failed(os.fsdecode(result.stderr).strip() or "git config failed")
+    names = set()
+    for entry in os.fsdecode(result.stdout).split("\0"):
+        key, _, command = entry.partition("\n")
+        if command:
+            names.add(key[len("filter."):].rsplit(".", 1)[0])
+    return names
+
+
+def without_filters(env, drivers):
+    """Return env with configuration that gives none of the filter drivers a command."""
+    env = dict(env)
+    count = int(env.get("GIT_CONFIG_COUNT") or 0)
+    for name in sorted(drivers):
+        for key, value in (("clean", ""), ("process", ""), ("required", "false")):
+            env[f"GIT_CONFIG_KEY_{count}"] = f"filter.{name}.{key}"
+            env[f"GIT_CONFIG_VALUE_{count}"] = value
+            count += 1
+    env["GIT_CONFIG_COUNT"] = str(count)
+    return env
 
 
 def alternate(path):
@@ -98,15 +146,26 @@ def megabytes(size):
     return round(size / 10 ** 6)
 
 
-def files_to_copy(top):
-    """Return (size, path) of each file Git has no object for yet, largest first."""
-    names = output(top, "ls-files", "-z", "--others", "--modified", "--exclude-standard").split("\0")
+def files_to_copy(top, env, drivers):
+    """Return (size, path) of each file a record may have to copy, largest first."""
+    listing = output(top, "ls-files", "-z", "-v", "--cached", "--others", "--modified", "--exclude-standard", env=env)
+    tags = {}
+    for entry in listing.split("\0"):
+        if entry:
+            tags.setdefault(entry[2:], set()).add(entry[0])
+    # Git has the object of a file whose only tag is H: tracked, not modified, not flagged.
+    names = {name for name, found in tags.items() if found != {"H"}}
+    if drivers:
+        # A record takes a file that a filter driver handles as it is on disk, which Git never stored.
+        fields = output(top, "check-attr", "-z", "--stdin", "filter", env=env,
+                        stdin=os.fsencode("\0".join(tags))).split("\0")
+        names |= {name for name, driver in zip(fields[0::3], fields[2::3]) if driver in drivers}
     found = []
-    for name in set(names) - {""}:
+    for name in names:
         try:
             info = os.lstat(os.path.join(top, name))
         except OSError:
-            # A deleted file is listed as modified.
+            # A deleted file is listed as modified, and a sparse checkout leaves files out.
             continue
         if stat.S_ISREG(info.st_mode):
             found.append((info.st_size, name))
@@ -115,8 +174,9 @@ def files_to_copy(top):
 
 def too_large(files, total, objects):
     noun = "file" if len(files) == 1 else "files"
-    lines = [f"tree-state: a record would copy {megabytes(total)} MB into {objects}.",
-             f"Git has no object yet for {len(files)} untracked or modified {noun}. The largest:"]
+    lines = [f"tree-state: a record may copy up to {megabytes(total)} MB into {objects}.",
+             f"Git may have no object yet for {len(files)} {noun}: untracked, modified, handled by a filter",
+             "driver, or marked assume-unchanged or skip-worktree. The largest:"]
     lines += [f"  {megabytes(size):>8} MB  {name}" for size, name in files[:5]]
     lines += ["Nothing was copied. Ask the user whether to go on, or to ignore the files first",
               "(.gitignore or .git/info/exclude). To go on, run this again with --large, and pass",
@@ -128,18 +188,20 @@ def record(root, exchange, large):
     """Return the top of the working tree, the environment that reaches its objects, and the three hashes."""
     if not os.path.isdir(exchange):
         raise Failed(f"no such directory: {exchange}")
-    top = output(root, "rev-parse", "--show-toplevel").rstrip("\n")
+    top = line(output(root, "rev-parse", "--show-toplevel"))
     objects = os.path.join(os.path.abspath(exchange), "objects")
-    files = files_to_copy(top)
+    # A filter driver is a program of the repository, and can write into its .git: none runs here.
+    drivers = filter_drivers(top)
+    quiet = without_filters(os.environ, drivers)
+    files = files_to_copy(top, quiet, drivers)
     total = sum(size for size, _ in files)
     if total > LIMIT_BYTES and not large:
         raise too_large(files, total, objects)
     os.makedirs(objects, exist_ok=True)
     # New objects go to the exchange directory; the repository's own are read through the alternate.
-    env = dict(os.environ, GIT_OBJECT_DIRECTORY=objects,
+    env = dict(quiet, GIT_OBJECT_DIRECTORY=objects,
                GIT_ALTERNATE_OBJECT_DIRECTORIES=alternate(git_path(top, "objects")))
-    head = git(top, "rev-parse", "--verify", "-q", "HEAD")
-    commit = os.fsdecode(head.stdout).strip() if head.returncode == 0 else "unborn"
+    commit = head_commit(top)
     with tempfile.TemporaryDirectory(dir=exchange, prefix="tree-state.") as scratch:
         # write-tree notes the trees it wrote in the index it reads. In the real index those notes
         # would name objects that leave with the exchange directory, so it reads a copy.

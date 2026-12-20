@@ -141,6 +141,57 @@ check "wrong argument count: exit code" "$code" 64
 state changes "$repo" "$dir" unborn not-a-hash "$tree"
 check "malformed hash: exit code" "$code" 64
 
+# A filter driver is a program of the repository, such as the one of Git LFS. This
+# one notes each run in the repository's .git.
+filtered="$tmp/filtered"
+dir="$tmp/exchange-5"
+mkdir "$dir"
+git init -q "$filtered"
+printf '#!/bin/sh\necho ran >> "$(git rev-parse --absolute-git-dir)/filter-ran"\ncat\n' > "$tmp/clean.sh"
+chmod +x "$tmp/clean.sh"
+git -C "$filtered" config filter.demo.clean "$tmp/clean.sh"
+git -C "$filtered" config filter.demo.required true
+printf '*.bin filter=demo\n' > "$filtered/.gitattributes"
+printf 'data\n' > "$filtered/a.bin"
+git -C "$filtered" add .
+git -C "$filtered" commit -q -m first
+rm "$filtered/.git/filter-ran"
+before=$(digest "$filtered")
+state record "$filtered" "$dir"
+recorded=$out
+printf 'more\n' >> "$filtered/a.bin"
+state changes "$filtered" "$dir" $recorded
+check "filter driver: a change to a file it handles is listed" "$out" $'working M\ta.bin'
+check "filter driver: it does not run, and .git stays as it was" "$(digest "$filtered")" "$before"
+
+# Git does not look at a file marked assume-unchanged, so it reports no change in it.
+dir="$tmp/exchange-6"
+mkdir "$dir"
+git -C "$repo" add out.nc
+git -C "$repo" update-index --assume-unchanged out.nc
+state record "$repo" "$dir"
+check "1.1 GB file marked assume-unchanged: exit code" "$code" 3
+check "1.1 GB file marked assume-unchanged: nothing is copied" "$(ls "$dir" | wc -l | tr -d ' ')" 0
+
+# A branch whose ref is damaged is not a branch without commits.
+broken="$tmp/broken"
+git init -q "$broken"
+printf 'hello\n' > "$broken/a.txt"
+git -C "$broken" add .
+git -C "$broken" commit -q -m first
+printf 'not-a-hash\n' > "$broken/.git/$(git -C "$broken" symbolic-ref HEAD)"
+state record "$broken" "$dir"
+check "damaged branch ref: exit code, and no record" "$code [$out]" "1 []"
+
+newline="$tmp/ends in a newline
+"
+git init -q "$newline"
+printf 'hello\n' > "$newline/a.txt"
+git -C "$newline" add .
+git -C "$newline" commit -q -m first
+state record "$newline" "$dir"
+check "repository path that ends in a newline: exit code" "$code" 0
+
 # direct judges a change against the limit of multi-agent-cowork's direct edit:
 # 2 files, 10 added lines and 10 deleted lines.
 edit="$tmp/edit"

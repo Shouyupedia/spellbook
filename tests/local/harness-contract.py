@@ -4,7 +4,8 @@
 Run it after upgrading hc or a harness CLI. Every option in the launch commands
 of both skills' references/herdr.md must appear in that tool's --help, the hc
 subcommands and options the skills use must exist, and `hc get --json` must
-still report the fields hc-wait.py reads. A tool that is not installed is
+still report the fields hc-wait.py reads. A terminal that runs `sleep` reports
+no status, so the fields inside `status` are checked in `hc schema`. A tool that is not installed is
 skipped. The field check starts one hc terminal that runs `sleep`, and removes
 it again.
 
@@ -100,10 +101,32 @@ def check_launch_commands():
             check(f"{program}: has {option}", text is not None and has_option(text, option))
 
 
+def check_schema():
+    """Check in hc's API schema the fields that hc-wait.py reads from `hc get --json`."""
+    result = subprocess.run(["hc", "schema"], capture_output=True, text=True)
+    try:
+        schemas = json.loads(result.stdout)["components"]["schemas"]
+        terminal = schemas["Terminal"]["properties"]
+        status = schemas["Status"]["properties"]
+    except (ValueError, KeyError, TypeError):
+        check("hc schema: describes Terminal and Status", False)
+        return
+    for field in ("state", "status", "turn"):
+        check(f"hc schema: a terminal has {field}", field in terminal)
+    check("hc schema: a terminal's status is a Status or null",
+          "#/components/schemas/Status" in json.dumps(terminal.get("status")))
+    for field in ("state", "msg"):
+        check(f"hc schema: a status has {field}", field in status)
+    described = status.get("state", {}).get("description", "")
+    for word in ("idle", "working", "done", "blocked", "error"):
+        check(f"hc schema: a status state can be {word}", has_option(described, word))
+
+
 def check_hc():
     if shutil.which("hc") is None:
         report("skip", "hc: not installed")
         return
+    check_schema()
     for command, wanted in HC_OPTIONS.items():
         text = help_text(["hc", command])
         check(f"hc {command}: exists", text is not None)
@@ -118,10 +141,17 @@ def check_hc():
         return
     try:
         got = subprocess.run(["hc", "get", name, "--json"], capture_output=True, text=True)
-        info = json.loads(got.stdout) if got.returncode == 0 else {}
+        try:
+            info = json.loads(got.stdout)
+        except ValueError:
+            info = None
+        check("hc get --json: prints a JSON object", isinstance(info, dict))
+        info = info if isinstance(info, dict) else {}
         for field in ("state", "status", "turn"):
             check(f"hc get --json: reports {field}", field in info)
         check("hc get --json: a running terminal is live", info.get("state") == "live")
+        check("hc get --json: turn is a number", isinstance(info.get("turn"), int))
+        check("hc get --json: status is an object or null", isinstance(info.get("status"), (dict, type(None))))
     finally:
         subprocess.run(["hc", "kill", name], capture_output=True)
         removed = subprocess.run(["hc", "rm", name], capture_output=True)

@@ -38,13 +38,14 @@ When one of them fails, or you are unsure, use the full flow.
    - `unchanged`: the measurement does not see your edit. Undo the edit. If the record came after it by mistake, start again at step 2; otherwise use the full flow.
 5. Review the patch. It must hold the change you intended, and nothing else.
 6. Run the narrowest command that proves the change once: a named test, a build, or the command the change affects.
-7. If the patch or the command shows a fault, correct it and measure again with the same three hashes. The limit covers the whole edit, corrections included.
-8. Delete `<dir>` and report as "Final summary" in `SKILL.md` describes. Say that you made and reviewed the change yourself, with no independent review. Quote the verdict line of the last measurement, and give the command you ran with its result, or say that no command proves the change.
+7. Measure again with the same three hashes: the command can write files too. The patch must be the one you reviewed. A path the command wrote is part of the change: delete a file it created, and undo its change to an existing file with your edit tool, then measure again. On exit `4`, go to "Over the limit".
+8. If the patch or the command shows a fault, correct it and repeat steps 4 to 7. The limit covers the whole edit, corrections included.
+9. Delete `<dir>` and report as "Final summary" in `SKILL.md` describes. Say that you made and reviewed the change yourself, with no independent review. Quote the verdict line of the last measurement, and give the command you ran with its result, or say that no command proves the change.
 
 ## Over the limit
 
 Do this when a measurement exits with `4`, and when you see while editing that the change needs more than the limit allows:
 
-1. Undo your edit with your edit tool. Never undo with a Git command such as `git restore`, `git stash` or `git reset`: Git also discards the user's uncommitted work in those files.
+1. Undo your edit with your edit tool, and delete the files that your command created. Never undo with a Git command such as `git restore`, `git stash` or `git reset`: Git also discards the user's uncommitted work in those files.
 2. Run `python3 <skill-dir>/scripts/tree-state.py changes <root> <dir> <the three hashes>`. Repeat both steps until it lists no file you touched. A path you did not touch was changed by someone else: tell the user.
 3. Tell the user that the change is larger than a direct edit. Then run the full flow from "Flow" in `SKILL.md`, in which a `WORK` worker makes the whole change.
