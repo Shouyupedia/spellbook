@@ -44,7 +44,12 @@ claude plugin install shouyu-spellbook@shouyu-spellbook
 
 - 从本地克隆安装时，把第一行的仓库名换成克隆目录的路径。
 - 技能名称带插件前缀，例如 `shouyu-spellbook:docs-style`。
-- 更新：先运行 `claude plugin marketplace update shouyu-spellbook` 刷新市场缓存，再运行 `claude plugin update shouyu-spellbook@shouyu-spellbook`，然后重启 Claude Code 生效。
+- 更新：运行以下命令，然后重启 Claude Code 生效。
+
+  ```bash
+  claude plugin marketplace update shouyu-spellbook
+  claude plugin update shouyu-spellbook@shouyu-spellbook
+  ```
 - 以前从 `spellbook` 市场装过 `delegated-work`、`multi-model-review`、`general-skills`、`science-coding` 或 `task-orchestrator` 插件的，这些插件已合并为 `shouyu-spellbook`，市场也改名为 `shouyu-spellbook`：先对装过的每个插件运行 `claude plugin uninstall <插件名>@spellbook`，再运行 `claude plugin marketplace remove spellbook`，然后按上面的命令重新添加市场并安装。项目里按旧模板写的 `AGENTS.md` 还指向 `science-coding` 合并前的旧技能名，按新的 [science-coding/AGENTS.md](science-coding/AGENTS.md) 更新。
 
 不用插件时，把技能目录复制到 `~/.claude/skills/`：
