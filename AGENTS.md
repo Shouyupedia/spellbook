@@ -30,7 +30,7 @@ Several texts exist in more than one place so that each skill can be installed a
 
 | Text | Copies | Checked by |
 | :--- | :--- | :--- |
-| `scripts/hc-wait.py`; `scripts/tree-state.py`, which records the commit, the staged tree and the working tree; and `references/settings.md`: how to ask for a model, effort and harness, the harness launch policies, the saved reviewer set and the saved roles | `multi-agent-cowork` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
+| `scripts/hc-wait.py`; `scripts/tree-state.py`, which records the commit, the staged tree and the working tree; `scripts/harnesses.py`, which fetches and saves the harness list; and `references/settings.md`: the harness list, how to ask for a model, effort and harness, the harness launch policies, the saved reviewer set and the saved roles | `multi-agent-cowork` and `multi-model-review`, byte for byte | `tests/multi-model-review-sync.sh` |
 | A section cited by its quoted heading, in the same skill or as `<skill>'s "<heading>"` | The file that holds the heading | `tests/skills-layout.py` |
 | `hc` launch commands, model IDs, blocked agents, requirements | `references/herdr.md` in `multi-agent-cowork` and in `multi-model-review`, equal once worker and reviewer wording is evened out | `tests/multi-model-review-sync.sh` |
 | The limit on autonomous fix rounds | `SKILL.md` of `multi-model-review` and of `multi-agent-cowork`, the same lines in both | `tests/multi-model-review-sync.sh` |
@@ -61,3 +61,5 @@ python3 tests/docs-style-lint.py || status=1
 `.github/workflows/tests.yml` runs the same commands on every push to `master` and on pull requests. The trigger evals start paid model sessions and are not part of these checks; run them as [evals/README.md](evals/README.md) describes when you change a skill's `description` or how an explicit-invocation skill is invoked.
 
 After you upgrade `hc` or a harness CLI, or change a launch command, also run `python3 tests/local/harness-contract.py`. It checks every option of the launch commands in both `references/herdr.md` files against the installed tools' `--help`, and the `hc get --json` fields that `hc-wait.py` reads. It skips a tool that is not installed, starts and removes one hc terminal, and is not part of CI.
+
+No check covers how `scripts/harnesses.py` reads each tool's model listing. After you upgrade a harness CLI or Magpie, run `python3 skills/multi-agent-cowork/scripts/harnesses.py refresh` and confirm that every installed tool except `claude` still shows its models. This replaces the list saved in `$HOME/.cache/multi-model-review/harnesses.json`.

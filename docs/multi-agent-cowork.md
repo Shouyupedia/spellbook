@@ -8,7 +8,7 @@
 
 ## 仓库之外的路径
 
-这次运行要用到仓库之外的路径：两个技能各自的目录（只读），`~/.cache/multi-agent-cowork/` 和 `~/.cache/multi-model-review/` 下的交换目录，以及 `~/.config/multi-agent-cowork/` 和 `~/.config/multi-model-review/` 下保存的配置。主代理会先向你列出这些路径。你的全局规则要求访问仓库外的路径前先征得同意时（例如本仓库的[全局指令](../instructions/instructions.md)），主代理开工前一次问完，并在给每个代理的 prompt 里写明你已经同意，代理不用各自再问。
+这次运行要用到仓库之外的路径：两个技能各自的目录（只读），`~/.cache/multi-agent-cowork/` 和 `~/.cache/multi-model-review/` 下的交换目录，`~/.cache/multi-model-review/harnesses.json` 里的[运行环境和模型清单](#运行环境和模型清单)，以及 `~/.config/multi-agent-cowork/` 和 `~/.config/multi-model-review/` 下保存的配置。主代理会先向你列出这些路径。你的全局规则要求访问仓库外的路径前先征得同意时（例如本仓库的[全局指令](../instructions/instructions.md)），主代理开工前一次问完，并在给每个代理的 prompt 里写明你已经同意，代理不用各自再问。
 
 ## 几行以内的小改动
 
@@ -59,7 +59,7 @@
 
 ## 运行环境
 
-运行环境由你选择，不按模型自动分配。主代理列出已安装的工具；只有一个可用时，也会请你确认。所选组合不可用时，主代理说明原因，只请你重新选择有问题的项。
+运行环境由你选择，不按模型自动分配。主代理按[运行环境和模型清单](#运行环境和模型清单)列出已安装的工具；只有一个可用时，也会请你确认。所选组合不可用时，主代理说明原因，只请你重新选择有问题的项。
 
 | 运行环境 | 模型 ID | 推理强度 |
 | :--- | :--- | :--- |
@@ -72,6 +72,25 @@
 以下示例用 `gateway` 代指网关名，实际 ID 以 `magpie agy run models` 的输出为准。选择 `gateway/agy-tui/gemini-4-hydrogen`、`xhigh` 和 agy 时，主代理用 Magpie 可执行文件启动 `magpie agy run --model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`。`hc` 不加载交互式 shell 里的 `agy` 函数，直接运行 `agy` 可能会选中内置模型。主代理会核对终端里显示的完整 ID。
 
 代理的职责和报告格式写在 `skills/multi-agent-cowork/references/work.md`、`review.md` 和 `prompt.md` 里，主代理在每个任务的 prompt 里让代理先读对应的文件。
+
+## 运行环境和模型清单
+
+主代理提问前运行 `skills/multi-agent-cowork/scripts/harnesses.py`，从它打印的清单里取可选的运行环境和模型，并核对你选的每一项。主代理不再自己运行各个工具列出模型的命令。
+
+- **首次调用**：脚本同时向已安装的工具查询模型，用的是[运行环境](#运行环境)一节的表里的命令。它把每个工具的可执行文件路径、模型 ID 和各模型的推理强度存到 `~/.cache/multi-model-review/harnesses.json`，`multi-agent-cowork` 和 `multi-model-review` 共用这一份。
+- **之后的调用**：脚本只打印保存的清单，不启动任何工具，所以清单可能过时。
+- **重新获取**：只在所选的配置出错时进行，主代理运行 `harnesses.py refresh`。出错指以下两种情况：
+  - 清单里没有你选的运行环境、模型或推理强度，保存的配置也这样核对。重新获取后仍然没有时，主代理说明原因，请你重选这一项。
+  - 代理启动失败，屏幕上的错误指向运行环境、模型或推理强度。主代理重新获取清单，请你从新清单里重选这一项。
+
+清单里各个工具的内容不同：
+
+- agy 的内置模型、Magpie 模型和 Codex 的模型各带一组推理强度。Pi 的模型不带，因为 `pi --list-models` 不列出推理强度。
+- Claude Code 没有列出模型的命令，清单只记录它的可执行文件路径。模型照旧填服务商提供的 ID 或别名。
+- Magpie 模型只在装了 agy 时查询，清单里的 ID 不带 `magpie/` 前缀。`magpie` 不在 `PATH` 里时，脚本改用 `/Applications/magpie.app/Contents/MacOS/magpie`。
+- 某个工具查询失败，或 60 秒内没有返回时，清单在它的模型位置记下原因，其他工具不受影响。
+
+装了新工具或网关换了模型后想立即更新，运行 `python3 skills/multi-agent-cowork/scripts/harnesses.py refresh`，或者删掉 `harnesses.json`。4 种运行环境都没装，或者清单写不进 `~/.cache/multi-model-review/` 时，脚本说明原因并以退出码 `1` 结束，主代理转告你后停止。
 
 ## prompt 的分工
 

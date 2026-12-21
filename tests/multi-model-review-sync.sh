@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Checks the texts that multi-agent-cowork and multi-model-review each keep a copy
 # of, so that each skill installs alone (AGENTS.md, "Files kept in sync"):
-# hc-wait.py, tree-state.py, references/settings.md (how to ask for a model,
-# effort and harness, and the saved reviewer set), the fix-round limits, and the
-# shared parts of references/herdr.md. tests/multi-agent-cowork-hc-wait.sh and
-# tests/multi-agent-cowork-tree-state.sh test the two scripts themselves, and
-# tests/skills-layout.py checks the sections one skill cites from the other.
+# hc-wait.py, tree-state.py, harnesses.py, references/settings.md (the harness
+# list, how to ask for a model, effort and harness, and the saved reviewer set),
+# the fix-round limits, and the shared parts of references/herdr.md.
+# tests/multi-agent-cowork-hc-wait.sh and tests/multi-agent-cowork-tree-state.sh
+# test those two scripts themselves, and tests/skills-layout.py checks the
+# sections one skill cites from the other.
 #
 # Usage: bash tests/multi-model-review-sync.sh
 # Prints one ok or FAIL line per check, and exits 1 if any check failed.
@@ -25,7 +26,7 @@ check() {
 }
 
 # Each skill keeps its own copy of these files.
-for file in scripts/hc-wait.py scripts/tree-state.py references/settings.md; do
+for file in scripts/hc-wait.py scripts/tree-state.py scripts/harnesses.py references/settings.md; do
   if cmp -s "$skills/multi-model-review/$file" "$skills/multi-agent-cowork/$file"; then
     same=yes
   else

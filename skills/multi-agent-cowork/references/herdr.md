@@ -49,7 +49,7 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal, 
 5. Wait with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. It waits up to nine minutes, prints one JSON line with the worker's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read this round's report, `<dir>/<name>.r<round>.md`; if it is missing, read the screen with `hc read <name> --lines 80` and send one reminder with `hc send`. A reminder keeps the round's report path and does not start a new round. A report from an earlier round never counts for a later one.
    - `2`: blocked. See "Blocked workers".
-   - `3`: error, or the program exited. Read the screen, then fix the cause and launch again, or ask the user to revise the affected selection. When hc gave no state for the worker, `msg` says why.
+   - `3`: error, or the program exited. Read the screen. If it points at the harness, model or effort, fetch the harness list again ("Harness list" in [settings.md](settings.md)) and ask the user to revise the affected selection. Otherwise fix the cause and launch again. When hc gave no state for the worker, `msg` says why.
    - `4`: still working. Run the same command again. If it printed `"status": "idle"`, the worker is not working: read the screen first. agy shows a request error, such as a disabled account or a spent quota, this way.
    - `5`: no status and no progress. Read the screen: usually a question (see "Blocked workers").
 
@@ -84,14 +84,16 @@ After a compaction, read it before the next step, and compare its workers with `
 
 ## Model IDs
 
-- agy, built-in models: use the name from `agy models` without its effort suffix (`gemini-4-neon` for `gemini-4-neon-high`). Pass the effort with `--effort`.
+Take each model ID from the harness list ("Harness list" in [settings.md](settings.md)), under the tool named here, and the effort from that model's line.
+
+- agy, built-in models: use a name under `agy`. Pass the effort with `--effort`.
 - agy, Magpie models: use the Magpie executable directly. `hc` doesn't load your shell's `agy` function, so bare `agy` can silently select a built-in model.
-  1. Set `magpie` to the executable path (for example, `magpie=/Applications/magpie.app/Contents/MacOS/magpie` on macOS). Run `"$magpie" agy run models` and find the exact entry for the selected model and effort. If it's missing, ask the user to revise the selection.
-  2. Pass the full entry as `<magpie-id>` without `--effort`. For example, for `gateway/agy-tui/gemini-4-hydrogen` at `xhigh`, use `--model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`. Here `gateway` stands for the configured gateway name. Keep the model and effort separate in saved settings.
+  1. Set `magpie` to the executable that the list gives for `magpie`, and find the selected model and effort under it.
+  2. Pass `magpie/<model>:<effort>` as `<magpie-id>` without `--effort`. For example, for `gateway/agy-tui/gemini-4-hydrogen` at `xhigh`, use `--model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`. Here `gateway` stands for the configured gateway name. Keep the model and effort separate in saved settings.
   3. Check the full ID, including the effort suffix, with `hc read <name>` before accepting the report.
-- Claude Code: pass the model ID served by its configured provider or a Claude Code alias such as `sonnet` or `opus`. Choose an `--effort` level supported by both the model and the installed CLI (see `claude --help`): `low`, `medium`, `high`, `xhigh` or `max`.
-- Codex: use the model's `slug` from `codex debug models` and an effort from its `supported_reasoning_levels`. Pass the effort with `-c model_reasoning_effort=<effort>`.
-- Pi: use the `provider/id` from `pi --list-models <name>` and pass the effort with `--thinking`.
+- Claude Code: the list holds no models for it. Pass the model ID served by its configured provider or a Claude Code alias such as `sonnet` or `opus`. Choose an `--effort` level supported by both the model and the installed CLI (see `claude --help`): `low`, `medium`, `high`, `xhigh` or `max`.
+- Codex: use an ID under `codex`. Pass the effort with `-c model_reasoning_effort=<effort>`.
+- Pi: use a `provider/id` under `pi`. The list holds no efforts for Pi: pass one that "Requirements and limits" names, with `--thinking`.
 
 ## Blocked workers
 

@@ -22,7 +22,7 @@ Run `echo "${MMR_ROLE:-}"` first. If it prints anything, a multi-model review la
 
 First check that `hc` (herdr-core) and `python3` are installed (`command -v hc python3`): every reviewer runs through hc, and the scripts need Python 3. If either is missing, tell the user to install it and stop. Stop the same way if none of `agy`, `claude`, `codex` and `pi` is installed.
 
-The run uses paths outside the repository: this skill's directory (read), `$HOME/.cache/multi-model-review/` for the exchange directory, and `$HOME/.config/multi-model-review/` for the saved reviewer set. Tell the user. Where your instructions require the user's approval for paths outside the workspace, get it once, for all of them, before you create anything there. When `multi-agent-cowork` runs this review, it has already done both.
+The run uses paths outside the repository: this skill's directory (read), `$HOME/.cache/multi-model-review/` for the exchange directory and the harness list, and `$HOME/.config/multi-model-review/` for the saved reviewer set. Tell the user. Where your instructions require the user's approval for paths outside the workspace, get it once, for all of them, before you create anything there. When `multi-agent-cowork` runs this review, it has already done both.
 
 Create the exchange directory for the brief, logs and reports once per run:
 `mkdir -p "$HOME/.cache/multi-model-review" && mktemp -d "$HOME/.cache/multi-model-review/run.XXXXXX"`. It is `<dir>` below.

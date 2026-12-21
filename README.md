@@ -126,7 +126,7 @@ pi install git:github.com/Shouyupedia/spellbook
 
 多数技能由模型按请求自动加载。`multi-agent-cowork` 和 `multi-model-review` 只在你显式调用时加载，用法见：
 
-- [multi-agent-cowork 使用说明](docs/multi-agent-cowork.md)：启动前的 herdr-core 检查，几行以内的小改动的边界，为各角色选择模型、推理强度和运行环境，选择评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
+- [multi-agent-cowork 使用说明](docs/multi-agent-cowork.md)：启动前的 herdr-core 检查，几行以内的小改动的边界，为各角色选择模型、推理强度和运行环境，保存的运行环境和模型清单，选择评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
 - [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审说明和评审标准、评审提交范围或 PR、核实、汇报和修复。
 
 ### 显式调用
@@ -158,6 +158,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 
 - `multi-agent-cowork` 和 `multi-model-review` 都需要 herdr-core（`hc`）、Python 3 和至少一种运行环境：agy、Claude Code（`claude`）、Codex 或 Pi。agy 用 `--dangerously-skip-permissions` 自动批准工具调用；Claude Code 用 `--permission-mode auto` 自动审核工具请求；Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求；Pi 沿用自身的权限设置。
 - 用 agy 运行 Magpie 模型时，还需要安装并配置 Magpie。两个技能都通过 `magpie agy run` 启动，模型 ID 包含推理强度，见[运行环境](docs/multi-agent-cowork.md#运行环境)。
+- 两个技能首次调用时查询已安装的运行环境和它们的模型，存到 `~/.cache/multi-model-review/harnesses.json`。之后只读这份清单，所选的配置出错时才重新获取，见[运行环境和模型清单](docs/multi-agent-cowork.md#运行环境和模型清单)。
 - `multi-agent-cowork` 分别询问 `PROMPT`、`WORK` 和单模型 `REVIEW` 的模型、推理强度和运行环境，也可以沿用上次保存的配置。派发前后用 Git 树快照核对改动范围；不在 Git 仓库里时，改为核对代理报告的文件列表。
 - 直接调用 `multi-model-review` 或把它选作最终评审时，为每位评审代理分别选择这 3 项，也可以沿用上次保存的完整组合。评审 PR 还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
