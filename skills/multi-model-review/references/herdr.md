@@ -39,7 +39,7 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
      pi --model <model> --thinking <effort> \
      "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
    ```
-3. Wait on each reviewer in turn with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. A reviewer that has already finished returns at once. The script waits up to nine minutes, prints one JSON line with the reviewer's `status`, `msg` and `turn`, and exits with:
+3. Wait on each reviewer in turn with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. A reviewer that has already finished returns at once. The script waits up to four minutes, prints one JSON line with the reviewer's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read this round's report, `<dir>/<name>.r<round>.md`; if it is missing, read the screen with `hc read <name> --lines 80`.
    - `2`: blocked. See "Blocked reviewers".
    - `3`: error, or the program exited. Read the screen. If it points at the harness, model or effort, fetch the harness list again ("Harness list" in [settings.md](settings.md)) and ask the user to revise the affected selection. Otherwise fix the cause and launch again. When hc gave no state for the reviewer, `msg` says why.
@@ -48,7 +48,7 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 
    Keep the `turn` each wait prints, in the state file too: the next wait on that reviewer passes it.
 
-   Give the tool call that runs a wait a timeout of at least ten minutes. A command tool that stops sooner, as some hosts' do by default, kills the wait before it prints its result. Where the tool cannot run that long, set `HC_WAIT_LIMIT_S` to a number of seconds below its limit, in front of the command: the wait then exits with `4` at that time.
+   Give the tool call that runs a wait a timeout of at least five minutes. A command tool that stops sooner, as some hosts' do by default, kills the wait before it prints its result. Where the tool cannot run that long, set `HC_WAIT_LIMIT_S` to a number of seconds below its limit, in front of the command: the wait then exits with `4` at that time. Never set `HC_WAIT_LIMIT_S` above 240. Many providers drop a prompt cache after five minutes without a request, and your next request then pays for your whole context again.
 
 ## Run state
 

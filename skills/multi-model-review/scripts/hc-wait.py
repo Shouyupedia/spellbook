@@ -19,9 +19,10 @@ Exit codes:
   5  no status for 90 seconds in a row and no new turn: read its screen,
      usually a question the agent shows without reporting a status
 
-The time limit is nine minutes, which stays under a ten-minute tool-call limit.
-Set HC_WAIT_LIMIT_S to a smaller number of seconds where the command tool that
-runs this script stops sooner.
+The time limit is four minutes. Many providers drop a prompt cache after five
+minutes without a request, so a longer wait would make the caller's next request
+pay for its whole context again. Set HC_WAIT_LIMIT_S to a smaller number of
+seconds where the command tool that runs this script stops sooner.
 """
 import json
 import os
@@ -29,8 +30,8 @@ import subprocess
 import sys
 import time
 
-# Stays under a ten-minute tool-call limit.
-LIMIT_S = 540
+# Under the five minutes after which many providers drop a prompt cache.
+LIMIT_S = 240
 # Some agents report no status while they show a question.
 SILENT_LIMIT_S = 90
 # A turn has not started yet, so `hc wait` would return at once.

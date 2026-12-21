@@ -16,6 +16,5 @@ A round report, in Simplified Chinese unless asked otherwise and in plain langua
 
 - Send the `blocking` findings to the worker that made the change by continuing it with `hc send`, as "Fix rounds" in [herdr.md](herdr.md) describes. It already holds the context. Then continue the same reviewer: ask it to re-check only its `blocking` findings and the hunks changed since, and to run the acceptance check again.
 - After a parallel wave, send each of those `blocking` findings to the `WORK` that owns the files it names. A finding that spans several write sets goes to one of those workers, with its `SCOPE` widened to the files involved, and no other worker edits those files in the same round.
-- Where a worker's terminal is gone, launch a fresh `WORK` worker under a new name on the `WORK` model, effort and harness from "Choose models" in `SKILL.md`, its prompt completed by the `PROMPT` worker like any other, with the findings, the changed paths, and the files the fix needs in `SCOPE`. Never fix a finding in this session instead.
-- A message to a worker you continue goes straight to it with `hc send`; only a fresh worker's prompt goes through the `PROMPT` worker.
+- Where a worker's terminal is gone, launch a fresh `WORK` worker under a new name on the `WORK` model, effort and harness from "Choose models" in `SKILL.md`, with the findings, the changed paths, and the files the fix needs in `SCOPE`. Never fix a finding in this session instead.
 - If you notice you are re-reading the same files or re-running a command without new information, act or dispatch.

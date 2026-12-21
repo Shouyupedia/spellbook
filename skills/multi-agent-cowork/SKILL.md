@@ -6,15 +6,14 @@ disable-model-invocation: true
 
 # Multi-Agent Cowork
 
-Once this skill is invoked, the main agent plans, dispatches and reports. It changes a project file itself only as a direct edit of a few lines (`"Direct edit"`). Every other change, however small, goes to a `WORK` worker, and the whole change is checked by one independent `REVIEW` in a fresh context, or by a multi-model review when the user picks one. A `PROMPT` worker reads the code for each `WORK` and `REVIEW` prompt, so that this reading stays out of the main agent's context. Every worker, the `PROMPT` worker included, runs through herdr-core in its own terminal with the model, reasoning effort and harness the user chooses for that role. Each one starts cold, so use as few as the work needs.
+Once this skill is invoked, the main agent plans, dispatches and reports. It changes no project file and reviews no change itself unless the user explicitly asks it to. Every other change, however small, goes to a `WORK` worker, and the whole change is checked by one independent `REVIEW` in a fresh context, or by a multi-model review when the user picks one. Workers read the code they need themselves, so that this reading stays out of the main agent's context. Every worker runs through herdr-core in its own terminal with the model, reasoning effort and harness the user chooses for that role. Each one starts cold, so use as few as the work needs.
 
 **Keep these even after conversation compaction:**
 1. When the run starts, create the task list ending with `Final REVIEW` and then `Cleanup workers`. Once the user picks the review mode, write it into the review item (`Final REVIEW (multi-model)`). Note the exchange directory in `Cleanup workers`: after a compaction, read its `state.json` ("Run state" in [references/herdr.md](references/herdr.md)). Keep `Final REVIEW` open until the chosen review reaches its verdict (a multi-model review also finishes its cleanup) or a skip reason under `"Final REVIEW"` applies.
 2. Write the final summary only after both items are closed.
-3. Change a project file in this session only as a direct edit that `tree-state.py direct` accepts (`"Direct edit"`): on exit `4`, undo your edit and use the full flow. Every other change, a fix after a review included, goes to a `WORK` worker, and the whole change goes through the final `REVIEW` or the multi-model review (`"Final REVIEW"`).
+3. Never change a project file or review a change yourself unless the user explicitly asks you to; picking a multi-model review asks you to verify its findings. Every other change, a one-line fix after a review included, goes to a `WORK` worker. The whole change, any edit the user had you make included, goes through the final `REVIEW` or the multi-model review (`"Final REVIEW"`).
 4. After each review round that asks for changes, send the user a round report with your fix plan and change no file until they answer, unless they asked you to fix autonomously, which runs at most 3 fix rounds in a row (`"Fix rounds"`).
-5. Every prompt for a fresh `WORK` or `REVIEW` worker goes through the `PROMPT` worker: write only the skeleton yourself, and read the `PROMPT` worker's report, not the code context it wrote (`"Prompt format"`).
-6. Think and talk with other agents strictly in English.
+5. Think and talk with other agents strictly in English.
 
 ## Check tools and paths first
 
@@ -22,31 +21,26 @@ Run `command -v hc python3` before anything else. If `hc` is missing, tell the u
 
 The run uses paths outside the repository: this skill's directory and multi-model-review's (read), and the `multi-agent-cowork` and `multi-model-review` directories under `$HOME/.cache/` and `$HOME/.config/`. Name them to the user. Where your instructions require approval for outside paths, get it once, for all of them, before you create anything there.
 
-## Direct edit
-
-When the whole request looks like one edit of a few lines, read [references/direct-edit.md](references/direct-edit.md) before you plan: when you may make and review the change yourself, with no worker, and how `tree-state.py direct` measures it. Never split a request to fit, and make no direct edit while a worker of this run is open.
-
 ## Roles
 
 | Type | Does | Does not |
 |---|---|---|
 | `WORK` | Changes code to meet a goal: implements it, writes the tests `SCOPE` asks for, reproduces and fixes failures, runs the related build and tests | Touch files outside `SCOPE`; commit, push, delete or migrate unless `SCOPE` allows it |
 | `REVIEW` | Checks the change against the request in a fresh context: requirement fit, correctness, security, performance, maintainability, test quality; runs the acceptance check | Edit any file |
-| `PROMPT` | Reads the code for each `WORK` and `REVIEW` prompt and writes its `CODE CONTEXT`: paths, excerpts, interfaces, existing tests and the commands that run them, conventions | Change the skeleton or any file in the repository, run builds or tests, or describe the change to a `REVIEW` |
 
 Design and planning have no worker type. The main agent holds the conversation and is the only one that can ask the user, so it does them.
 
 ## Flow
 
 1. **Plan.** Settle the design, the open questions and the acceptance criteria (the command that proves the work, where one exists) yourself. Tell the user the plan before dispatching: steps, files, and how it will be checked. When the work splits for `"Parallel dispatch"`, also say how many `WORK` tasks run at once and which files each owns. Stop for an answer only when the request leaves a decision open that is costly to reverse.
-2. **Dispatch.** In this flow every change goes to a `WORK` worker, however small, even one shorter than the prompt that delegates it. Before the first dispatch, ask for each role’s settings and the review mode (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes, each prompt completed by the `PROMPT` worker: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
-3. **Gate each result.** Right before each dispatch, a request to the `PROMPT` worker included, record the commit, the staged tree and the working tree, untracked files included. This prints three hashes and leaves the repository's index and objects alone; `<root>` is the repository root and `<dir>` the run's exchange directory:
+2. **Dispatch.** Every change the user did not ask you to make yourself goes to a `WORK` worker, however small, even one shorter than the prompt that delegates it. Before the first dispatch, ask for each role’s settings and the review mode (`"Choose models"`). Then dispatch as [references/herdr.md](references/herdr.md) describes: one `WORK` worker for the whole change, or, when `"Parallel dispatch"` applies, one per piece at the same time. Do not split by phase: the agent that writes the code also runs its checks, writes the tests `SCOPE` lists and fixes what it breaks. A request with no file to change (a question, an analysis) needs none of this: answer it directly.
+3. **Gate each result.** Right before each dispatch, record the commit, the staged tree and the working tree, untracked files included. This prints three hashes and leaves the repository's index and objects alone; `<root>` is the repository root and `<dir>` the run's exchange directory:
 
    ```sh
    python3 <skill-dir>/scripts/tree-state.py record <root> <dir>
    ```
 
-   If it exits with `3`, it found large files to copy: do what its message says. When the worker finishes (for a parallel wave, once the whole wave has), list what changed since with `python3 <skill-dir>/scripts/tree-state.py changes <root> <dir> <the three hashes>`: it prints `unchanged`, or a moved commit and each changed path, staged or in the working tree. Every listed path must sit inside the `SCOPE` of a worker in that dispatch, a `REVIEW` must leave the list empty apart from output its acceptance check wrote, a `PROMPT` worker must leave it empty, and `HEAD` may move only when `SCOPE` allows commits. In a repository with no commit yet, the first hash is `unborn`; it stays so unless a worker committed. The snapshot does not cover files matched by `.gitignore`, edits inside submodules, or line-ending-only changes Git normalizes. Outside Git, check the files listed in a `WORK` report's `CHANGES` instead; `REVIEW` and `PROMPT` reports list no files, so outside Git nothing checks that they left the project unchanged: say so in the plan. Then read the report: on `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
+   If it exits with `3`, it found large files to copy: do what its message says. When the worker finishes (for a parallel wave, once the whole wave has), list what changed since with `python3 <skill-dir>/scripts/tree-state.py changes <root> <dir> <the three hashes>`: it prints `unchanged`, or a moved commit and each changed path, staged or in the working tree. Every listed path must sit inside the `SCOPE` of a worker in that dispatch, a `REVIEW` must leave the list empty apart from output its acceptance check wrote, and `HEAD` may move only when `SCOPE` allows commits. In a repository with no commit yet, the first hash is `unborn`; it stays so unless a worker committed. The snapshot does not cover files matched by `.gitignore`, edits inside submodules, or line-ending-only changes Git normalizes. Outside Git, check the files listed in a `WORK` report's `CHANGES` instead; a `REVIEW` report lists no files, so outside Git nothing checks that the reviewer left the project unchanged: say so in the plan. Then read the report: on `STATUS: partial` or `blocked`, or a `BLOCKERS` entry, supply the missing context, decide it yourself, or ask the user. Do not read the diff hunk by hunk and do not re-run the worker's checks: both belong to the `REVIEW`.
 4. **Final REVIEW** (or the **multi-model review** the user chose), then, if it asks for changes, a round report and the **fix rounds** the user asks for, then the **final summary**. Each has a section below.
 
 ## Choose models
@@ -55,14 +49,13 @@ Before the first dispatch, use the question tool (`AskUserQuestion` in Claude Co
 
 **Saved roles.** When the request names no settings, first offer the saved roles as "Saved roles" in [references/settings.md](references/settings.md) describes. If the user reuses them, skip the questions below.
 
-1. **`PROMPT`**: ask for its model, effort and harness. Use these for all code contexts, including those for `REVIEW`. Do not default to the main session.
-2. **`WORK`**: ask for its model, effort and harness. Explain that one answer covers all `WORK` tasks, including parallel tasks and fixes.
-3. **Review mode**: if `<skill-dir>/../multi-model-review/SKILL.md` is absent, use a single review and say why in the plan. Otherwise offer a single review or a multi-model review with 2, 3 or 4 reviewers (allow a larger count). Offer a saved set as the second option in place of 4 when available. Say in the multi-model options that you then verify every finding by reading the code, which uses this session's context.
-4. **Reviewers**: for a single `REVIEW`, ask for its own model, effort and harness. Suggest a different model family from `WORK` first for independence. For a multi-model review, read multi-model-review's `SKILL.md` and follow multi-model-review's "Ask for the reviewers" with the count or saved set already chosen. Do not also configure a single `REVIEW`.
+1. **`WORK`**: ask for its model, effort and harness. Explain that one answer covers all `WORK` tasks, including parallel tasks and fixes.
+2. **Review mode**: if `<skill-dir>/../multi-model-review/SKILL.md` is absent, use a single review and say why in the plan. Otherwise offer a single review or a multi-model review with 2, 3 or 4 reviewers (allow a larger count). Offer a saved set as the second option in place of 4 when available. Say in the multi-model options that you then verify every finding by reading the code, which uses this session's context.
+3. **Reviewers**: for a single `REVIEW`, ask for its own model, effort and harness. Suggest a different model family from `WORK` first for independence. For a multi-model review, read multi-model-review's `SKILL.md` and follow multi-model-review's "Ask for the reviewers" with the count or saved set already chosen. Do not also configure a single `REVIEW`.
 
 ## Prompt format
 
-You write the skeleton of each prompt: `GOAL`, `CONTEXT` and `SCOPE`, ending with `SCOPE`. The `PROMPT` worker reads the code and writes `CODE CONTEXT`, heading included, to its own file, which is appended to the skeleton unchanged ("Prompt worker" in [references/herdr.md](references/herdr.md)).
+Write each prompt with these three fields, ending with `SCOPE`:
 
 ```
 GOAL:
@@ -81,13 +74,9 @@ SCOPE:
 - Operations allowed (for example: run tests yes; install packages no; commit no)
 - Limits: which new tests and which new files may be created
 - What is explicitly out of scope
-
-CODE CONTEXT:
-Written by the PROMPT worker: the relevant absolute paths, excerpts,
-interfaces, existing tests and the commands that run them, conventions
 ```
 
-- Write the skeleton in English from what the plan settled, and leave reading the code to the `PROMPT` worker. Together they make the prompt self-contained.
+- Write the prompt in English from what the plan settled. Do not read code to write it, and quote no code in it: name the files and the check command, and the worker reads the code itself.
 - The rules workers follow and their report format are in [references/work.md](references/work.md) and [references/review.md](references/review.md); do not repeat them in the prompt. Make the first `CONTEXT` line `Read <skill-dir>/references/<work|review>.md first and follow it.`, as [references/herdr.md](references/herdr.md) describes. Never point a worker at this `SKILL.md`.
 - For `REVIEW`, pass the request and where to find the change, never the worker's reply or reasoning.
 - Forbid commits, pushes, deletions and migrations unless the user asked for them.

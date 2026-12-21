@@ -8,13 +8,12 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal, 
 
 1. Once per run, create an exchange directory for prompts and reports:
    `mkdir -p "$HOME/.cache/multi-agent-cowork/herdr" && mktemp -d "$HOME/.cache/multi-agent-cowork/herdr/run.XXXXXX"`. It is `<dir>` below, and its last path component is `<run>`: every worker carries the label `run=<run>`. Start the state file (see "Run state").
-2. Pick a worker name that no worker in this run has used and no live terminal has (`hc ls`): 1-32 characters of `a-z 0-9 - _`, such as `work-1` or `review-1`. A fresh launch never reuses an earlier worker's name, so it never inherits that worker's reports. Write the skeleton ("Prompt format" in `SKILL.md`) to `<dir>/<name>.prompt.md`, with these two lines first in `CONTEXT`:
+2. Pick a worker name that no worker in this run has used and no live terminal has (`hc ls`): 1-32 characters of `a-z 0-9 - _`, such as `work-1` or `review-1`. A fresh launch never reuses an earlier worker's name, so it never inherits that worker's reports. Write the prompt ("Prompt format" in `SKILL.md`) to `<dir>/<name>.prompt.md`, with these two lines first in `CONTEXT`:
    - `Read <skill-dir>/references/<work|review>.md first and follow it.`
    - `Write your report to <dir>/<name>.r1.md, then reply with only that path.`
 
    Where the user approved the run's outside paths ("Check tools and paths first" in `SKILL.md`), add a third line: `The user approved reading <skill-dir> and reading and writing <dir> for this task.`
-3. Have the `PROMPT` worker write the code context to `<dir>/<name>.context.md` (see "Prompt worker"). Once its report leaves no issue open, append the file to the prompt once, without reading it: `printf '\n' >> <dir>/<name>.prompt.md && cat <dir>/<name>.context.md >> <dir>/<name>.prompt.md`. `grep -c '^CODE CONTEXT:' <dir>/<name>.prompt.md` prints `0` until the context is appended.
-4. Record the gate snapshot ("Flow" in `SKILL.md`), then launch the worker with the task line as its first message. Run only the command for the selected harness. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node.
+3. Record the gate snapshot ("Flow" in `SKILL.md`), then launch the worker with the task line as its first message. Run only the command for the selected harness. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node.
 
    ```sh
    # agy with a built-in model. It approves every tool request without asking.
@@ -46,7 +45,7 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal, 
      pi --model <model> --thinking <effort> \
      "Read <dir>/<name>.prompt.md and do the task in it."
    ```
-5. Wait with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. It waits up to nine minutes, prints one JSON line with the worker's `status`, `msg` and `turn`, and exits with:
+4. Wait with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. It waits up to four minutes, prints one JSON line with the worker's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read this round's report, `<dir>/<name>.r<round>.md`; if it is missing, read the screen with `hc read <name> --lines 80` and send one reminder with `hc send`. A reminder keeps the round's report path and does not start a new round. A report from an earlier round never counts for a later one.
    - `2`: blocked. See "Blocked workers".
    - `3`: error, or the program exited. Read the screen. If it points at the harness, model or effort, fetch the harness list again ("Harness list" in [settings.md](settings.md)) and ask the user to revise the affected selection. Otherwise fix the cause and launch again. When hc gave no state for the worker, `msg` says why.
@@ -55,20 +54,10 @@ herdr-core (`hc`) runs each worker as an interactive agent in its own terminal, 
 
    Keep the `turn` each wait prints, in the state file too: the next wait on that worker passes it.
 
-   Give the tool call that runs a wait a timeout of at least ten minutes. A command tool that stops sooner, as some hosts' do by default, kills the wait before it prints its result. Where the tool cannot run that long, set `HC_WAIT_LIMIT_S` to a number of seconds below its limit, in front of the command: the wait then exits with `4` at that time.
-6. Gate the result as in "Flow" in `SKILL.md`.
+   Give the tool call that runs a wait a timeout of at least five minutes. A command tool that stops sooner, as some hosts' do by default, kills the wait before it prints its result. Where the tool cannot run that long, set `HC_WAIT_LIMIT_S` to a number of seconds below its limit, in front of the command: the wait then exits with `4` at that time. Never set `HC_WAIT_LIMIT_S` above 240. Many providers drop a prompt cache after five minutes without a request, and your next request then pays for your whole context again.
+5. Gate the result as in "Flow" in `SKILL.md`.
 
-For parallel workers, write every skeleton of the wave, have the `PROMPT` worker write all their code contexts in one request, record one snapshot for the wave, launch each with its own name and the same model, effort and harness as the rest of the wave, then wait on each in turn. A worker that has already finished returns at once.
-
-## Prompt worker
-
-One `PROMPT` worker writes the code context of every fresh `WORK` and `REVIEW` worker in the run, so that the code it reads stays out of your context.
-
-- Launch it with the first skeleton that needs one, under a name of its own such as `prompt-1`, like any worker in "Dispatch": using the `PROMPT` model, effort and harness chosen under "Choose models" in `SKILL.md`, with this first message in place of the task line: `Read <skill-dir>/references/prompt.md and follow it. Write the code context for <dir>/<name>.prompt.md to <dir>/<name>.context.md. Write your report to <dir>/<prompt-name>.r1.md, then reply with only that path.`
-- For each later skeleton, continue the same worker: `hc send <prompt-name> "Write the code context for <dir>/<name>.prompt.md to <dir>/<name>.context.md. Write your report to <dir>/<prompt-name>.r<round>.md, then reply with only its path."` Name every skeleton of a parallel wave in one request.
-- Record the gate snapshot before each request and gate it after, as in "Flow" in `SKILL.md`: it must leave the repository unchanged.
-- Wait and read its report as in "Dispatch", and after a later request as in "Fix rounds", passing the `turn` the previous wait printed. Read only the report, never the context file. On `STATUS: blocked` or an `ISSUES` entry, correct the skeleton, or ask the user when the issue reopens a decision, then ask for the context again in a new round. When the skeleton already states the point correctly (for example, the file it names is one the `GOAL` creates), keep it and append the context as written.
-- If its terminal is gone, launch a fresh one under a new name.
+For parallel workers, write every prompt of the wave, record one snapshot for the wave, launch each with its own name and the same model, effort and harness as the rest of the wave, then wait on each in turn. A worker that has already finished returns at once.
 
 ## Run state
 
@@ -126,6 +115,6 @@ Another `run.*` directory beside `<dir>` belongs to a run that did not clean up,
 - agy runs with `--dangerously-skip-permissions`, so it approves every tool request itself. `--add-dir` adds the exchange directory to its workspace, and `-i` sends the task line as the first message of an interactive session.
 - Claude Code runs interactively so `hc send` can continue the session. `--add-dir` adds only this run's exchange directory. `--permission-mode auto` uses a classifier to review tool requests, not blanket approval. If auto mode is unavailable, tell the user and ask how to proceed.
 - Codex uses `--no-daemon` to keep the session in hc. `--approve-for-me` sends approval requests for automatic review in the workspace-write sandbox; it does not grant every request. `--add-dir` makes this run’s exchange directory writable. Report any check that permissions prevent.
-- Every harness can write the repository, a `REVIEW` or `PROMPT` worker included. Their rules in `references/review.md` and `references/prompt.md` forbid that, and the snapshot gate under "Flow" in `SKILL.md` catches it, except in files matched by `.gitignore`.
+- Every harness can write the repository, a `REVIEW` worker included. Its rules in `references/review.md` forbid that, and the snapshot gate under "Flow" in `SKILL.md` catches it, except in files matched by `.gitignore`.
 - Pi accepts the efforts `off`, `minimal`, `low`, `medium`, `high`, `xhigh` and `max`. If a worker exits at launch (exit `3`) and its screen points at the effort, tell the user and ask for another.
 - To confirm which model and effort a worker used, read its banner or status line with `hc read <name>`. Never take a model's own statement about what it is as evidence.

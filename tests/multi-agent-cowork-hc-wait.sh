@@ -142,7 +142,7 @@ silent='{"state":"live","status":null,"turn":0}'
 
 run_case still-working 0 "$working"
 check "still working at the limit: exit code" "$code" 4
-check "still working at the limit: waited seconds" "$(field waited_s)" 540
+check "still working at the limit: waited seconds" "$(field waited_s)" 240
 
 run_case silent-start 0 "$silent"
 check "no status from the start: exit code" "$code" 5

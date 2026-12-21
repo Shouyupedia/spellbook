@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Record the state of a Git working tree, list what changed since a record, or judge that change.
+"""Record the state of a Git working tree, or list what changed since a record.
 
 Usage: tree-state.py record <root> <dir> [--large]
        tree-state.py changes <root> <dir> <commit> <staged> <working> [--large]
-       tree-state.py direct <root> <dir> <commit> <staged> <working> [--large]
   <root>  the working tree
   <dir>   the run's exchange directory. The objects and index files of a record
           go there, so the repository's object store and index stay as they are.
@@ -23,12 +22,6 @@ records the state again, and prints "unchanged" or one line per change:
 <status> is Git's letter: A added, D deleted, M content or mode changed, T type
 changed.
 
-direct takes the same arguments and judges the change against the limit of
-multi-agent-cowork's direct edit, the change its main agent may make itself:
-at most 2 files, 10 added lines and 10 deleted lines, in files that existed
-and still exist, with nothing staged and no new commit. It prints the lines of
-changes, then its verdict, and for a change within the limit the patch.
-
 A record copies the files Git has no object for yet into <dir>/objects. It
 counts every file that can be one: untracked, modified, handled by a filter
 driver, or marked assume-unchanged or skip-worktree, which hides a change from
@@ -39,7 +32,6 @@ Exit codes:
   0   done
   1   failed, with the reason on stderr: what it printed is not a record
   3   more than 1 GB to copy: do what the message on stderr says
-  4   direct: the change is over the limit
   64  wrong arguments
 """
 import os
@@ -52,15 +44,8 @@ import tempfile
 
 # A record that would copy more than this needs --large.
 LIMIT_BYTES = 10 ** 9
-# The limit of multi-agent-cowork's direct edit: the most files it may change, and the most lines
-# it may add and the most it may delete. That skill's references/direct-edit.md cites the limit
-# in the words of DIRECT_LIMIT.
-DIRECT_FILES = 2
-DIRECT_LINES = 10
-DIRECT_LIMIT = f"{DIRECT_FILES} files, {DIRECT_LINES} added lines, {DIRECT_LINES} deleted lines"
 USAGE = """usage: tree-state.py record <root> <dir> [--large]
-       tree-state.py changes <root> <dir> <commit> <staged> <working> [--large]
-       tree-state.py direct <root> <dir> <commit> <staged> <working> [--large]"""
+       tree-state.py changes <root> <dir> <commit> <staged> <working> [--large]"""
 
 
 class Failed(Exception):
@@ -217,12 +202,12 @@ def record(root, exchange, large):
     return top, env, [commit, staged, working]
 
 
-def diff(top, env, old, new, form):
-    """Return what git diff-tree prints for two trees in one form, such as --name-status."""
+def diff(top, env, old, new):
+    """Return what git diff-tree --name-status prints for two trees."""
     if old == new:
         return ""
     return output(top, "-c", "core.quotePath=false", "diff-tree", "-r", "--no-renames", "--no-color",
-                  "--no-ext-diff", "--no-textconv", form, old, new, env=env)
+                  "--no-ext-diff", "--no-textconv", "--name-status", old, new, env=env)
 
 
 def rows(text):
@@ -235,44 +220,8 @@ def changes(top, env, before, after):
     if before[0] != after[0]:
         lines.append(f"commit {before[0]} -> {after[0]}")
     for label, old, new in (("staged", before[1], after[1]), ("working", before[2], after[2])):
-        lines += [f"{label} {status}\t{path}" for status, path in rows(diff(top, env, old, new, "--name-status"))]
+        lines += [f"{label} {status}\t{path}" for status, path in rows(diff(top, env, old, new))]
     return lines
-
-
-def direct(top, env, before, after):
-    """Return the lines to print for the change between two records, and whether it fits a direct edit."""
-    lines = changes(top, env, before, after)
-    if not lines:
-        return ["unchanged"], True
-    over = []
-    if before[0] != after[0]:
-        over.append("the commit moved")
-    if before[1] != after[1]:
-        over.append("the staged tree changed")
-    files = rows(diff(top, env, before[2], after[2], "--name-status"))
-    words = {"A": "is new", "D": "is deleted", "T": "changed its type"}
-    over += [f"{path} {words.get(status, 'changed in another way')}" for status, path in files if status != "M"]
-    added = deleted = 0
-    for plus, minus, path in rows(diff(top, env, before[2], after[2], "--numstat")):
-        if plus == "-":
-            over.append(f"{path} is binary")
-        else:
-            added += int(plus)
-            deleted += int(minus)
-    if len(files) > DIRECT_FILES:
-        over.append(f"{len(files)} files changed")
-    if added > DIRECT_LINES:
-        over.append(f"{added} lines added")
-    if deleted > DIRECT_LINES:
-        over.append(f"{deleted} lines deleted")
-    if over:
-        lines.append(f"over the direct-edit limit ({DIRECT_LIMIT}; existing files only; nothing staged or committed):")
-        lines += [f"  {reason}" for reason in over]
-        lines.append("Undo your edit, then use the full flow.")
-        return lines, False
-    lines.append(f"within the direct-edit limit ({DIRECT_LIMIT}). This change: files {len(files)}, lines +{added} -{deleted}")
-    lines.append(diff(top, env, before[2], after[2], "--patch").rstrip("\n"))
-    return lines, True
 
 
 def is_record(commit, staged, working):
@@ -284,17 +233,12 @@ def is_record(commit, staged, working):
 def main():
     args = [arg for arg in sys.argv[1:] if arg != "--large"]
     large = "--large" in sys.argv[1:]
-    code = 0
     try:
         if len(args) == 3 and args[0] == "record":
             lines = record(args[1], args[2], large)[2]
-        elif len(args) == 6 and args[0] in ("changes", "direct") and is_record(*args[3:]):
+        elif len(args) == 6 and args[0] == "changes" and is_record(*args[3:]):
             top, env, after = record(args[1], args[2], large)
-            if args[0] == "changes":
-                lines = changes(top, env, args[3:], after) or ["unchanged"]
-            else:
-                lines, fits = direct(top, env, args[3:], after)
-                code = 0 if fits else 4
+            lines = changes(top, env, args[3:], after) or ["unchanged"]
         else:
             print(USAGE, file=sys.stderr)
             return 64
@@ -305,7 +249,7 @@ def main():
         sys.stderr.buffer.write(os.fsencode(f"tree-state: {error}\n"))
         return 1
     sys.stdout.buffer.write(os.fsencode("\n".join(lines) + "\n"))
-    return code
+    return 0
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 
 | 技能 | 用途 |
 | :--- | :--- |
-| [multi-agent-cowork](skills/multi-agent-cowork/SKILL.md) | 主代理只做计划；改动由 `PROMPT` 代理写 prompt、`WORK` 代理执行，再经独立评审（单模型，或你选的多模型评审），代理都经 herdr-core 运行；只有几行以内、由脚本测量过的小改动由主代理自己修改和检查；只在显式调用时加载 |
+| [multi-agent-cowork](skills/multi-agent-cowork/SKILL.md) | 主代理只做计划，你没有明确要求时不自己改代码也不自己审；改动由 `WORK` 代理执行，再经独立评审（单模型，或你选的多模型评审），代理都经 herdr-core 运行；只在显式调用时加载 |
 | [multi-model-review](skills/multi-model-review/SKILL.md) | 让 2 个以上评审代理分别用你选的模型，经 herdr-core 独立评审已完成的工作，主代理逐条核实意见后报告；只在显式调用时加载 |
 | [conversation-style](skills/conversation-style/SKILL.md) | 回复、技术解释和代码注释的措辞 |
 | [create-commit](skills/create-commit/SKILL.md) | 起草并创建 Git 提交，提交后可推送并开 PR |
@@ -17,7 +17,7 @@
 技能之间的关系：
 
 - `science-coding` 需要搭配常驻规则 [science-coding/AGENTS.md](science-coding/AGENTS.md)，说明见 [science-coding/README.md](science-coding/README.md)。
-- 不能假设 `multi-agent-cowork` 的代理会加载技能。代理的职责和报告格式写在 `references/work.md`、`references/review.md` 和 `references/prompt.md` 里，每个任务的 prompt 都让代理先读对应文件。科学代码再按 `science-coding` 的 `references/multi-agent-cowork.md` 让代理读取科学规则块。
+- 不能假设 `multi-agent-cowork` 的代理会加载技能。代理的职责和报告格式写在 `references/work.md` 和 `references/review.md` 里，每个任务的 prompt 都让代理先读对应文件。科学代码再按 `science-coding` 的 `references/multi-agent-cowork.md` 让代理读取科学规则块。
 - 提交信息和 PR 描述的格式由 `create-commit` 负责，回复措辞由 `conversation-style` 负责。
 
 ## 安装
@@ -70,7 +70,8 @@ cp -r ~/spellbook/skills/* ~/.agents/skills/
 - 只装一部分时，把 `skills/*` 换成要装的技能目录。
 - 只给某个项目用时，把目标换成该项目根目录下的 `.agents/skills/`。
 - 更新：`git -C ~/spellbook pull`，然后重新执行 `cp` 那一行。`cp` 不会删除仓库里已经移除的文件：
-  - 删除目标目录里的 `multi-agent-cowork/scripts/session-model.py`。现在单独为 `PROMPT` 选择配置，不再读取主会话的模型和推理强度。
+  - 删除目标目录里的 `multi-agent-cowork/references/prompt.md` 和 `multi-agent-cowork/references/direct-edit.md`：`PROMPT` 代理和主代理自己做小改动的例外都已删除。
+  - 删除目标目录里的 `multi-agent-cowork/scripts/session-model.py`，这个脚本已经不用。
   - `right-sized-work` 已删除。以前复制过的，手动删掉目标目录里的这个文件夹。
   - `intent-crystallizer`、`lean-sci-verification` 和 `ocean-code-idioms` 已合并为 `science-coding`。以前复制过的，手动删掉目标目录里的这 3 个文件夹；项目里按旧模板写的 `AGENTS.md` 还指向旧技能名，按新的 [science-coding/AGENTS.md](science-coding/AGENTS.md) 更新。
   - 以前装过 `artifact-checkpoint-guard` 的，手动删掉目标目录里的这个文件夹，它的规则已并入 `science-coding`。
@@ -126,7 +127,7 @@ pi install git:github.com/Shouyupedia/spellbook
 
 多数技能由模型按请求自动加载。`multi-agent-cowork` 和 `multi-model-review` 只在你显式调用时加载，用法见：
 
-- [multi-agent-cowork 使用说明](docs/multi-agent-cowork.md)：启动前的 herdr-core 检查，几行以内的小改动的边界，为各角色选择模型、推理强度和运行环境，保存的运行环境和模型清单，选择评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
+- [multi-agent-cowork 使用说明](docs/multi-agent-cowork.md)：启动前的 herdr-core 检查，主代理什么时候才自己改和审，为各角色选择模型、推理强度和运行环境，保存的运行环境和模型清单，选择评审方式，评审后的汇报和修复，并行派发和改动范围的核对。
 - [multi-model-review 使用说明](docs/multi-model-review.md)：评审前的提问、沿用上次的评审组合、评审说明和评审标准、评审提交范围或 PR、核实、汇报和修复。
 
 ### 显式调用
@@ -159,7 +160,7 @@ opencode 要再加一道保险时，在 `opencode.json` 里把这些技能设为
 - `multi-agent-cowork` 和 `multi-model-review` 都需要 herdr-core（`hc`）、Python 3 和至少一种运行环境：agy、Claude Code（`claude`）、Codex 或 Pi。agy 用 `--dangerously-skip-permissions` 自动批准工具调用；Claude Code 用 `--permission-mode auto` 自动审核工具请求；Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求；Pi 沿用自身的权限设置。
 - 用 agy 运行 Magpie 模型时，还需要安装并配置 Magpie。两个技能都通过 `magpie agy run` 启动，模型 ID 包含推理强度，见[运行环境](docs/multi-agent-cowork.md#运行环境)。
 - 两个技能首次调用时查询已安装的运行环境和它们的模型，存到 `~/.cache/multi-model-review/harnesses.json`。之后只读这份清单，所选的配置出错时才重新获取，见[运行环境和模型清单](docs/multi-agent-cowork.md#运行环境和模型清单)。
-- `multi-agent-cowork` 分别询问 `PROMPT`、`WORK` 和单模型 `REVIEW` 的模型、推理强度和运行环境，也可以沿用上次保存的配置。派发前后用 Git 树快照核对改动范围；不在 Git 仓库里时，改为核对代理报告的文件列表。
+- `multi-agent-cowork` 分别询问 `WORK` 和单模型 `REVIEW` 的模型、推理强度和运行环境，也可以沿用上次保存的配置。派发前后用 Git 树快照核对改动范围；不在 Git 仓库里时，改为核对代理报告的文件列表。
 - 直接调用 `multi-model-review` 或把它选作最终评审时，为每位评审代理分别选择这 3 项，也可以沿用上次保存的完整组合。评审 PR 还需要已登录的 `gh`。
 - `docs-style` 的检查脚本需要 Python 3，只用标准库。系统里没有 `python` 命令时用 `python3`。
 - `create-commit` 创建 PR 时需要 `gh`。
