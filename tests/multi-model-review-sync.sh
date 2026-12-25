@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the texts that multi-agent-cowork and multi-model-review each keep a copy
 # of, so that each skill installs alone (AGENTS.md, "Files kept in sync"):
-# hc-wait.py, tree-state.py, harnesses.py, references/settings.md (the harness
+# launch.py, hc-wait.py, tree-state.py, harnesses.py, references/settings.md (the harness
 # list, how to ask for a model, effort and harness, and the saved reviewer set),
 # the fix-round limits, and the shared parts of references/herdr.md.
 # tests/multi-agent-cowork-hc-wait.sh and tests/multi-agent-cowork-tree-state.sh
@@ -26,7 +26,7 @@ check() {
 }
 
 # Each skill keeps its own copy of these files.
-for file in scripts/hc-wait.py scripts/tree-state.py scripts/harnesses.py references/settings.md; do
+for file in scripts/launch.py scripts/hc-wait.py scripts/tree-state.py scripts/harnesses.py references/settings.md; do
   if cmp -s "$skills/multi-model-review/$file" "$skills/multi-agent-cowork/$file"; then
     same=yes
   else
@@ -50,12 +50,11 @@ LINES
 
 # Both skills keep a references/herdr.md so that each installs alone. This prints
 # the text the two must share, with the differences that belong to each skill
-# evened out: worker or reviewer, the exchange directory, the report field, the
-# first message, and the reviewer mark in the launch environment. The command
-# comments and the "Every harness can write the repository" item differ on purpose.
+# evened out: worker or reviewer, the exchange directory, the repository root and
+# the report field. The "Every harness can write the repository" item differs on
+# purpose.
 shared_herdr() {
-  sed -e 's/ MMR_ROLE=reviewer//' \
-      -e 's/Reviewer/Worker/g' -e 's/reviewer/worker/g' \
+  sed -e 's/Reviewer/Worker/g' -e 's/reviewer/worker/g' \
       -e 's#[$]HOME/[.]cache/multi-model-review#<cache>#g' \
       -e 's#[$]HOME/[.]cache/multi-agent-cowork/herdr#<cache>#g' \
       -e 's#~/[.]cache/multi-model-review#<cache>#g' \
@@ -65,7 +64,7 @@ shared_herdr() {
   awk '
     /^   ```sh/ { in_commands = 1; next }
     /^   ```/ { in_commands = 0; next }
-    in_commands { if ($0 !~ /^ *#/ && $0 !~ /"Read <dir>\//) print; next }
+    in_commands { print; next }
     /^   - `[34]`:/ { print; next }
     /^   Give the tool call that runs a wait/ { print; next }
     /^## / { section = $0; next }

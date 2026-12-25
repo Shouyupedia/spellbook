@@ -54,7 +54,7 @@
 | Codex | `codex debug models` 列出的 `slug` | `-c model_reasoning_effort=<强度>` |
 | Pi | `pi --list-models` 列出的 `provider/id` | `--thinking` |
 
-以下示例用 `gateway` 代指网关名，实际 ID 以 `magpie agy run models` 的输出为准。选择 `gateway/agy-tui/gemini-4-hydrogen`、`xhigh` 和 agy 时，主代理用 Magpie 可执行文件启动 `magpie agy run --model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`。`hc` 不加载交互式 shell 里的 `agy` 函数，直接运行 `agy` 可能会选中内置模型。主代理会核对终端里显示的完整 ID。
+以下示例用 `gateway` 代指网关名，实际 ID 以 `magpie agy run models` 的输出为准。选择 `gateway/agy-tui/gemini-4-hydrogen`、`xhigh` 和 agy 时，启动脚本用 Magpie 可执行文件运行 `magpie agy run --model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`。`hc` 不加载交互式 shell 里的 `agy` 函数，直接运行 `agy` 可能会选中内置模型。清单里这个模型没有列出所选的推理强度时，脚本不启动。主代理会核对终端里显示的完整 ID。
 
 代理的职责和报告格式写在 `skills/multi-agent-cowork/references/work.md` 和 `review.md` 里，主代理在每个任务的 prompt 里让代理先读对应的文件。
 
@@ -126,6 +126,7 @@
 ## 经 herdr-core 运行的要求
 
 - 安装 [herdr-core](https://herdr.dev)（命令 `hc`）。每个代理跑在自己的终端里，可以用 `hc attach <名称>` 旁观或接手。主代理用 `skills/multi-agent-cowork/scripts/hc-wait.py` 等待结果，需要 Python 3。这个脚本一次最长等 4 分钟，所以主代理运行它的那次工具调用要把超时设到 5 分钟以上；宿主的命令工具默认超时更短时，等待会在给出结果前被中断。命令工具的超时调不到这么长时，用环境变量 `HC_WAIT_LIMIT_S` 把等待上限设成更短的秒数，到时脚本以退出码 `4` 返回，主代理再等一次。上限不能超过 4 分钟：很多服务商的提示缓存在 5 分钟内没有请求就会失效，之后主代理的下一次请求要把整个上下文重新写入缓存，费用比命中缓存高得多。
+- 主代理用 `skills/multi-agent-cowork/scripts/launch.py` 启动代理，只传角色、名称、目录、运行环境、模型和推理强度，不自己写 `hc run` 命令。各运行环境的权限选项由脚本加上，见下面各条。启动 agy 时例外：主代理必须在脚本命令里写明 `--dangerously-skip-permissions`，否则脚本不启动，这样你和宿主的权限规则都能看到这次启动会自动批准所有工具调用。主代理自己拒绝运行这条命令，或者宿主或它的权限规则不让运行时，主代理会告诉你要启动的运行环境和权限选项，由你决定。
 - 主代理把这次运行的状态写在交换目录的 `state.json` 里：各角色的配置、每个代理的名称、轮次和 `turn`，以及还没核对完的快照。对话被压缩后，主代理重新读取它再继续。
 - 每个代理的终端都带标签 `run=<交换目录名>`，清理时主代理按标签列出这次运行的全部终端。发现以前的运行留下的 `run.*` 目录时，主代理在最终总结里列出它和它的终端（`hc ls --all --label run=<目录名>`），你要求时才删除。
 - agy 以 `--dangerously-skip-permissions` 运行，自动批准所有工具调用，并用 `--add-dir` 读写交换目录。第一次在某个仓库派发时，agy 会询问是否信任这个文件夹；主代理会把问题转给你，不会自己回答。想免掉这一问，在仓库里启动一次 agy 并选信任。

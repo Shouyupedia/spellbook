@@ -7,38 +7,18 @@ herdr-core (`hc`) runs each reviewer as an interactive agent in its own terminal
 ## Launch
 
 1. Pick a name per reviewer that is unique among live terminals (`hc ls`): 1-32 characters of `a-z 0-9 - _`, such as `mmr-1`, `mmr-2`. Every reviewer carries the label `run=<run>`, where `<run>` is the last path component of `<dir>`. Start the state file (see "Run state").
-2. Launch every reviewer before waiting on any, with the task line as its first message. Run only the command for the selected harness. Use the exact model ID (see "Model IDs"), and pass the chosen effort as given. Pass your own `PATH` with `env PATH="$PATH"`: hc terminals get the environment the hc core captured when it started, which can lack tools from your shell setup. For example, Pi fails at once on an older system Node. `MMR_ROLE=reviewer` marks the session for the role guard in `SKILL.md`.
+2. Launch every reviewer before waiting on any. Pass the exact model ID (see "Model IDs"), and the chosen effort and harness as given.
 
    ```sh
-   # agy with a built-in model. It approves every tool request without asking.
-   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
-     agy --model <model> --effort <effort> --dangerously-skip-permissions \
-     --add-dir "$HOME/.cache/multi-model-review" \
-     -i "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
-
-   # agy with a Magpie model. Use the full ID from "Model IDs".
-   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
-     "$magpie" agy run --model <magpie-id> --dangerously-skip-permissions \
-     --add-dir "$HOME/.cache/multi-model-review" \
-     -i "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
-
-   # Claude Code. End the --add-dir list before the first message.
-   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
-     claude --model <model> --effort <effort> --permission-mode auto \
-     --add-dir "<dir>" -- \
-     "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
-
-   # Codex. Keep the interactive session in hc and allow it to write reports.
-   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
-     codex --no-daemon --model <model> -c model_reasoning_effort=<effort> \
-     --approve-for-me --add-dir "<dir>" \
-     "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
-
-   # Pi.
-   hc run --bg --no-notify --name <name> --label run=<run> --cwd <root> -- env PATH="$PATH" MMR_ROLE=reviewer \
-     pi --model <model> --thinking <effort> \
-     "Read <dir>/brief.md and do the review in it. You are reviewer <name>; write your report to <dir>/<name>.r1.md."
+   python3 <skill-dir>/scripts/launch.py reviewer --name <name> --dir <dir> --root <root> \
+     --harness <agy|claude|codex|pi> --model <model> --effort <effort>
    ```
+
+   For agy, add `--dangerously-skip-permissions`; the script refuses agy without it. agy then approves every tool request itself, and the option keeps that visible to the user and to your host's permission rules.
+
+   The script starts the harness with its launch policy ("Ask" in [settings.md](settings.md)), labels the terminal `run=<run>`, and tells the reviewer to follow `<dir>/brief.md` and write `<dir>/<name>.r1.md`. It sets `MMR_ROLE=reviewer`, which marks the session for the role guard in `SKILL.md`. Do not write the `hc run` command yourself.
+
+   The script prints what `hc run` prints. If it exits with `1` or `2`, it launched nothing: fix what its message names, then run it again. If you, your host or its permission rules refuse the command, tell the user which harness and launch policy it would start, and let them decide. Do not start the harness another way.
 3. Wait on each reviewer in turn with `python3 <skill-dir>/scripts/hc-wait.py <name> 0`. A reviewer that has already finished returns at once. The script waits up to four minutes, prints one JSON line with the reviewer's `status`, `msg` and `turn`, and exits with:
    - `0`: the turn finished. Read this round's report, `<dir>/<name>.r<round>.md`; if it is missing, read the screen with `hc read <name> --lines 80`.
    - `2`: blocked. See "Blocked reviewers".
@@ -65,14 +45,11 @@ After a compaction, read it before the next step, and compare its reviewers with
 
 Take each model ID from the harness list ("Harness list" in [settings.md](settings.md)), under the tool named here, and the effort from that model's line.
 
-- agy, built-in models: use a name under `agy`. Pass the effort with `--effort`.
-- agy, Magpie models: use the Magpie executable directly. `hc` doesn't load your shell's `agy` function, so bare `agy` can silently select a built-in model.
-  1. Set `magpie` to the executable that the list gives for `magpie`, and find the selected model and effort under it.
-  2. Pass `magpie/<model>:<effort>` as `<magpie-id>` without `--effort`. For example, for `gateway/agy-tui/gemini-4-hydrogen` at `xhigh`, use `--model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`. Here `gateway` stands for the configured gateway name. Keep the model and effort separate in saved settings.
-  3. Check the full ID, including the effort suffix, with `hc read <name>` before accepting the report.
-- Claude Code: the list holds no models for it. Pass the model ID served by its configured provider or a Claude Code alias such as `sonnet` or `opus`. Choose an `--effort` level supported by both the model and the installed CLI (see `claude --help`): `low`, `medium`, `high`, `xhigh` or `max`.
-- Codex: use an ID under `codex`. Pass the effort with `-c model_reasoning_effort=<effort>`.
-- Pi: use a `provider/id` under `pi`. The list holds no efforts for Pi: pass one that "Requirements and limits" names, with `--thinking`.
+- agy, built-in models: use a name under `agy`.
+- agy, Magpie models: use an ID under `magpie` as the list shows it, such as `gateway/agy-tui/gemini-4-hydrogen`, where `gateway` stands for the configured gateway name. The script finds the model in the saved list and runs it through the Magpie executable as `magpie/<model>:<effort>`. It launches nothing when the list does not show that effort for the model. Check that full ID, including the effort suffix, with `hc read <name>` before accepting the report.
+- Claude Code: the list holds no models for it. Pass the model ID served by its configured provider or a Claude Code alias such as `sonnet` or `opus`. Choose an effort supported by both the model and the installed CLI (see `claude --help`): `low`, `medium`, `high`, `xhigh` or `max`.
+- Codex: use an ID under `codex`.
+- Pi: use a `provider/id` under `pi`. The list holds no efforts for Pi: pass one that "Requirements and limits" names.
 
 ## Blocked reviewers
 

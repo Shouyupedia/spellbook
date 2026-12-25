@@ -21,7 +21,7 @@ Ask separately for the model, reasoning effort and harness. Skip only answers th
 
 - Model options: the session's model and candidates from the harness list. Claude Code has none there: offer an alias such as `sonnet` or `opus`. Allow a custom ID.
 - Effort options: `high`, `low`, `medium`, `xhigh`, or another supported level.
-- Harness options: offer only the harnesses in the list, explaining their permissions. If it holds only one, ask the user to confirm it.
+- Harness options: offer only the harnesses in the list, explaining their permissions. If it holds only one, ask the user to confirm it. `scripts/launch.py` starts each harness with the policy below.
 
 | Harness | Launch policy |
 |---|---|

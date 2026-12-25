@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Checks what the skills rely on against the tools installed on this machine.
 
-Run it after upgrading hc or a harness CLI. Every option in the launch commands
-of both skills' references/herdr.md must appear in that tool's --help, the hc
+Run it after upgrading hc or a harness CLI. Every option in the commands that
+the skills' scripts/launch.py builds must appear in that tool's --help, the hc
 subcommands and options the skills use must exist, and `hc get --json` must
 still report the fields hc-wait.py reads. A terminal that runs `sleep` reports
 no status, so the fields inside `status` are checked in `hc schema`. A tool that is not installed is
@@ -13,13 +13,12 @@ This is not one of the checks in AGENTS.md and does not run in CI: it needs the
 tools, and it starts a terminal on the hc core.
 
 Usage: python3 tests/local/harness-contract.py
-  MAGPIE=<path>  the Magpie executable, to check the `magpie agy run` command too
 Prints one ok, skip or FAIL line per check, and exits 1 if any check failed.
 """
+import importlib.util
 import json
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -56,49 +55,38 @@ def has_option(text, option):
     return re.search(rf"(?<![\w-]){re.escape(option)}(?![\w-])", text) is not None
 
 
-def launch_commands(path):
-    """Return the `hc run` commands of a herdr.md, with continuation lines joined."""
-    commands = []
-    for block in re.findall(r"^ *```sh\n(.*?)^ *```", path.read_text(encoding="utf-8"), re.S | re.M):
-        joined = re.sub(r"\\\n\s*", " ", block)
-        commands += [line.strip() for line in joined.splitlines() if line.strip().startswith("hc run ")]
-    return commands
+def load_script(name):
+    """Return one of the skills' scripts as a module; both skills hold the same file."""
+    spec = importlib.util.spec_from_file_location(name, SKILLS / "multi-agent-cowork" / "scripts" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def options(words):
     return [word for word in words if re.fullmatch(r"--?[A-Za-z][A-Za-z-]*", word)]
 
 
-def split_command(command):
-    """Return the hc options, the program and the program's options of one launch command."""
-    hc_part, _, rest = command.partition(" -- ")
-    words = shlex.split(rest)
-    while words and (words[0] == "env" or "=" in words[0]):
-        words.pop(0)
-    return options(shlex.split(hc_part)), words[0], options(words[1:])
-
-
 def check_launch_commands():
-    used = {}
-    for skill in ("multi-agent-cowork", "multi-model-review"):
-        commands = launch_commands(SKILLS / skill / "references" / "herdr.md")
-        check(f"{skill}: herdr.md holds launch commands", len(commands) >= 5)
-        for command in commands:
-            hc_options, program, program_options = split_command(command)
-            used.setdefault("hc run", set()).update(hc_options)
-            used.setdefault(program, set()).update(program_options)
-    for program, wanted in sorted(used.items()):
-        argv = program.split()
-        if program == "$magpie":
-            argv = [os.environ["MAGPIE"], "agy", "run"] if os.environ.get("MAGPIE") else None
-            program = "magpie agy run"
-        if argv is None or shutil.which(argv[0]) is None:
-            report("skip", f"{program}: not installed" if argv else f"{program}: set MAGPIE to check it")
+    launch = load_script("launch")
+    exchange = Path("/exchange/run.x")
+    magpie = shutil.which("magpie") or load_script("harnesses").MAGPIE_APP
+    hc_command = launch.hc_command("reviewer", "name", exchange, Path("/root"), [])
+    checks = [("hc run", ["hc", "run"], hc_command[:hc_command.index("--")])]
+    for program in ("agy", "claude", "codex", "pi"):
+        checks.append((program, [program], launch.agent_command(program, "model", "high", exchange, "task")))
+    checks.append(("magpie agy run", [magpie, "agy", "run"],
+                   launch.agent_command("agy", "model", "high", exchange, "task", magpie)))
+    for name, argv, command in checks:
+        # Magpie runs agy, so its command needs both.
+        needed = [magpie, "agy"] if argv[0] == magpie else [argv[0]]
+        if not all(shutil.which(program) for program in needed):
+            report("skip", f"{name}: not installed")
             continue
         text = help_text(argv)
-        check(f"{program}: --help runs", text is not None)
-        for option in sorted(wanted):
-            check(f"{program}: has {option}", text is not None and has_option(text, option))
+        check(f"{name}: --help runs", text is not None)
+        for option in sorted(set(options(command))):
+            check(f"{name}: has {option}", text is not None and has_option(text, option))
 
 
 def check_schema():

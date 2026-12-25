@@ -20,13 +20,13 @@
 
 `harness` 可填 `agy`、`claude`（Claude Code）、`codex` 或 `pi`。文件解析失败、少于 2 项、配置不完整（包括缺少 `harness` 的旧组合）或运行环境名称无效时，主代理忽略这份记录，重新询问。
 
-上例中的 `gateway` 代表你的网关名。用 agy 运行 Magpie 模型时，仍把模型和强度分开保存。启动上例的第 2 位评审代理时，主代理用 `magpie agy run --model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`，不另传 `--effort`。
+上例中的 `gateway` 代表你的网关名。用 agy 运行 Magpie 模型时，仍把模型和强度分开保存。启动上例的第 2 位评审代理时，启动脚本运行 `magpie agy run --model magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`，不另传 `--effort`。
 
 ## 评审代理在哪里运行
 
 每位评审代理都经 herdr-core 在独立终端里运行。你可以为同一模型选择不同的运行环境。主代理按保存的[运行环境和模型清单](multi-agent-cowork.md#运行环境和模型清单)列出已安装的工具和它们的模型，只在所选的配置出错时重新获取这份清单；所选组合不可用时，会说明原因并请你重新选择。需要安装 herdr-core 和至少一种运行环境。
 
-agy 用 `--dangerously-skip-permissions` 自动批准工具调用，Claude Code 用 `--permission-mode auto` 自动审核工具请求，Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求，Pi 沿用自身的权限设置。各工具的要求见 [multi-agent-cowork 的运行要求](multi-agent-cowork.md#经-herdr-core-运行的要求)。多模型评审还有以下区别：
+主代理用技能里的 `scripts/launch.py` 启动评审代理，权限选项由脚本加上，只有 agy 的要在脚本命令里写明：agy 用 `--dangerously-skip-permissions` 自动批准工具调用，Claude Code 用 `--permission-mode auto` 自动审核工具请求，Codex 用 `--approve-for-me` 在工作区沙箱内自动审核请求，Pi 沿用自身的权限设置。各工具的要求见 [multi-agent-cowork 的运行要求](multi-agent-cowork.md#经-herdr-core-运行的要求)。多模型评审还有以下区别：
 
 - 主代理开始前会告诉你要用到的仓库外路径：技能自己的目录（只读）、放交换目录和运行环境清单的 `~/.cache/multi-model-review/`，以及放评审组合的 `~/.config/multi-model-review/`。你的全局规则要求访问仓库外的路径前先征得同意时，主代理一次问完，并把你的同意写进评审说明。
 - 交换目录在 `~/.cache/multi-model-review/` 下，评审结束后删除；你选择保留克隆时除外，见[评审提交范围、分支或 PR](#评审提交范围分支或-pr)。

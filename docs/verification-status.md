@@ -8,13 +8,21 @@
 
 | 流程 | agy | Claude Code | Codex | Pi |
 | :--- | :--- | :--- | :--- | :--- |
-| `multi-agent-cowork` 的代理：启动、首轮等待、`hc send` 续轮、写报告 | 2026-12-16，agy 1.5.31，Magpie 模型 | 未实测。2026-12-15 用 2.1.347 运行到仓库信任提示为止 | 未实测。2026-12-06 的 `REVIEW` 用的是按角色选择运行环境之前的启动命令 | 2026-12-15，Pi 1.10.0，`WORK` 和 `REVIEW` 各一个，`hc send` 续轮只在已删除的 `PROMPT` 代理上试过；不带自动审批扩展时未实测 |
-| `multi-model-review` 的评审代理：启动、首轮等待、`hc send` 续轮、写报告 | 2026-12-16，agy 1.5.31，Magpie 模型 | 未实测。2026-12-15 用 2.1.347 运行到交换目录信任提示为止 | 未实测。2026-12-06 的评审用的是之前的启动命令 | 2026-12-08，4 个评审代理，当时带 pi-automode 扩展启动；不带自动审批扩展时未实测 |
+| `multi-agent-cowork` 的代理：启动、首轮等待、`hc send` 续轮、写报告 | 2026-12-25，agy 1.6.4，内置模型，没试 `hc send` 续轮；2026-12-16，agy 1.5.31，Magpie 模型，用的是改成脚本之前的启动命令 | 未实测。2026-12-15 用 2.1.347 运行到仓库信任提示为止 | 未实测。2026-12-06 的 `REVIEW` 用的是按角色选择运行环境之前的启动命令 | 2026-12-15，Pi 1.10.0，`WORK` 和 `REVIEW` 各一个，`hc send` 续轮只在已删除的 `PROMPT` 代理上试过；不带自动审批扩展时未实测 |
+| `multi-model-review` 的评审代理：启动、首轮等待、`hc send` 续轮、写报告 | 2026-12-16，agy 1.5.31，Magpie 模型，用的是改成脚本之前的启动命令 | 未实测。2026-12-15 用 2.1.347 运行到交换目录信任提示为止 | 2026-12-25，Codex 0.180.0，没试 `hc send` 续轮 | 2026-12-08，4 个评审代理，当时带 pi-automode 扩展启动；不带自动审批扩展时未实测 |
 | 从调用技能到最终总结的完整流程 | 未实测 | 未实测。2026-12-06 的运行用的是之前的启动命令 | 未实测 | `multi-agent-cowork` 未实测，2026-12-15 的单模型评审运行还带着 `PROMPT` 代理；2026-12-08，`multi-model-review` |
 | 信任和审批提示的上报 | 2026-12-16：`blocked`，退出码 `2`；批准后继续等待并完成 | 2026-12-15：仓库信任为 `blocked`，退出码 `2`；交换目录信任不上报状态，退出码 `5` | 未实测 | 未实测 |
-| `MMR_ROLE=reviewer` 传到代理执行命令的 shell | 未实测 | 未实测 | 未实测 | 未实测 |
+| `MMR_ROLE=reviewer` 传到代理执行命令的 shell | 未实测 | 未实测 | 2026-12-25 | 未实测 |
 
 ## 已实测
+
+2026-12-25，启动命令改由 `scripts/launch.py` 生成，用 herdr-core 0.1.23 在本仓库里各启动一个代理，任务只是运行一条 `echo` 并写报告：
+
+- 评审代理用 Codex 0.180.0（`gpt-6.3-astra`、`low`），工作代理用 agy 1.6.4 的内置模型（`gemini-4-neon`、`low`）。两次 `hc-wait.py` 都返回退出码 `0`，报告写进了交换目录。交换目录放在仓库里，所以没有试到 Codex 往工作区外写报告。
+- Codex 的报告里是 `role=reviewer`，agy 工作代理的是 `role=none`。
+- 用假的 `hc` 核对过：两种角色、5 种启动方式（agy 内置模型、Magpie、Claude Code、Codex、Pi）的 10 条命令，与原来写在 `references/herdr.md` 里的逐个参数相同。
+- 上面的 agy 实测之后，脚本改为启动 agy 时必须写明 `--dangerously-skip-permissions`，并核对 Magpie 模型的推理强度。改动后用真实的 `hc`、假的运行环境清单和只打印参数的 agy、Magpie 替身重新运行脚本：缺少或缩写这个选项、给 Pi 传这个选项时，退出码为 `2`；清单里没有所选的模型或强度、终端名称不合法或重名时，退出码为 `1`；agy 内置模型和 Magpie 模型各启动一次，退出码为 `0`，替身收到的参数正确。
+- 没试过的：曾经拒绝写出带权限选项的命令的模型作为主代理时，是否会运行这个脚本；经脚本真实启动 Magpie 模型、Claude Code 和 Pi。
 
 2026-12-16，在临时 Git 仓库里用 herdr-core 0.1.23 和 agy 1.5.31 验证两个技能的 Magpie 启动命令和各自的 `hc-wait.py`。终端显示的完整模型 ID 是 `magpie/gateway/agy-tui/gemini-4-hydrogen:xhigh`（`gateway` 代指网关名）。
 
@@ -103,7 +111,7 @@
 按角色选择运行环境之后：
 
 - 经 Claude Code 完整运行两个技能，包括读取含 `"harness": "claude"` 的评审组合、确认目录信任后执行任务、传递 `MMR_ROLE`、写报告和用 `hc send` 复查。
-- 交互回答配置问题后直接派发，以及混用不同运行环境的流程。Codex 的 `--approve-for-me`、交换目录写入和 `MMR_ROLE` 传递尚未实测。
+- 交互回答配置问题后直接派发，以及混用不同运行环境的流程。Codex 往工作区外的交换目录写报告尚未实测。
 - 读取含 `model`、`effort` 和 `harness` 的完整组合，忽略缺少 `harness` 的旧组合，以及遇到不可用配置时只重问受影响的项。
 
 - 从调用技能到最终汇报的完整 agy 流程。上面的 Magpie 实测只覆盖启动、等待、续轮和报告。2026-12-10 在 WSL 里用 `--dangerously-skip-permissions` 启动 agy 1.5.28：hc 把文件夹信任问题报告为 `blocked`，`msg` 是 `Trust this folder?`；确认信任后，每次模型请求都被服务端以 HTTP 403 拒绝（账号被停用）。这时终端保持 `idle`，`hc-wait.py` 等满 9 分钟后返回退出码 `4`，报告文件没有生成。
@@ -123,7 +131,7 @@
 - 以克隆为评审对象的真实评审，包括从远端拉取 PR。
 - 有确认的阻塞问题时先向你汇报问题和修改计划、等你回答，以及自主修复最多连续 3 轮。
 - 经 Pi 评审时不带任何自动审批扩展启动。
-- 角色守卫：`MMR_ROLE=reviewer` 是否传到 agy、Codex 和 Pi 里执行命令的 shell。
+- 角色守卫：`MMR_ROLE=reviewer` 是否传到 agy 和 Pi 里执行命令的 shell。
 - 按 `assets/brief-template.md` 写评审说明、评审代理按 `assets/report-template.md` 写报告，以及按评审对象选用 `references/criteria-plan.md` 或 `references/criteria-implementation.md`。
 
 ## 用来重跑的示例仓库
